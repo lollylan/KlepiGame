@@ -53,6 +53,7 @@ export class ShapeBuilder {
   }
 
   build() {
+    if (!this.parts.length) return new THREE.BufferGeometry(); // z. B. ein Raum ohne Viren
     const merged = mergeGeometries(this.parts);
     this.parts = [];
     return merged;

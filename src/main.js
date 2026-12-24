@@ -1,7 +1,7 @@
 // Einstieg: lädt Inhalte und verbindet die Module. Spielregeln stehen in simulation.js.
 import * as THREE from 'three';
 import { initPhysics } from './physics.js';
-import { loadLevel } from './level-loader.js';
+import { loadLevel, parseLevel } from './level-loader.js';
 import { createSimulation } from './simulation.js';
 import { createLevelView } from './level-view.js';
 import { createVirusView } from './enemies-view.js';
@@ -54,14 +54,21 @@ function createQuality(renderer) {
   };
 }
 
+/** Probespiel: Der Editor zeigt das Spiel in einem Rahmen und reicht den Raum direkt herein. */
+function findProbe() {
+  if (window.parent === window || !new URLSearchParams(location.search).has('probe')) return null;
+  return window.parent.editorProbe ?? null;
+}
+
 async function main() {
+  const probe = findProbe();
   const canvas = document.getElementById('scene');
   const renderer = createRenderer(canvas);
   const [game, texts, learning, defaults, index] = await Promise.all([
     loadJson('content/spiel.json'), loadJson('content/texte.json'), loadJson('content/lernen.json'),
     loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(),
   ]);
-  const [level, robot] = await Promise.all([loadLevel(index.rooms[0]), createRobotView(game.figur)]);
+  const [level, robot] = await Promise.all([probe ? parseLevel(probe.json, probe.file) : loadLevel(index.rooms[0]), createRobotView(game.figur)]);
 
   const tuning = createTuning(defaults);
   const ui = createUi(texts, learning, game, tuning);
@@ -111,16 +118,17 @@ async function main() {
     follow.snap(shown, player, tuning.values);
     input.setEnabled(true);
     ui.showGame(0);
-    ui.toast(texts.meldungen.auftrag, 6);
+    if (!probe) ui.toast(texts.meldungen.auftrag, 6);
   }
 
   function finish() {
     state = 'finished';
     input.setEnabled(false);
     intent = NO_INTENT;
-    progress.add(level.id);
     ui.setParts(1);
     robot.jumped();
+    if (probe) return probe.finished({ seconds: played, virusHits });
+    progress.add(level.id);
     const result = { roomId: level.id, minutes: minutes(), virusHits, parts: 1 };
     setTimeout(() => ui.showEnd(result), 900);
   }
@@ -141,7 +149,7 @@ async function main() {
   ui.onClear(() => progress.clear());
   ui.onToggle(() => ui.toggleTuning());
   input.onToggleTuning(() => ui.toggleTuning());
-  input.onConfirm(() => { if (state === 'menu' || !document.getElementById('end').hidden) play(); });
+  input.onConfirm(() => { if (state === 'menu' || (probe && state === 'finished') || !document.getElementById('end').hidden) play(); });
 
   startLoop({
     begin(dt) {
@@ -200,6 +208,11 @@ async function main() {
   });
 
   ui.showStart(progress.parts().includes(level.id));
+  if (probe) {
+    addEventListener('keydown', (event) => { if (event.code === 'Escape') probe.exit(); });
+    probe.ready(play);
+    play();
+  }
   if (new URLSearchParams(location.search).has('test')) window.spiel = { sim, tuning, renderer, follow, scene };
 }
 

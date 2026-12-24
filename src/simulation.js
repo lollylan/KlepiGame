@@ -1,5 +1,5 @@
 // Ein Raum als Simulation: verbindet Physik, Spieler, Gegner und Aufgaben, ohne Grafik.
-// Läuft im Spiel, in den automatischen Tests und später im Probespiel des Editors.
+// Läuft im Spiel, in den automatischen Tests und im Probespiel des Editors.
 import { createPhysics, STEP } from './physics.js';
 import { createPlayer } from './player.js';
 import { createVirusField } from './enemies.js';

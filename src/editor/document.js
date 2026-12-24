@@ -1,0 +1,188 @@
+// Das bearbeitete Level als Daten. Jede Funktion liefert ein neues Dokument und lässt das alte
+// unverändert, dadurch ist Rückgängig nur ein Zurückblättern. Ohne Grafik und ohne Browser nutzbar.
+//
+// Dokument: { json, added }. json ist genau der Inhalt der Level-Datei, added sind Legendenzeichen,
+// die der Editor selbst vergeben hat. Nur die räumt er wieder weg, wenn sie niemand mehr benutzt.
+import { BLOCKS } from '../block-types.js';
+
+export const MIN_SIZE = 4;
+export const MAX_SIZE = 40;
+export const MAX_LAYERS = 6;
+
+const FAVORITES = {
+  floor: '.', virusFloor: 'V', wall: '#', window: 'W', chair: 'S', table: 'K', magazines: 'M',
+  plant: 'T', button: 'B', robotStart: 'R', goal: 'Z',
+};
+const POOL = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz=+*%&@§$!?<>~^|/:;_-'];
+
+const toSpec = (value) => {
+  const { type, ...params } = typeof value === 'string' ? { type: value } : value;
+  return { type, params };
+};
+const toValue = ({ type, params }) => {
+  const kept = Object.entries(params).filter(([key, v]) => v !== undefined && !(key === 'facing' && v === 'south') && !(key === 'back' && v === true));
+  return kept.length ? { type, ...Object.fromEntries(kept) } : type;
+};
+const identity = (spec) => {
+  const value = toValue(spec);
+  return typeof value === 'string' ? value : JSON.stringify(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)));
+};
+export const sameSpec = (a, b) => identity(a) === identity(b);
+
+export const widthOf = (doc) => doc.json.layers[0][0].length;
+export const depthOf = (doc) => doc.json.layers[0].length;
+export const docFromJson = (json) => ({ json, added: [] });
+
+export function newDocument(name, width, depth) {
+  const row = (left, mid, right) => left + mid.repeat(width - 2) + right;
+  const empty = Array.from({ length: depth }, () => ' '.repeat(width));
+  const doc = docFromJson({
+    name, cellSize: 1,
+    legend: { '#': 'wall', '=': { type: 'wall', height: 0.9 }, '.': 'floor', R: 'robotStart', Z: 'goal' },
+    layers: [
+      empty.map(() => '.'.repeat(width)),
+      empty.map((_, r) => (r === 0 ? '#'.repeat(width) : r === depth - 1 ? '='.repeat(width) : row('#', ' ', '#'))),
+      empty,
+    ],
+  });
+  const middle = Math.floor(width / 2);
+  const started = setCells(doc, 1, [{ row: depth - 3, col: middle }], { type: 'robotStart', params: {} });
+  return setCells(started, 1, [{ row: 1, col: middle }], { type: 'goal', params: {} });
+}
+
+export function blockAt(doc, { layer, row, col }) {
+  const char = doc.json.layers[layer]?.[row]?.[col];
+  return !char || char === ' ' ? null : toSpec(doc.json.legend[char]);
+}
+
+/** Setzt auf alle Felder denselben Baustein. spec null leert die Felder. */
+export function setCells(doc, layer, cells, spec) {
+  if (!cells.length) return doc;
+  const legend = { ...doc.json.legend };
+  const added = [...doc.added];
+  const grid = doc.json.layers.map((rows) => rows.map((r) => [...r]));
+  let char = ' ';
+  if (spec) {
+    char = Object.keys(legend).find((c) => identity(toSpec(legend[c])) === identity(spec));
+    if (!char) {
+      char = [FAVORITES[spec.type], ...POOL].find((c) => c && !Object.hasOwn(legend, c));
+      if (!char) throw new Error('Alle Zeichen der Legende sind vergeben. Bitte weniger verschiedene Bausteine verwenden.');
+      legend[char] = toValue(spec);
+      added.push(char);
+    }
+    if (BLOCKS[spec.type]?.once) {
+      // Start und Ziel gibt es nur einmal: Neu setzen heißt versetzen
+      cells = cells.slice(-1);
+      for (const rows of grid) for (const r of rows) r.forEach((c, i) => { if (c !== ' ' && toSpec(legend[c]).type === spec.type) r[i] = ' '; });
+    }
+  }
+  for (const { row, col } of cells) grid[layer][row][col] = char;
+  return finish(doc, { legend, layers: grid.map((rows) => rows.map((r) => r.join(''))) }, added);
+}
+
+export function moveCell(doc, from, to) {
+  const spec = blockAt(doc, from);
+  if (!spec) return doc;
+  return setCells(setCells(doc, from.layer, [from], null), to.layer, [to], spec);
+}
+
+/** Ändert Eigenschaften aller Bausteine, auf die test zutrifft. */
+export function changeWhere(doc, test, params) {
+  let next = doc;
+  doc.json.layers.forEach((rows, layer) => rows.forEach((text, row) => [...text].forEach((_, col) => {
+    const spec = blockAt(doc, { layer, row, col });
+    if (spec && test(spec, { layer, row, col })) next = setCells(next, layer, [{ row, col }], { type: spec.type, params: { ...spec.params, ...params } });
+  })));
+  return next;
+}
+
+export const setName = (doc, name) => ({ ...doc, json: { ...doc.json, name } });
+
+export function addLayer(doc) {
+  if (doc.json.layers.length >= MAX_LAYERS) return doc;
+  const empty = Array.from({ length: depthOf(doc) }, () => ' '.repeat(widthOf(doc)));
+  return { ...doc, json: { ...doc.json, layers: [...doc.json.layers, empty] } };
+}
+
+/**
+ * Macht den Raum rechts und vorn größer oder kleiner. Die Randwände bleiben dabei Rand: Neue Reihen
+ * entstehen direkt vor ihnen und übernehmen nur Boden und Wände, keine Möbel.
+ */
+export function resize(doc, width, depth) {
+  const limit = (n) => Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(n)));
+  const legend = { ...doc.json.legend };
+  const extend = (char) => {
+    if (char === ' ') return ' ';
+    const { type, params } = toSpec(legend[char]);
+    if (BLOCKS[type].fillsCell) return char;
+    if (type !== 'wall') return type === 'window' ? wallChar() : ' ';
+    if (!params.decor) return char;
+    return wallChar(params.height);
+  };
+  const added = [...doc.added];
+  const wallChar = (height) => {
+    const spec = { type: 'wall', params: { height } };
+    const found = Object.keys(legend).find((c) => sameSpec(toSpec(legend[c]), spec));
+    if (found) return found;
+    const char = ['#', ...POOL].find((c) => !Object.hasOwn(legend, c));
+    legend[char] = toValue(spec);
+    added.push(char);
+    return char;
+  };
+  const fit = (list, size, copy) => {
+    const inner = list.slice(0, -1);
+    while (inner.length > size - 1) inner.pop();
+    while (inner.length < size - 1) inner.push(copy(inner.at(-1)));
+    return [...inner, list.at(-1)];
+  };
+  const layers = doc.json.layers.map((rows) => {
+    const wide = rows.map((text) => fit([...text], limit(width), extend));
+    return fit(wide, limit(depth), (row) => row.map(extend)).map((r) => r.join(''));
+  });
+  return finish(doc, { legend, layers }, added);
+}
+
+function finish(doc, { legend, layers }, added) {
+  const used = new Set(layers.flat().flatMap((text) => [...text]));
+  const kept = added.filter((c) => used.has(c));
+  for (const c of added) if (!used.has(c)) delete legend[c];
+  const same = layers.every((rows, l) => rows.every((r, i) => r === doc.json.layers[l][i])) && layers[0].length === depthOf(doc)
+    && Object.keys(legend).length === Object.keys(doc.json.legend).length;
+  return same ? doc : { json: { ...doc.json, legend, layers }, added: kept };
+}
+
+/** Schreibt das Level so, dass man die Karten auch im Texteditor gut lesen kann. */
+export function formatLevel(json) {
+  const inline = (v) => {
+    if (Array.isArray(v)) return `[${v.map(inline).join(', ')}]`;
+    if (v && typeof v === 'object') return `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${inline(x)}`).join(', ')}}`;
+    return JSON.stringify(v);
+  };
+  const parts = Object.entries(json).map(([key, value]) => {
+    let text = inline(value);
+    if (key === 'legend') text = `{\n${Object.entries(value).map(([k, v]) => `    ${JSON.stringify(k)}: ${inline(v)}`).join(',\n')}\n  }`;
+    if (key === 'layers') text = `[\n${value.map((rows) => `    [\n${rows.map((r) => `      ${JSON.stringify(r)}`).join(',\n')}\n    ]`).join(',\n')}\n  ]`;
+    return `  ${JSON.stringify(key)}: ${text}`;
+  });
+  return `{\n${parts.join(',\n')}\n}\n`;
+}
+
+/** Hinweise, die das Spielen nicht verhindern, aber meistens ein Versehen sind. */
+export function adviseLevel(level) {
+  const tips = [];
+  const under = (marker) => level.blocks.filter((b) => b.row === marker.row && b.col === marker.col && b.layer < marker.layer && !b.def.marker).at(-1);
+  for (const [type, label] of [['robotStart', 'Der Startplatz'], ['goal', 'Das Ziel']]) {
+    const marker = level.blocks.find((b) => b.type === type);
+    if (!marker) continue;
+    const ground = under(marker);
+    if (!ground || ground.y1 < marker.y0 - 0.01) tips.push(`${label} hat keinen Boden unter sich.`);
+    else if (type === 'robotStart' && ground.def.hazard) tips.push('Der Startplatz liegt auf Virenboden. Klepi würde sofort zurückgesetzt.');
+  }
+  const targets = new Set(level.buttons.map((b) => b.params.target));
+  if (level.windows.some((w) => !targets.has(w.id))) tips.push('Ein Fenster lässt sich mit keinem Knopf öffnen.');
+  if (level.hazards.length && !level.buttons.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
+  const floating = level.blocks.filter((b) => b.layer > 0 && !b.def.marker && !b.def.merge
+    && !level.blocks.some((o) => o.row === b.row && o.col === b.col && o.layer < b.layer && !o.def.marker && Math.abs(o.y1 - b.y0) < 0.01));
+  if (floating.length) tips.push(floating.length === 1 ? 'Ein Baustein schwebt in der Luft.' : `${floating.length} Bausteine schweben in der Luft.`);
+  return tips;
+}

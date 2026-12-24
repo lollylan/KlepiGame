@@ -1,0 +1,686 @@
+// Einstieg des Level-Editors: verbindet Dokument, Zeichenfläche, Leisten und Probespiel.
+import { inspectLevel } from '../level-loader.js';
+import { createRobotView } from '../robot-view.js';
+import { editorDraft } from '../storage.js';
+import { FACINGS, WALL_HEIGHT } from '../block-types.js';
+import {
+  newDocument, docFromJson, setCells, blockAt, moveCell, changeWhere, sameSpec, setName, addLayer, resize,
+  widthOf, depthOf, formatLevel, adviseLevel, MAX_LAYERS, MIN_SIZE, MAX_SIZE,
+} from './document.js';
+import { PALETTE, LAYER_NAMES, canTurn, facesInward, nameOf } from './catalog.js';
+import { createEditorScene } from './scene.js';
+import { canOverwrite, fileNameFor, listRooms, loadGameSettings, loadRoom, pickFile, readFile, saveFile } from './files.js';
+
+const $ = (selector) => document.querySelector(selector);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const FACING_ORDER = Object.keys(FACINGS);
+const FACING_NAMES = { south: 'vorn', east: 'rechts', north: 'hinten', west: 'links' };
+const HISTORY = 200;
+const HINTS = {
+  set: 'Klicken oder ziehen setzt, mit Umschalt eine ganze Fläche. Rechte Maustaste radiert.',
+  erase: 'Klicken oder ziehen leert Felder dieser Ebene, mit Umschalt eine ganze Fläche.',
+  select: 'Baustein anklicken und rechts einstellen. Ziehen verschiebt ihn, Entf löscht ihn.',
+};
+const VIEW_HINT = ' Mausrad zoomt, mit Leertaste verschieben.';
+
+async function main() {
+  const canvas = $('#board');
+  const settings = await loadGameSettings();
+  const robot = await createRobotView(settings.figur);
+  let board;
+  try {
+    board = createEditorScene(canvas, robot);
+  } catch {
+    throw new Error('Dieser Browser kann keine 3D-Grafik anzeigen (WebGL 2). Bitte einen aktuellen Browser verwenden und dort die Hardwarebeschleunigung einschalten.');
+  }
+
+  // ---------- Zustand ----------
+  // file gehört zum Verlauf: Rückgängig nach dem Laden darf nie in die falsche Datei speichern.
+  const newFile = (name = null, handle = null, saved = null) => ({ name, handle, saved });
+  let doc = newDocument('Neuer Raum', 12, 10);
+  let file = newFile(null, null, formatLevel(doc.json));
+  let level = null;
+  let problems = [];
+  let past = [];
+  let future = [];
+  let base = null; // Stand vor der laufenden Änderung
+  let layer = 1;
+  let tool = 'set';
+  let brush = null;
+  let autoFacing = true;
+  let selected = null;
+  let stroke = null;
+  let keyCursor = null;
+  let probe = null;
+
+  // ---------- Änderungen und Verlauf ----------
+  /** Zeigt eine Änderung sofort, commit() macht daraus einen Schritt für Rückgängig. */
+  function edit(next) {
+    if (next === doc) return;
+    base ??= { doc, file };
+    doc = next;
+    refresh();
+  }
+  function commit() {
+    if (base && base.doc !== doc) {
+      past.push(base);
+      if (past.length > HISTORY) past.shift();
+      future = [];
+    }
+    base = null;
+    refreshPanels();
+  }
+  const apply = (next) => { edit(next); commit(); };
+  function travel(from, to) {
+    if (stroke || !from.length) return;
+    commit();
+    to.push({ doc, file });
+    const size = [widthOf(doc), depthOf(doc)].join();
+    ({ doc, file } = from.pop());
+    selected = null;
+    layer = Math.min(layer, doc.json.layers.length - 1);
+    show();
+    refreshPanels();
+    if (size !== [widthOf(doc), depthOf(doc)].join()) board.fit(); // sonst bleibt der Ausschnitt, wo er ist
+  }
+  const undo = () => { if (base) commit(); travel(past, future); };
+  const redo = () => travel(future, past);
+
+  function replaceDocument(next, nextFile) {
+    commit();
+    past.push({ doc, file });
+    future = [];
+    doc = next;
+    file = nextFile;
+    layer = Math.min(1, doc.json.layers.length - 1);
+    selected = null;
+    show();
+    refreshPanels();
+    board.fit();
+  }
+
+  let queued = false;
+  function refresh() {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; show(); });
+  }
+  function show() {
+    ({ level, problems } = inspectLevel(doc.json));
+    board.setLevel(level, layer);
+    board.setSelection(selected);
+    showCheck();
+    showFileState();
+    showLayers();
+    clearTimeout(show.timer);
+    show.timer = setTimeout(saveDraft, 400);
+  }
+  const saveDraft = () => editorDraft.save({ json: doc.json, added: doc.added, fileName: file.name, saved: file.saved });
+  addEventListener('pagehide', saveDraft);
+
+  function refreshPanels() {
+    $('#undo').disabled = !past.length;
+    $('#redo').disabled = !future.length;
+    if (document.activeElement !== $('#name')) $('#name').value = doc.json.name;
+    $('#width').value = widthOf(doc);
+    $('#depth').value = depthOf(doc);
+    showFileState();
+    showLayers();
+    showProps();
+    showPalette();
+  }
+
+  let toastTimer = 0;
+  function toast(text) {
+    $('#toast').textContent = text;
+    $('#toast').classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $('#toast').classList.remove('show'), 4500);
+  }
+
+  // ---------- Bausteinleiste ----------
+  const items = PALETTE.flatMap((g) => g.items);
+  const images = board.thumbnails(items.map((i) => i.spec));
+  const tiles = new Map();
+  for (const group of PALETTE) {
+    $('#palette').append(el('h2', { textContent: group.title }), el('div', { className: 'tiles' }, ...group.items.map((item) => {
+      const tile = el('button', { type: 'button', className: 'tile' }, el('img', { src: images[items.indexOf(item)], alt: '', draggable: false }), el('span', { textContent: item.label }));
+      tile.addEventListener('click', () => { chooseBrush(item.spec, item); });
+      tiles.set(item, tile);
+      return tile;
+    })));
+  }
+  let activeItem = null;
+  function chooseBrush(spec, item) {
+    brush = { type: spec.type, params: { ...spec.params } };
+    activeItem = item ?? items.find((i) => nameOf(i.spec) === nameOf(spec) && i.spec.type === spec.type) ?? null;
+    autoFacing = !spec.params.facing;
+    selected = null;
+    const isFloor = PALETTE[0].items.some((i) => i.spec.type === spec.type);
+    if (item && isFloor) layer = 0;
+    else if (item && layer === 0) layer = 1;
+    layer = Math.min(layer, doc.json.layers.length - 1);
+    setTool('set');
+  }
+  function showPalette() {
+    for (const [item, tile] of tiles) tile.setAttribute('aria-pressed', String(tool === 'set' && item === activeItem));
+  }
+
+  function specFor({ row, col }) {
+    let { params } = brush;
+    if (facesInward(brush) && autoFacing) {
+      const facing = row === 0 ? 'south' : row === depthOf(doc) - 1 ? 'north' : col === 0 ? 'east' : col === widthOf(doc) - 1 ? 'west' : 'south';
+      params = { ...params, facing };
+    }
+    if (brush.type === 'button') {
+      // Der Knopf öffnet ein vorhandenes Fenster, auch wenn es einen anderen Namen hat
+      const ids = windowIds();
+      if (ids.length && !ids.includes(params.target)) params = { ...params, target: ids[0] };
+    }
+    return { type: brush.type, params };
+  }
+  const windowIds = () => [...new Set(inspectLevel(doc.json).level?.windows.map((w) => w.id) ?? [])];
+
+  function paint(cells, erase) {
+    let next = doc;
+    try {
+      if (erase) next = setCells(next, layer, cells, null);
+      else {
+        const groups = [];
+        for (const cell of cells) {
+          const spec = specFor(cell);
+          const group = groups.find((g) => sameSpec(g.spec, spec));
+          if (group) group.cells.push(cell);
+          else groups.push({ spec, cells: [cell] });
+        }
+        for (const g of groups) next = setCells(next, layer, g.cells, g.spec);
+      }
+    } catch (error) {
+      toast(error.message);
+    }
+    edit(next);
+  }
+
+  // ---------- Werkzeuge und Ebenen ----------
+  function setTool(next) {
+    tool = next;
+    $(`#tools input[value="${tool}"]`).checked = true;
+    if (tool !== 'select') selected = null;
+    $('#hint').textContent = HINTS[tool] + VIEW_HINT;
+    canvas.dataset.tool = tool;
+    refresh();
+    refreshPanels();
+  }
+  function setLayer(next) {
+    if (next < 0 || next >= doc.json.layers.length) return;
+    layer = next;
+    if (selected && selected.layer !== layer) selected = null;
+    refresh();
+    refreshPanels();
+  }
+  document.querySelectorAll('#tools input').forEach((i) => i.addEventListener('change', () => { setTool(i.value); canvas.focus(); }));
+
+  function showLayers() {
+    const box = $('#layers');
+    if (box.children.length !== doc.json.layers.length) {
+      box.replaceChildren(...doc.json.layers.map((_, i) => {
+        const input = el('input', { type: 'radio', name: 'layer', value: i });
+        input.addEventListener('change', () => setLayer(i));
+        return el('label', {}, input, el('kbd', { textContent: i + 1 }), el('span', { textContent: LAYER_NAMES[i] ?? 'Darüber' }), el('output'));
+      }).reverse()); // oben in der Liste ist oben im Raum
+    }
+    for (const label of box.children) {
+      const input = label.querySelector('input');
+      input.checked = Number(input.value) === layer;
+      const count = doc.json.layers[input.value].join('').replaceAll(' ', '').length;
+      label.querySelector('output').textContent = count || 'leer';
+    }
+    $('#add-layer').disabled = doc.json.layers.length >= MAX_LAYERS;
+  }
+  $('#add-layer').addEventListener('click', () => { apply(addLayer(doc)); setLayer(doc.json.layers.length - 1); });
+
+  // ---------- Eigenschaften ----------
+  function showProps() {
+    const box = $('#props');
+    const placed = selected && blockAt(doc, selected);
+    const spec = placed ?? (tool === 'set' ? brush : null);
+    const title = el('h2', { id: 'props-title', textContent: spec ? nameOf(spec) : 'Baustein' });
+    if (!spec) {
+      box.replaceChildren(title, el('p', { className: 'note', textContent: tool === 'erase' ? 'Der Radierer hat keine Einstellungen.' : 'Klicke im Raum auf einen Baustein, um ihn einzustellen.' }));
+      return;
+    }
+    const fields = placed ? fieldsFor(spec, changeSelected) : fieldsFor(spec, changeBrush);
+    const about = placed ? `Ausgewählt: Zeile ${selected.row + 1}, Spalte ${selected.col + 1}` : 'Gilt für die nächsten Bausteine.';
+    box.replaceChildren(title, el('p', { className: 'note', textContent: fields.length || placed ? about : 'Keine Einstellungen nötig.' }), ...fields);
+    if (placed) {
+      const remove = el('button', { type: 'button', className: 'plain', textContent: 'Baustein löschen' });
+      remove.addEventListener('click', removeSelected);
+      box.append(remove);
+    }
+  }
+  function changeBrush(params, done) {
+    brush = { ...brush, params: { ...brush.params, ...params } };
+    if ('facing' in params) autoFacing = false;
+    if (done) showProps();
+  }
+  function changeSelected(params, done) {
+    const at = selected;
+    const spec = blockAt(doc, at);
+    // Ein Fenster aus mehreren Feldern ändert sich als Ganzes
+    const group = spec.type === 'window' ? level.windows.find((w) => w.cells.some((c) => c.layer === at.layer && c.row === at.row && c.col === at.col)) : null;
+    const cells = group ? group.cells.map(({ layer: l, row, col }) => ({ layer: l, row, col })) : [at];
+    let next = changeWhere(doc, (_, p) => cells.some((c) => c.layer === p.layer && c.row === p.row && c.col === p.col), params);
+    if (group && params.id && params.id !== group.id && !level.windows.some((w) => w !== group && w.id === group.id)) {
+      // Knöpfe, die dieses Fenster öffnen, kennen auch den neuen Namen
+      next = changeWhere(next, (s) => s.type === 'button' && s.params.target === group.id, { target: params.id });
+    }
+    edit(next);
+    if (done) commit();
+  }
+  function removeSelected() {
+    if (!selected) return;
+    const at = selected;
+    selected = null;
+    apply(setCells(doc, at.layer, [at], null));
+  }
+
+  function fieldsFor(spec, change) {
+    const { type, params } = spec;
+    const range = (label, key, value, [min, max, step], unit) => {
+      const input = el('input', { type: 'range', min, max, step, value });
+      const output = el('output', { textContent: `${Number(value).toLocaleString('de-DE')} ${unit}` });
+      input.addEventListener('input', () => {
+        output.textContent = `${Number(input.value).toLocaleString('de-DE')} ${unit}`;
+        change({ [key]: Number(input.value) }, false);
+      });
+      input.addEventListener('change', () => change({ [key]: Number(input.value) }, true));
+      return el('label', { className: 'field range' }, el('span', { textContent: label }), output, input);
+    };
+    const select = (label, key, value, options) => {
+      const input = el('select', {}, ...options.map(([v, text]) => el('option', { value: v, textContent: text, selected: v === (value ?? '') })));
+      input.addEventListener('change', () => change({ [key]: input.value || undefined }, true));
+      return el('label', { className: 'field' }, el('span', { textContent: label }), input);
+    };
+    const fields = [];
+    if (type === 'wall') {
+      fields.push(range('Höhe', 'height', params.height ?? WALL_HEIGHT, [0.5, 3, 0.1], 'Felder'));
+      fields.push(select('Schmuck', 'decor', params.decor, [['', 'keiner'], ['clock', 'Uhr'], ['poster', 'Plakat']]));
+    }
+    if (type === 'magazines') fields.push(range('Höhe', 'height', params.height ?? 0.35, [0.15, 1.4, 0.05], 'Felder'));
+    if (type === 'chair') {
+      const input = el('input', { type: 'checkbox', checked: params.back !== false });
+      input.addEventListener('change', () => change({ back: input.checked ? undefined : false }, true));
+      fields.push(el('label', { className: 'field check' }, input, el('span', { textContent: 'mit Lehne' })));
+    }
+    if (type === 'window') {
+      const input = el('input', { type: 'text', value: params.id, maxLength: 24, spellcheck: false, autocomplete: 'off' });
+      input.addEventListener('change', () => {
+        const id = input.value.trim();
+        if (id) change({ id }, true);
+        else input.value = params.id;
+      });
+      fields.push(el('label', { className: 'field' }, el('span', { textContent: 'Name' }), input), el('p', { className: 'note', textContent: 'Fenster mit gleichem Namen gehen gemeinsam auf.' }));
+    }
+    if (type === 'button') {
+      const ids = windowIds();
+      if (!ids.length) fields.push(el('p', { className: 'note', textContent: 'Noch kein Fenster im Raum. Setze eins, der Knopf öffnet es dann.' }));
+      else fields.push(select('Öffnet', 'target', params.target, [...new Set(ids.includes(params.target) || !selected ? ids : [params.target, ...ids])].map((id) => [id, ids.includes(id) ? id : `${id} (fehlt)`])));
+      fields.push(range('Lüften', 'duration', params.duration ?? 12, [3, 30, 1], 's'));
+    }
+    if (canTurn(spec)) {
+      const auto = !selected && facesInward(spec) && autoFacing;
+      const now = auto ? null : params.facing ?? 'south';
+      fields.push(el('fieldset', { className: 'field' }, el('legend', { textContent: auto ? 'Blickt nach (am Rand automatisch)' : 'Blickt nach' }), el('div', { className: 'segments' }, ...['west', 'north', 'south', 'east'].map((f) => {
+        const input = el('input', { type: 'radio', name: 'facing', checked: f === now });
+        input.addEventListener('change', () => change({ facing: f }, true));
+        return el('label', {}, input, FACING_NAMES[f]);
+      }))));
+    }
+    return fields;
+  }
+  function turnBlock() {
+    const spec = selected ? blockAt(doc, selected) : tool === 'set' ? brush : null;
+    if (!spec || !canTurn(spec)) return;
+    const facing = FACING_ORDER[(FACING_ORDER.indexOf(spec.params.facing ?? 'south') + 1) % 4];
+    (selected ? changeSelected : changeBrush)({ facing }, true);
+  }
+
+  // ---------- Prüfung, Name, Größe ----------
+  function showCheck() {
+    const tips = level && !problems.length ? adviseLevel(level) : [];
+    $('#check').dataset.state = problems.length ? 'bad' : tips.length ? 'tips' : 'good';
+    $('#check-title').textContent = problems.length ? 'Noch nicht spielbar' : tips.length ? 'Spielbar, mit Hinweis' : 'Raum ist spielbar';
+    $('#check-list').replaceChildren(...[...problems, ...tips].map((text) => el('li', { textContent: text })));
+  }
+  function showFileState() {
+    const dirty = formatLevel(doc.json) !== file.saved;
+    $('#file-state').textContent = file.name ? `${file.name}${dirty ? ', geändert' : ', gespeichert'}` : dirty ? 'noch nicht gespeichert' : '';
+    $('#file-state').classList.toggle('dirty', dirty);
+  }
+  $('#name').addEventListener('input', () => { if ($('#name').value.trim()) edit(setName(doc, $('#name').value.trim())); });
+  $('#name').addEventListener('change', () => { commit(); $('#name').value = doc.json.name; });
+  for (const id of ['width', 'depth']) {
+    $(`#${id}`).addEventListener('change', () => {
+      const read = (key, old) => { const n = Number($(`#${key}`).value); return Number.isFinite(n) && n ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(n))) : old; };
+      selected = null;
+      apply(resize(doc, read('width', widthOf(doc)), read('depth', depthOf(doc))));
+      show();
+      board.fit();
+    });
+  }
+
+  // ---------- Maus ----------
+  let spaceHeld = false;
+  let panning = null;
+  const same = (a, b) => a && b && a.row === b.row && a.col === b.col;
+  /** Alle Felder zwischen zwei Punkten, damit schnelles Ziehen keine Lücken lässt. */
+  function line(a, b) {
+    const steps = Math.max(Math.abs(a.row - b.row), Math.abs(a.col - b.col));
+    return Array.from({ length: steps + 1 }, (_, i) => ({
+      row: Math.round(a.row + ((b.row - a.row) * i) / (steps || 1)), col: Math.round(a.col + ((b.col - a.col) * i) / (steps || 1)),
+    }));
+  }
+  function area(a, b) {
+    const cells = [];
+    for (let row = Math.min(a.row, b.row); row <= Math.max(a.row, b.row); row++) {
+      for (let col = Math.min(a.col, b.col); col <= Math.max(a.col, b.col); col++) cells.push({ row, col });
+    }
+    return cells;
+  }
+  function selectAt(cell) {
+    // Erst die eigene Ebene, sonst die oberste, auf der hier etwas steht
+    const order = [layer, ...doc.json.layers.map((_, i) => i).reverse()];
+    const found = order.find((l) => blockAt(doc, { ...cell, layer: l }));
+    selected = found === undefined ? null : { layer: found, ...cell };
+    if (selected) layer = found;
+    refresh();
+    refreshPanels();
+  }
+
+  canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+  canvas.addEventListener('pointerdown', (event) => {
+    if (stroke || panning) return;
+    canvas.setPointerCapture(event.pointerId);
+    canvas.focus({ preventScroll: true });
+    keyCursor = null;
+    if (event.button === 1 || (event.button === 0 && spaceHeld)) {
+      event.preventDefault();
+      panning = { x: event.clientX, y: event.clientY };
+      canvas.classList.add('panning');
+      return;
+    }
+    if (event.button !== 0 && event.button !== 2) return;
+    const erase = event.button === 2 || tool === 'erase';
+    const kind = tool === 'select' && !erase ? 'select' : event.shiftKey ? 'area' : 'free';
+    const cell = board.pick(event.clientX, event.clientY, erase || kind === 'select');
+    if (!cell) {
+      if (kind === 'select') { selected = null; refresh(); refreshPanels(); }
+      return;
+    }
+    if (erase) selected = null;
+    stroke = { kind, erase, from: cell, last: cell };
+    if (kind === 'free') paint([cell], erase);
+    if (kind === 'select') selectAt(cell);
+    hover(event);
+  });
+  function hover(event) {
+    const erase = stroke ? stroke.erase : tool === 'erase';
+    const mode = erase ? 'erase' : tool;
+    const cell = board.pick(event.clientX, event.clientY, erase || (tool === 'select' && !stroke));
+    if (stroke && cell) {
+      if (stroke.kind === 'free' && !same(cell, stroke.last)) paint(line(stroke.last, cell), erase);
+      stroke.last = cell;
+    }
+    if (stroke?.kind === 'area') board.setCursor({ ...stroke.from, row2: stroke.last.row, col2: stroke.last.col, mode });
+    else board.setCursor(cell && { ...cell, mode });
+  }
+  canvas.addEventListener('pointermove', (event) => {
+    if (panning) {
+      board.pan(event.clientX - panning.x, event.clientY - panning.y);
+      panning = { x: event.clientX, y: event.clientY };
+      return;
+    }
+    hover(event);
+  });
+  canvas.addEventListener('pointerleave', () => { if (!stroke && !keyCursor) board.setCursor(null); });
+  canvas.addEventListener('pointerup', (event) => {
+    if (panning) { panning = null; canvas.classList.remove('panning'); return; }
+    if (!stroke) return;
+    const { kind, erase, from, last } = stroke;
+    stroke = null;
+    if (kind === 'area') paint(area(from, last), erase);
+    if (kind === 'select' && selected && !same(from, last)) {
+      const to = { layer: selected.layer, ...last };
+      edit(moveCell(doc, selected, to));
+      selected = to;
+    }
+    commit();
+    hover(event);
+  });
+  function cancelStroke() {
+    panning = null;
+    canvas.classList.remove('panning');
+    if (!stroke) return false;
+    stroke = null;
+    if (base) { ({ doc, file } = base); base = null; }
+    board.setCursor(null);
+    refresh();
+    refreshPanels();
+    return true;
+  }
+  canvas.addEventListener('pointercancel', cancelStroke);
+  canvas.addEventListener('wheel', (event) => {
+    event.preventDefault();
+    const pixels = event.deltaY * (event.deltaMode === 1 ? 33 : 1);
+    board.zoom(Math.exp(Math.max(-120, Math.min(120, pixels)) * (event.ctrlKey ? 0.006 : 0.0016)), event.clientX, event.clientY);
+  }, { passive: false });
+
+  // ---------- Ansicht ----------
+  function setView(mode) {
+    $(`#view input[value="${mode}"]`).checked = true;
+    $('#turn-view').hidden = mode === 'plan';
+    board.setMode(mode);
+  }
+  document.querySelectorAll('#view input').forEach((i) => i.addEventListener('change', () => { setView(i.value); canvas.focus(); }));
+  $('#turn-view').addEventListener('click', () => board.turn(1));
+  $('#fit').addEventListener('click', board.fit);
+  let fitted = false;
+  new ResizeObserver(() => { board.resize(); if (!fitted) board.fit(); }).observe(canvas);
+
+  // ---------- Laden und Speichern ----------
+  const dialog = $('#open-dialog');
+  function showOpenError(name, list) {
+    $('#open-error').replaceChildren(
+      el('strong', { textContent: `${name} lässt sich nicht laden` }),
+      el('ul', {}, ...list.slice(0, 8).map((text) => el('li', { textContent: text }))),
+      ...(list.length > 8 ? [el('p', { textContent: `und ${list.length - 8} weitere Fehler` })] : []),
+    );
+    $('#open-error').hidden = false;
+    if (!dialog.open) openDialog(true);
+  }
+  function loadJson({ json, name, handle }) {
+    const result = inspectLevel(json, name);
+    if (!result.level) return showOpenError(name, result.problems);
+    const { width, depth } = result.level;
+    if (width > MAX_SIZE || depth > MAX_SIZE || width < MIN_SIZE || depth < MIN_SIZE) {
+      return showOpenError(name, [`Der Raum ist ${width} mal ${depth} Felder groß. Der Editor kann ${MIN_SIZE} bis ${MAX_SIZE} Felder pro Seite.`]);
+    }
+    const next = docFromJson(json);
+    replaceDocument(next, newFile(name, handle, formatLevel(json)));
+    dialog.close();
+    toast(`${name} geladen. Rückgängig holt den vorigen Raum zurück.`);
+  }
+  async function openDialog(keepError = false) {
+    if (!keepError) $('#open-error').hidden = true;
+    dialog.showModal();
+    try {
+      const rooms = await listRooms();
+      $('#rooms').replaceChildren(...rooms.map((name) => {
+        const button = el('button', { type: 'button', textContent: name });
+        button.addEventListener('click', () => attempt(name, async () => loadJson({ json: await loadRoom(name), name, handle: null })));
+        return button;
+      }));
+    } catch (error) {
+      $('#rooms').replaceChildren(el('p', { className: 'note', textContent: `Die Räume des Projekts sind nicht lesbar: ${error.message}` }));
+    }
+  }
+  async function attempt(name, action) {
+    try { await action(); } catch (error) { showOpenError(name, [error.message]); }
+  }
+  $('#open').addEventListener('click', () => openDialog());
+  $('#pick').addEventListener('click', () => attempt('Die Datei', async () => { const picked = await pickFile(); if (picked) loadJson(picked); }));
+  $('#new').addEventListener('click', () => {
+    const next = newDocument('Neuer Raum', 12, 10);
+    replaceDocument(next, newFile(null, null, formatLevel(next.json)));
+    toast('Neuer Raum. Rückgängig holt den vorigen zurück.');
+  });
+  addEventListener('dragover', (event) => event.preventDefault());
+  addEventListener('drop', (event) => {
+    event.preventDefault();
+    const dropped = event.dataTransfer.files[0];
+    if (dropped && !probe) attempt(dropped.name, async () => loadJson(await readFile(dropped)));
+  });
+
+  async function save(askWhere = false) {
+    commit();
+    const text = formatLevel(doc.json);
+    const target = file;
+    try {
+      const written = await saveFile(text, { name: target.name ?? fileNameFor(doc.json.name), handle: target.handle }, askWhere);
+      if (!written) return;
+      // Nur dieser und künftige Stände gehören zur neuen Datei
+      if (target.handle && target.handle === written.handle) target.saved = text;
+      else file = newFile(written.name, written.handle, text);
+      showFileState();
+      saveDraft();
+      toast(problems.length ? `${written.name} gespeichert. Der Raum ist noch nicht spielbar.` : `${written.name} gespeichert.`);
+    } catch (error) {
+      toast(`Speichern hat nicht geklappt: ${error.message}`);
+    }
+  }
+  $('#save').addEventListener('click', () => save());
+  $('#save-as').addEventListener('click', () => save(true));
+  $('#save-as').hidden = !canOverwrite;
+
+  // ---------- Probespiel: das echte Spiel in einem Rahmen ----------
+  function startProbe() {
+    if (probe) return;
+    commit();
+    ({ level, problems } = inspectLevel(doc.json));
+    if (problems.length) {
+      showCheck();
+      $('#check').scrollIntoView({ block: 'nearest' });
+      $('#check').focus();
+      return toast(`Noch nicht spielbar: ${problems[0]}`);
+    }
+    const frame = el('iframe', { title: 'Probespiel', src: './index.html?probe', allow: 'gamepad' });
+    probe = { frame, restart: null };
+    window.editorProbe = {
+      json: doc.json, file: file.name ?? 'probe.json',
+      ready(restart) { probe.restart = restart; frame.contentWindow.focus(); },
+      finished({ seconds, virusHits }) {
+        const time = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+        $('#probe-result').textContent = `Geschafft in ${time} Minuten, Virenkontakte: ${virusHits}`;
+      },
+      exit: endProbe,
+    };
+    $('#probe-result').textContent = '';
+    $('#probe').append(frame);
+    $('#probe').hidden = false;
+    frame.focus();
+  }
+  function endProbe() {
+    if (!probe) return;
+    probe.frame.remove();
+    probe = null;
+    window.editorProbe = null;
+    $('#probe').hidden = true;
+    canvas.focus();
+  }
+  $('#play').addEventListener('click', startProbe);
+  $('#probe-exit').addEventListener('click', endProbe);
+  $('#probe-again').addEventListener('click', () => {
+    $('#probe-result').textContent = '';
+    probe?.restart?.();
+    probe?.frame.contentWindow.focus();
+  });
+
+  $('#undo').addEventListener('click', undo);
+  $('#redo').addEventListener('click', redo);
+
+  // ---------- Tastatur ----------
+  const ARROWS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  addEventListener('keydown', (event) => {
+    if (probe) { if (event.key === 'Escape') endProbe(); return; }
+    if (dialog.open) return;
+    const typing = event.target.closest?.('input[type="text"], input[type="number"], select');
+    if (event.ctrlKey || event.metaKey) {
+      const key = event.key.toLowerCase();
+      if (key === 's') { event.preventDefault(); save(event.shiftKey && canOverwrite); return; }
+      if (typing) return;
+      if (key === 'z') { event.preventDefault(); (event.shiftKey ? redo : undo)(); }
+      if (key === 'y') { event.preventDefault(); redo(); }
+      return;
+    }
+    if (typing || event.altKey) return;
+    const onBoard = document.activeElement === canvas || document.activeElement === document.body;
+    if (event.key === ' ' && onBoard) { event.preventDefault(); spaceHeld = true; return; }
+    if (ARROWS[event.key] && document.activeElement === canvas) {
+      event.preventDefault();
+      const [dr, dc] = ARROWS[event.key];
+      const at = keyCursor ?? { row: Math.floor(depthOf(doc) / 2), col: Math.floor(widthOf(doc) / 2) };
+      keyCursor = { row: Math.min(depthOf(doc) - 1, Math.max(0, at.row + dr)), col: Math.min(widthOf(doc) - 1, Math.max(0, at.col + dc)) };
+      board.setCursor({ ...keyCursor, mode: tool });
+      return;
+    }
+    if (event.key === 'Enter' && document.activeElement === canvas && keyCursor && !stroke) {
+      if (tool === 'select') selectAt(keyCursor);
+      else { paint([keyCursor], tool === 'erase'); commit(); }
+      return;
+    }
+    if (event.key === 'Delete' && !stroke) {
+      if (selected) removeSelected();
+      else if (keyCursor && document.activeElement === canvas) { paint([keyCursor], true); commit(); }
+      return;
+    }
+    if (event.key === 'Escape') { if (!cancelStroke()) { selected = null; refresh(); refreshPanels(); } return; }
+    if (event.repeat || stroke) return;
+    const number = Number(event.key);
+    if (number >= 1 && number <= doc.json.layers.length) return setLayer(number - 1);
+    const shortcuts = {
+      s: () => setTool('set'), x: () => setTool('erase'), a: () => setTool('select'), r: turnBlock, p: startProbe, f: board.fit,
+      v: () => setView(board.mode === 'plan' ? 'schraeg' : 'plan'),
+      q: () => board.mode === 'schraeg' && board.turn(-1), e: () => board.mode === 'schraeg' && board.turn(1),
+    };
+    shortcuts[event.key.toLowerCase()]?.();
+  });
+  addEventListener('keyup', (event) => { if (event.key === ' ') spaceHeld = false; });
+  addEventListener('blur', () => { spaceHeld = false; });
+
+  // ---------- Start ----------
+  const draft = editorDraft.load();
+  if (draft && inspectLevel(draft.json).level) {
+    doc = { json: draft.json, added: Array.isArray(draft.added) ? draft.added : [] };
+    file = newFile(draft.fileName ?? null, null, draft.saved ?? null);
+  }
+  chooseBrush(PALETTE[1].items[0].spec, PALETTE[1].items[0]);
+  show();
+  board.resize();
+  board.fit();
+  fitted = true;
+  $('#loading').hidden = true;
+  if (new URLSearchParams(location.search).has('test')) window.editor = { get doc() { return doc; }, get level() { return level; }, get problems() { return problems; } };
+}
+
+if (location.protocol !== 'file:') {
+  main().catch((error) => {
+    $('#loading').hidden = true;
+    $('#error').hidden = false;
+    $('#error pre').textContent = error.message ?? String(error);
+    console.error(error);
+  });
+}

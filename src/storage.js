@@ -25,6 +25,12 @@ export const progress = {
   clear: () => write('stand', { teile: [] }),
 };
 
+/** Arbeitsstand des Level-Editors, damit beim Neuladen nichts verloren geht. */
+export const editorDraft = {
+  load: () => read('editor', null),
+  save: (draft) => write('editor', draft),
+};
+
 /** Reglerwerte. Wird content/spielgefuehl.json geändert, gilt wieder die Datei statt alter Browserwerte. */
 export function createTuning(defaults) {
   const base = JSON.stringify(defaults);

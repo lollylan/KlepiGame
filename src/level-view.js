@@ -83,9 +83,9 @@ export function createLevelView(level) {
   const room = b.mesh(material);
   group.add(room, createContactShadows(level)); // weiche Schatten, damit Möbel nicht zu schweben scheinen
 
-  const windows = new Map(level.windows.map((w) => [w.id, createWindow(w, cs, group, material)]));
-  const buttons = new Map(level.buttons.map((btn) => [btn.params.id, createButton(btn, group, material)]));
-  const file = createFilePart(level.goal, group);
+  const windows = level.windows.map((w) => ({ id: w.id, view: createWindow(w, cs, group, material) }));
+  const buttons = new Map(level.buttons.map((btn) => [btn, createButton(btn, group, material)]));
+  const file = level.goal && createFilePart(level.goal, group);
   for (const child of group.children) child.matrixAutoUpdate = child.userData.moves === true;
   group.children.forEach((c) => c.updateMatrix());
 
@@ -93,13 +93,13 @@ export function createLevelView(level) {
     group,
     /** state: { time, minutes, tasks } */
     update(dt, state) {
-      for (const [id, w] of windows) w.update(dt, state.tasks.isOpen(id));
-      for (const t of state.tasks.buttons) buttons.get(t.id).update(dt, t.pressed, state.tasks.isOpen(t.target), state.time);
+      for (const { id, view } of windows) view.update(dt, state.tasks.isOpen(id));
+      for (const t of state.tasks.buttons) buttons.get(t.block)?.update(dt, t.pressed, state.tasks.isOpen(t.target), state.time);
       for (const c of clocks) c(state.minutes);
-      file.update(dt, state.time, state.tasks.done);
+      file?.update(dt, state.time, state.tasks.done);
     },
     dispose() {
-      group.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+      group.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
     },
   };
 }

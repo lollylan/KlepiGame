@@ -1,5 +1,5 @@
 // Level-Lader: macht aus einem Level-JSON geprüfte Spieldaten.
-// Reine Datenverarbeitung ohne Grafik, damit der spätere Editor dieselbe Prüfung nutzen kann.
+// Reine Datenverarbeitung ohne Grafik. Spiel und Editor nutzen dieselbe Prüfung.
 import { BLOCKS, FACINGS } from './block-types.js';
 
 export class LevelError extends Error {
@@ -24,10 +24,20 @@ export async function loadLevel(file) {
   return parseLevel(json, file);
 }
 
+/** Fürs Spiel: liefert nur fehlerfreie Level und wirft sonst einen LevelError. */
 export function parseLevel(json, file = 'unbenannt') {
+  const { level, problems } = inspectLevel(json, file);
+  if (problems.length) throw new LevelError(json?.name || file, problems);
+  return level;
+}
+
+/**
+ * Für den Editor: liefert { level, problems }. Ist nur der Raum unfertig (etwa ohne Start), gibt es
+ * trotzdem ein level zum Anzeigen. Ist die Datei selbst fehlerhaft, ist level null.
+ */
+export function inspectLevel(json, file = 'unbenannt') {
   const problems = [];
-  const label = (json && json.name) || file;
-  if (!json || typeof json !== 'object' || Array.isArray(json)) throw new LevelError(label, ['Das Level muss ein JSON-Objekt sein.']);
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return { level: null, problems: ['Das Level muss ein JSON-Objekt sein.'] };
   if (typeof json.name !== 'string' || !json.name) problems.push('„name“ fehlt.');
   const cellSize = json.cellSize ?? 1;
   if (!(typeof cellSize === 'number' && cellSize > 0)) problems.push('„cellSize“ muss eine Zahl größer als 0 sein.');
@@ -36,7 +46,7 @@ export function parseLevel(json, file = 'unbenannt') {
   const layers = json.layers;
   if (!Array.isArray(layers) || !layers.length || !layers.every((l) => Array.isArray(l) && l.length && l.every((r) => typeof r === 'string'))) {
     problems.push('„layers“ muss eine Liste von Ebenen sein, jede Ebene eine Liste von Textzeilen.');
-    throw new LevelError(label, problems);
+    return { level: null, problems };
   }
 
   const depth = layers[0].length;
@@ -55,9 +65,11 @@ export function parseLevel(json, file = 'unbenannt') {
     });
   });
 
-  for (const type of ['robotStart', 'goal']) {
+  const broken = problems.length > 0;
+  for (const [type, label] of [['robotStart', 'Startplatz'], ['goal', 'Ziel']]) {
     const count = blocks.filter((b) => b.type === type).length;
-    if (count !== 1) problems.push(`Der Raum braucht genau einmal „${type}“, gefunden: ${count}.`);
+    if (!count) problems.push(`Es fehlt noch: ${label} („${type}“).`);
+    if (count > 1) problems.push(`${label} („${type}“) darf es nur einmal geben, gefunden: ${count}.`);
   }
   const windowIds = new Set(blocks.filter((b) => b.type === 'window').map((b) => b.params.id));
   for (const b of blocks) {
@@ -65,8 +77,7 @@ export function parseLevel(json, file = 'unbenannt') {
       problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so ein Fenster gibt es im Raum nicht.`);
     }
   }
-  if (problems.length) throw new LevelError(label, [...new Set(problems)]);
-  return buildLevel(json, file, cellSize, width, depth, blocks);
+  return { level: broken ? null : buildLevel(json, file, cellSize, width, depth, blocks), problems: [...new Set(problems)] };
 }
 
 function readLegend(source, problems) {
@@ -146,8 +157,8 @@ function buildLevel(json, file, cs, width, depth, blocks) {
 
   return {
     id: file.replace(/\.json$/, ''), name: json.name, cellSize: cs, width, depth, blocks, solids, cameraWalls,
-    start: { x: start.x, y: start.y0, z: start.z },
-    goal: { x: goal.x, y: goal.y0, z: goal.z },
+    start: start ? { x: start.x, y: start.y0, z: start.z } : null, // null nur im Editor
+    goal: goal ? { x: goal.x, y: goal.y0, z: goal.z } : null,
     hazards: blocks.filter((b) => b.def.hazard),
     buttons: blocks.filter((b) => b.type === 'button'),
     windows: groupWindows(blocks.filter((b) => b.type === 'window')),
@@ -194,14 +205,21 @@ export function mergeCells(cells, cs, heights) {
   return boxes;
 }
 
+/** Lückenlos nebeneinanderliegende Felder mit gleicher id und Richtung ergeben ein Fenster. */
 function groupWindows(cells) {
-  const byId = new Map();
+  const groups = [];
   for (const c of cells) {
-    if (!byId.has(c.params.id)) byId.set(c.params.id, []);
-    byId.get(c.params.id).push(c);
+    const [dr, dc] = c.facing % 2 ? [1, 0] : [0, 1];
+    const group = groups.find((g) => {
+      const last = g.at(-1);
+      return last.params.id === c.params.id && last.facing === c.facing && last.layer === c.layer
+        && last.row + dr === c.row && last.col + dc === c.col;
+    });
+    if (group) group.push(c);
+    else groups.push([c]);
   }
-  return [...byId].map(([id, list]) => ({
-    id, cells: list, facing: list[0].facing, y0: list[0].y0,
+  return groups.map((list) => ({
+    id: list[0].params.id, cells: list, facing: list[0].facing, y0: list[0].y0,
     x: list.reduce((s, c) => s + c.x, 0) / list.length,
     z: list.reduce((s, c) => s + c.z, 0) / list.length,
   }));
