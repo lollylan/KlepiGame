@@ -12,6 +12,14 @@
     "thema": "Welche Röhre wofür",
     "text": "[PLATZHALTER: Fachtext zu Röhrchen und Kappenfarben im Labor, 1 bis 2 Sätze, von Florian auszufüllen]"
   },
+  "lager": {
+    "thema": "Ordnung im Lager",
+    "text": "[PLATZHALTER: Fachtext zu Lagerhaltung und Verfallsdaten, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
+  "anmeldung": {
+    "thema": "Welches Formular wofür",
+    "text": "[PLATZHALTER: Fachtext zu Rezept, Überweisung, Einweisung und Krankmeldung, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
   "serverraum": {
     "thema": "Was lokal läuft, was in die Cloud geht",
     "text": "[PLATZHALTER: Fachtext, was in der Praxis lokal läuft und was in die Cloud geht, 1 bis 2 Sätze, von Florian auszufüllen]"

@@ -4,6 +4,7 @@
 // Dokument: { json, added }. json ist genau der Inhalt der Level-Datei, added sind Legendenzeichen,
 // die der Editor selbst vergeben hat. Nur die räumt er wieder weg, wenn sie niemand mehr benutzt.
 import { fishPath } from '../machines.js';
+import { createCrates } from '../crates.js';
 import { BLOCKS, CLIMB, isClimbable } from '../block-types.js';
 import { CUP_RADIUS, centrifugeSize } from '../machines.js';
 
@@ -202,12 +203,19 @@ export function adviseLevel(level) {
     if (cells.some((c) => !at(c, (b) => b.type === 'waterFloor'))) tips.push('Die Strecke des Fisches führt aus dem Wasser heraus.');
     else if (cells.some((c) => at(c, (b) => b.layer > 0 && !b.def.marker))) tips.push('Auf der Strecke des Fisches steht etwas im Weg, er schwimmt hindurch.');
   }
-  if (level.hazards.length && !has('looseMagazine') && !airing.length && !level.tubes.length && !level.cables.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
+  if (level.hazards.length && !has('looseMagazine') && !has('form') && !airing.length && !level.tubes.length && !level.cables.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
   const floating = level.blocks.filter((b) => b.layer > 0 && !b.def.marker && !b.def.merge
     && !level.blocks.some((o) => o.row === b.row && o.col === b.col && o.layer < b.layer && !o.def.marker && Math.abs(o.y1 - b.y0) < 0.01));
   if (floating.length) tips.push(floating.length === 1 ? 'Ein Baustein schwebt in der Luft.' : `${floating.length} Bausteine schweben in der Luft.`);
   const tubeKinds = new Set(level.tubes.map((t) => t.params.kind));
   if (level.racks.some((r) => !tubeKinds.has(r.params.kind))) tips.push('Ein Ständer bleibt leer: Zu seiner Sorte gibt es kein Röhrchen.');
+  const formKinds = new Set(level.blocks.filter((b) => b.type === 'form').map((b) => b.params.kind));
+  if (level.blocks.some((b) => b.type === 'binder' && !formKinds.has(b.params.kind))) tips.push('Ein Ordner bleibt leer: Zu seiner Sorte gibt es kein Formular.');
+  const crates = createCrates(level);
+  if (crates.goods.some((c) => !crates.canArrive(c))) tips.push('Ein Karton lässt sich von seinem Anfang aus nicht an seinen Platz schieben.');
+  if (crates.goods.length && !level.buttons.some((b) => b.params.action === 'recall')) tips.push('Es gibt Kartons, aber keinen Rückholknopf. Wer sich festfährt, muss neu anfangen.');
+  const crateKinds = new Set(crates.goods.map((c) => c.kind));
+  if (level.blocks.some((b) => b.type === 'stockSpot' && !crateKinds.has(b.params.kind))) tips.push('Ein Platz bleibt leer: Zu seiner Sorte gibt es keinen Karton.');
   const cableKinds = new Set(level.cables.map((c) => c.params.kind));
   if (level.sockets.some((s) => !cableKinds.has(s.params.kind))) tips.push('Eine Buchse bleibt leer: Zu ihrer Sorte gibt es kein Kabel.');
   if (level.blocks.some((b) => b.def.live && b.params.kind && !cableKinds.has(b.params.kind))) tips.push('Eine Stromplatte geht nie aus: Zu ihrer Sorte gibt es kein Kabel.');
@@ -234,10 +242,13 @@ export function tooHigh(level) {
   let open = [...columns.values()].filter((c) => c.every((b) => isClimbable(b.def))).map((c) => c.reduce((top, b) => (b.y1 > top.y1 ? b : top)));
   const cs = level.cellSize;
   const gap = (a, b) => Math.hypot(Math.max(0, Math.abs(a.row - b.row) - 1), Math.max(0, Math.abs(a.col - b.col) - 1));
+  // Kartons und Rollhocker lassen sich als Stufe überallhin schieben
+  const lift = Math.max(0, ...level.blocks.map((b) => b.def.push ?? 0)) * cs;
+  const reach = (f) => (f.def.fillsCell ? f.y1 + lift : f.y1);
   let fresh = open.filter((b) => b.y1 < 0.01);
   open = open.filter((b) => b.y1 >= 0.01);
   while (fresh.length && open.length) {
-    const next = open.filter((b) => fresh.some((f) => b.y1 - f.y1 <= CLIMB * cs + 0.001 && gap(f, b) <= 2));
+    const next = open.filter((b) => fresh.some((f) => b.y1 - reach(f) <= CLIMB * cs + 0.001 && gap(f, b) <= 2));
     open = open.filter((b) => !next.includes(b));
     fresh = next;
   }

@@ -1,7 +1,7 @@
 # Roboter rettet das Quartal (Arbeitstitel)
 
 Kleines 3D-Hüpfspiel im Browser. Das Praxisteam ist am Quartalsende völlig fertig und überlässt Klepi eine Aufgabenliste.
-Stand: Etappe 4, dazu die Aufgabenliste, die Patiententoilette und der Systemcheck als Übungslevel. Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, Labor, Serverraum. Dazu ein Level-Editor.
+Stand: Etappe 4, dazu die Aufgabenliste, die Patiententoilette, der Systemcheck als Übungslevel, die Anmeldung und das Lager. Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, Labor, Lager, Serverraum, Anmeldung. Dazu ein Level-Editor.
 Reine statische Seite ohne Server, ohne Build-Schritt, ohne Tracking und Cookies. Der Spielstand bleibt im Browser.
 
 ## Lokal starten
@@ -82,7 +82,7 @@ Alles steht in `content/roehrchen.json`, je Sorte ein Eintrag. Eine Änderung gi
 |---|---|
 | `name` | erscheint in den Meldungen und im Editor |
 | `farbe` | Kappenfarbe als `#rrggbb` |
-| `zeichen` | `kreis`, `dreieck`, `quadrat` oder `sechseck`, damit es auch ohne Farbensehen geht |
+| `zeichen` | `kreis`, `dreieck`, `quadrat`, `raute` oder `sechseck`, damit es auch ohne Farbensehen geht |
 | `wofuer` | kurzer Fachtext, erscheint beim Einsortieren. Solange er mit `[PLATZHALTER` beginnt, zeigt ihn das Spiel nicht. |
 
 Eingetragen sind Rot für EDTA, Grün für Citrat und Braun für Serum. Nutzt eine Praxis andere Röhrchen, hier Farbe und Name ändern.
@@ -92,6 +92,18 @@ Neue Sorten bekommen ein eigenes Kürzel, z. B. `"d"`. Die Kürzel stehen in den
 
 `content/kabel.json` ist genauso aufgebaut wie die Datei für die Röhrchen und gilt für Kabel, Buchsen, Stromplatten, Anzeige und Editor.
 Namen und Farben sind Vorschläge ohne fachliche Bedeutung. Die Texte unter `wofuer` sind noch Platzhalter.
+
+## Formulare
+
+`content/formulare.json` ist ebenso aufgebaut und gilt für Formulare, Ordner, Anzeige und Editor. Der Name steht auf dem Ordnerrücken.
+`\u00ad` im Namen erlaubt dort eine Trennung (`"Über\u00adweisung"`). Farben sind Vorschläge, die Texte unter `wofuer` noch Platzhalter.
+
+## Waren im Lager
+
+`content/waren.json` ist ebenso aufgebaut und gilt für Kartons, Plätze am Boden, Anzeige und Editor. Namen und Farben sind Vorschläge, die Texte unter `wofuer` noch Platzhalter.
+
+Im Lager wird geschoben statt getragen: Klepi läuft gegen einen Karton, der rückt feldweise weiter. Auf gewischtem Boden rutscht er, bis ihn etwas aufhält.
+Am richtigen Platz rastet er ein. Kommt ein Karton nicht mehr an seinen Platz, sagt das Spiel es und zeigt auf den Rückholknopf. Gegner gibt es dort keine.
 
 ## Level-Editor
 
@@ -154,7 +166,7 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 | `microscope`, `wasteBin` (Abwurfeimer) | nicht erklimmbar, dazu `facing` |
 | `tube` (Röhrchen), `rack` (Ständer) | `kind`: Kürzel aus `content/roehrchen.json`; abhaken geht erst, wenn alle Röhrchen stecken |
 | `centrifuge` | `turn`: `left` (normal) oder `right`, `radius` (normal 2.5), `seconds` je Runde (11), `height` der Becher (0.75). Zum Umsteigen zwei gegenläufige mit gleicher Rundenzeit aufstellen, Naben 7 Felder auseinander. Im Schwenkbereich nichts Hohes aufstellen, die Becher gehen hindurch. |
-| `button` | `id`, `duration` in Sekunden, `action`: `ventilate` (normal, dazu `target` mit dem Fenster) oder `slow` (bremst alle Zentrifugen im Raum) oder `open` (öffnet die Schleusentür in `target` für immer). Klepi muss hinaufhüpfen. |
+| `button` | `id`, `duration` in Sekunden, `action`: `ventilate` (normal, dazu `target` mit dem Fenster) oder `slow` (bremst alle Zentrifugen im Raum) oder `open` (öffnet die Schleusentür in `target` für immer) oder `recall` (holt alle Kartons, die noch nicht am Platz sind, und den Rollhocker an den Anfang zurück). Klepi muss hinaufhüpfen. |
 | `gate` (Schleusentür) | `id` (Pflicht), dazu `facing`. Zu hoch zum Drüberspringen, versinkt nach dem Knopfdruck im Boden. Felder mit gleicher `id` öffnen gemeinsam. |
 | `powerCell` (Akku), `chargeDock` (Ladestation) | Klepi trägt einen Akku auf einmal zur Ladestation, die Station mit `facing` |
 | `colleague` (Team beim Abschied) | nur Kulisse; `order` ist die Reihenfolge beim Sprechen. Geht zur Wand mit `decor: "door"` hinaus. |
@@ -163,6 +175,14 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 | `cable` (Kabel), `socket` (Buchse) | `kind`: Kürzel aus `content/kabel.json`; abhaken geht erst, wenn alle Kabel stecken |
 | `powerFloor` (Stromplatte) | `kind`: Stecken alle Kabel dieser Sorte, ist die Platte aus. `pulse`: Strom im Takt, so viele Sekunden an und aus; `phase: 0.5` läuft gegengleich. Ohne Angaben ist der Strom immer an. |
 | `fax` (Faxgerät) | spuckt alle `seconds` (2.6) ein Blatt in Richtung `facing`; `aim: true` zielt auf Klepi, wenn er näher als `range` (6 Felder) ist. Ein Sprung aufs Dach gibt `duration` Sekunden (10) Papierstau. Ein Treffer lässt ein getragenes Kabel zurückschnurren. |
+| `form` (Formular), `binder` (Ordner) | `kind`: Kürzel aus `content/formulare.json`. Klepi trägt bis zu drei Formulare gemischt und heftet im Vorbeigehen alle passenden ab. Ein Faxtreffer schickt das oberste zurück an seinen Platz. Der Ordner ist nicht erklimmbar, dazu `facing`. |
+| `fileCabinet` (Karteischrank) | `height`, normal 1.25, dazu `facing` |
+| `monitor` (Bildschirm) | nicht erklimmbar, dazu `facing`; passt auf Tisch und Tresen |
+| `crate` (Karton), `stockSpot` (Platz am Boden) | `kind`: Kürzel aus `content/waren.json`. Klepi schiebt den Karton, tragen geht nicht. Höhe 0.6, er taugt auch als Stufe. Mindestens so viele Plätze wie Kartons je Sorte. In die vorderste Reihe nichts Wichtiges legen, die Wand verdeckt sie. |
+| `rollStool` (Rollhocker) | Höhe 0.5, lässt sich überallhin schieben und dient als Stufe |
+| `slickFloor` (gewischter Boden) | Kartons und Rollhocker rutschen darauf, Klepi nicht |
+| `storeShelf` (Lagerregal) | `height`, normal 1.25, dazu `facing` |
+| `palletRack` (Schwerlastregal), `wetSign` (Aufsteller Rutschgefahr) | nicht erklimmbar, dazu `facing`; halten rutschende Kartons auf |
 | `looseMagazine` (lose Zeitschrift), `magazineShelf` (Lesezirkel-Regal) | Klepi sammelt beliebig viele Zeitschriften im Vorbeigehen ein und legt sie am Regal ab. Ohne Regal ist der Raum nicht spielbar. Das Regal ist nicht erklimmbar, dazu `facing`. |
 | `plunger` (Pömpel), `cloggedToilet` (verstopftes Klo) | gleich viele von beiden; Klepi trägt immer einen Pömpel, jeder passt zu jedem Klo. Sind alle Klos frei, läuft das Wasser ab |
 | `fish` (Fisch zum Mitreiten) | schwimmt `range` Felder (4) in Richtung `facing`, dann um die Ecken in `corners` und denselben Weg zurück. `"corners": "right 3, left 2"` heißt: rechts abbiegen, 3 Felder, links abbiegen, 2 Felder. Die ganze Strecke dauert `seconds` (4). Rücken auf Höhe 0.45. Im Weg nichts Hohes aufstellen, er schwimmt hindurch. Die kleinen Fische kommen von selbst dazu, wo genug Wasser frei ist. |
@@ -199,11 +219,12 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `level-loader.js`, `block-types.js` | Level prüfen; Katalog der Bausteine |
 | `enemies.js`, `tasks.js` | Virenboden, Wasser, Stromplatten und Faxgeräte; Knöpfe, alles zum Einsammeln und Abgeben, Aufgabenliste |
 | `tutorial.js` | Übungen des Systemchecks |
-| `machines.js`, `tube-kinds.js`, `cable-kinds.js` | Zentrifugen und Fische; Röhrchensorten; Kabelsorten |
+| `crates.js` | Kartons und Rollhocker schieben, rutschen, zurückholen |
+| `machines.js`, `tube-kinds.js`, `cable-kinds.js`, `form-kinds.js`, `crate-kinds.js` | Zentrifugen und Fische; Sorten der Röhrchen, Kabel, Formulare und Waren |
 | `input.js`, `camera.js` | Eingabe; Kamera |
 | `ui.js`, `style.css` | Oberfläche |
 | `digital-view.js` | Gitterwelt und Zeichenregen im Trainingsprogramm |
-| `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
+| `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `desk-view.js`, `store-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |

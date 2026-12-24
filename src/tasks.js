@@ -1,10 +1,12 @@
-// Aufgaben: Knöpfe, Fenster, Röhrchen, Kabel, Zeitschriften, Pömpel und die Liste zum Abhaken. Reine Logik, keine Grafik.
+// Aufgaben: Knöpfe, Fenster, Röhrchen, Kabel, Zeitschriften, Pömpel, Formulare, Kartons und die Liste zum Abhaken. Reine Logik, keine Grafik.
 const GRAB = 0.7;     // so nah kommt man an ein Röhrchen heran, um es mitzunehmen
 const DELIVER = 0.95; // so nah muss der Ständer sein; bloßes Vorbeilaufen zählt nicht
 const SHELVE = 1.4;   // Zeitschriften ablegen geht von allen Seiten
 const PLUNGE = 1.3;   // Pömpel mit langem Stiel und Akku: Davorstehen genügt
+const FILE = 1.2;     // Abheften: vor dem Ordner stehen genügt
+export const MAX_FORMS = 3; // so viele Formulare passen auf Klepis Kopf
 
-export function createTasks(level, virusField, machines) {
+export function createTasks(level, virusField, machines, crates) {
   const openGates = new Set(); // Namen der offenen Schleusentüren
   // Was ein Knopf auslösen kann. Neue Rätsel bekommen hier einen Eintrag.
   const actions = {
@@ -21,6 +23,7 @@ export function createTasks(level, virusField, machines) {
       openGates.add(button.target);
       return 'open';
     },
+    recall: () => (crates.recall() ? 'recall' : null),
   };
   const buttons = level.buttons.map((b) => ({
     id: b.params.id, target: b.params.target, action: b.params.action ?? 'ventilate',
@@ -35,9 +38,49 @@ export function createTasks(level, virusField, machines) {
   const plungers = ofType('plunger').map(item('plunger', ofType('cloggedToilet')));
   const magazines = ofType('looseMagazine').map(item('magazine', ofType('magazineShelf'))); // Klepi trägt beliebig viele auf einmal
   const powerCells = ofType('powerCell').map(item('powerCell', ofType('chargeDock')));
-  const items = [...tubes, ...cables, ...plungers, ...powerCells, ...magazines];
+  const forms = ofType('form').map(item('form', ofType('binder'))); // bis zu MAX_FORMS auf einmal, beliebig gemischt
+  const single = [...tubes, ...cables, ...plungers, ...powerCells]; // davon trägt Klepi immer nur eins
+  const items = [...single, ...magazines, ...forms, ...crates.goods]; // Kartons schiebt crates.js
   let atRack = null;   // Ständer, an dem gerade abgelehnt wurde: erst weggehen, dann gibt es wieder einen Hinweis
+  let atBinder = null; // Ordner, an dem schon abgeheftet oder abgelehnt wurde
+  let atForm = null;   // Formular, das nicht mehr auf den Stapel passte
   let atGoal = false;
+
+  /** Getragene Formulare, das oberste zuletzt. */
+  const formStack = () => forms.filter((f) => f.state === 'carried').sort((a, b) => a.slot - b.slot);
+  function updateForms(near, events) {
+    let stack = formStack();
+    const found = forms.find((f) => f.state === 'lying' && near(f.block, GRAB, -0.5, 0.8)) ?? null;
+    if (found && stack.length < MAX_FORMS) {
+      Object.assign(found, { state: 'carried', slot: stack.length });
+      tasks.lastTaken = found;
+      events.push('form');
+      return; // Abheften frühestens im nächsten Schritt, damit beide Meldungen stimmen
+    }
+    if (found && found !== atForm) events.push('handsFull');
+    atForm = found;
+    if (!stack.length) return;
+    const binders = stack[0].places.filter((b) => near(b, FILE, -0.3, 1.4));
+    const fitting = stack.filter((f) => binders.some((b) => b.params.kind === f.kind));
+    for (const f of fitting) {
+      f.rack = binders.find((b) => b.params.kind === f.kind);
+      f.slot = forms.filter((o) => o.rack === f.rack && o !== f).length;
+      f.state = 'sorted';
+      tasks.lastSorted = f;
+    }
+    if (fitting.length) {
+      stack = formStack();
+      stack.forEach((f, i) => { f.slot = i; }); // der Stapel rutscht zusammen
+      atBinder = tasks.lastSorted.rack;
+      events.push(tasks.goalOpen ? 'allSorted' : 'sorted');
+      return;
+    }
+    if (!binders.includes(atBinder)) atBinder = null;
+    const wrong = binders.find((b) => near(b, DELIVER, -0.3, 1.4));
+    if (!wrong || atBinder) return;
+    atBinder = wrong;
+    events.push('wrongBinder');
+  }
 
   function updateItems(player, events) {
     const cs = level.cellSize;
@@ -60,8 +103,9 @@ export function createTasks(level, virusField, machines) {
       }
       events.push(tasks.goalOpen ? 'allSorted' : 'sorted');
     }
+    if (forms.length) updateForms(near, events);
     if (!tasks.carried) {
-      tasks.carried = items.find((t) => t.family !== 'magazine' && t.state === 'lying' && near(t.block, GRAB, -0.5, 0.8)) ?? null;
+      tasks.carried = single.find((t) => t.state === 'lying' && near(t.block, GRAB, -0.5, 0.8)) ?? null;
       if (tasks.carried) {
         tasks.carried.state = 'carried';
         events.push('pickup');
@@ -95,18 +139,29 @@ export function createTasks(level, virusField, machines) {
     hold: false, // true: Abhaken gesperrt, solange im Systemcheck noch Übungen fehlen
     carried: null,
     lastSorted: null,
+    lastTaken: null, // zuletzt aufgehobenes Formular
     /** Abhaken geht erst, wenn alles erledigt ist. */
     get goalOpen() { return !tasks.hold && items.every((t) => t.state === 'sorted'); },
     /** Stecken alle Kabel dieser Sorte? Dann ist ihr Strom aus. */
     isPlugged: (kind) => cables.some((c) => c.kind === kind) && cables.every((c) => c.kind !== kind || c.state === 'sorted'),
     /** Ist der Abfluss wieder frei? */
     isDrained: () => plungers.length > 0 && plungers.every((p) => p.state === 'sorted'),
-    /** Ein Faxtreffer: Das getragene Kabel schnurrt zurück auf seine Trommel. Röhrchen bleiben in der Hand. */
-    dropCable() {
-      if (tasks.carried?.family !== 'cable') return false;
-      tasks.carried.state = 'lying';
-      tasks.carried = null;
-      return true;
+    /** Ein Faxtreffer: Das getragene Kabel schnurrt zurück, vom Formularstapel fliegt das oberste davon. Röhrchen bleiben in der Hand. */
+    faxHit() {
+      if (tasks.carried?.family === 'cable') {
+        tasks.carried.state = 'lying';
+        tasks.carried = null;
+        return 'faxCable';
+      }
+      const top = formStack().at(-1);
+      if (!top) return 'fax';
+      Object.assign(top, { state: 'lying', slot: 0 });
+      return 'faxForm';
+    },
+    /** Ein Karton ist an seinem Platz eingerastet. */
+    stored(crate) {
+      tasks.lastSorted = crate;
+      return tasks.goalOpen ? 'allSorted' : 'sorted';
     },
     goal: level.goal,
     done: false,
@@ -115,12 +170,12 @@ export function createTasks(level, virusField, machines) {
       openGates.clear();
       for (const b of buttons) b.pressed = false;
       for (const t of items) Object.assign(t, { state: 'lying', rack: null, slot: 0 });
-      tasks.carried = tasks.lastSorted = atRack = null;
+      tasks.carried = tasks.lastSorted = tasks.lastTaken = atRack = atBinder = atForm = null;
       atGoal = false;
     },
     isOpen: (windowId) => virusField.airing > 0 && buttons.some((b) => b.action === 'ventilate' && b.target === windowId),
     /** Wirkt der Knopf gerade noch? */
-    isBusy: (button) => ({ slow: machines.slowLeft > 0, open: openGates.has(button.target) }[button.action] ?? tasks.isOpen(button.target)),
+    isBusy: (button) => ({ slow: machines.slowLeft > 0, open: openGates.has(button.target), recall: !crates.lost }[button.action] ?? tasks.isOpen(button.target)),
     /** Liefert Ereignisse dieses Schritts, z. B. ['ventilate'] oder ['goal']. */
     update(player) {
       const events = [];

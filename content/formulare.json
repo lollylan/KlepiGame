@@ -1,0 +1,10 @@
+{
+  "_hinweis": "Je Formularsorte Name (steht auf dem Ordner, \\u00ad erlaubt dort eine Trennung), Farbe (#rrggbb), Zeichen (kreis, dreieck, quadrat, raute oder sechseck) und Fachtext eintragen. Die Kürzel a bis e stehen in den Level-Dateien. Blau vermeiden, das heißt im Spiel „hier darf man stehen“. Solange wofuer mit [PLATZHALTER beginnt, zeigt das Spiel den Text nicht an.",
+  "sorten": {
+    "a": { "name": "Rezept", "farbe": "#f2a3b3", "zeichen": "kreis", "wofuer": "[PLATZHALTER: Was ist beim Rezept zu beachten? Von Florian auszufüllen]" },
+    "b": { "name": "Über\u00adweisung", "farbe": "#e8833a", "zeichen": "dreieck", "wofuer": "[PLATZHALTER: Wann Überweisung, wann Einweisung? Von Florian auszufüllen]" },
+    "c": { "name": "Krank\u00admeldung", "farbe": "#f2e06a", "zeichen": "quadrat", "wofuer": "[PLATZHALTER: Was ist bei der Krankmeldung zu beachten? Von Florian auszufüllen]" },
+    "d": { "name": "Ein\u00adweisung", "farbe": "#3f9a58", "zeichen": "raute", "wofuer": "[PLATZHALTER: Wann Überweisung, wann Einweisung? Von Florian auszufüllen]" },
+    "e": { "name": "Befund", "farbe": "#7a55c7", "zeichen": "sechseck", "wofuer": "[PLATZHALTER: Was passiert mit eingegangenen Befunden? Von Florian auszufüllen]" }
+  }
+}

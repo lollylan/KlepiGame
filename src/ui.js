@@ -1,5 +1,7 @@
 // Oberfläche: Zettel, Uhr, Meldungen und Einstellfeld. Alle Texte kommen aus content/.
 import { cableKind } from './cable-kinds.js';
+import { crateKind } from './crate-kinds.js';
+import { formKind } from './form-kinds.js';
 import { SHAPES, signColor, tubeKind } from './tube-kinds.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -32,9 +34,9 @@ function capIcon({ kind, state, family }) {
     const [color, picture] = PICTURES[family];
     return el('i', { className: state === 'lying' ? 'open' : state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12.5" fill="${color}"/>${picture}${tick}</svg>`));
   }
-  const { farbe, zeichen } = (family === 'cable' ? cableKind : tubeKind)(kind);
+  const { farbe, zeichen } = ({ cable: cableKind, form: formKind, crate: crateKind }[family] ?? tubeKind)(kind);
   const n = SHAPES[zeichen];
-  const start = n === 4 ? Math.PI / 4 : -Math.PI / 2;
+  const start = zeichen === 'quadrat' ? Math.PI / 4 : -Math.PI / 2;
   const points = Array.from({ length: n }, (_, i) => [14 + Math.cos(start + (i / n) * Math.PI * 2) * 6.5, 14 + Math.sin(start + (i / n) * Math.PI * 2) * 6.5].map((v) => v.toFixed(1)).join()).join(' ');
   const symbol = `<polygon points="${points}" fill="${state === 'lying' ? farbe : signColor(farbe)}"/>`;
   return el('i', { className: state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12" fill="${farbe}"/>${symbol}${tick}</svg>`));
@@ -226,15 +228,23 @@ export function createUi(texts, learning, tuning) {
       $('#parts').setAttribute('aria-label', `${done.filter(Boolean).length} von ${done.length} Aufgaben erledigt`);
       $('#parts').setAttribute('role', 'img');
     },
-    /** Was im Raum zu tun ist: [{ kind, state, family }], leer blendet die Anzeige aus. Zeitschriften werden gezählt statt einzeln gezeigt. */
+    /** Was im Raum zu tun ist: [{ kind, state, family }], leer blendet die Anzeige aus. Zeitschriften und Formulare werden gezählt statt einzeln gezeigt. */
     setTubes(tubes) {
       $('#tubes').hidden = !tubes.length;
       const families = new Set(tubes.map((t) => t.family));
-      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel, families.has('plunger') && texts.anzeige.poempel, families.has('powerCell') && texts.anzeige.akku, families.has('magazine') && texts.anzeige.zeitschriften].filter(Boolean).join(', ');
+      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel, families.has('plunger') && texts.anzeige.poempel, families.has('form') && texts.anzeige.formulare, families.has('crate') && texts.anzeige.kartons, families.has('powerCell') && texts.anzeige.akku, families.has('magazine') && texts.anzeige.zeitschriften].filter(Boolean).join(', ');
       const magazines = tubes.filter((t) => t.family === 'magazine');
       const got = magazines.filter((t) => t.state !== 'lying').length;
       const shelved = magazines.every((t) => t.state === 'sorted');
-      $('#tubes-row').replaceChildren(...tubes.filter((t) => t.family !== 'magazine').map(capIcon));
+      $('#tubes-row').replaceChildren(...tubes.filter((t) => t.family !== 'magazine' && t.family !== 'form').map(capIcon));
+      // Formulare: je Sorte ein Zeichen und wie viele schon im Ordner sind
+      const forms = tubes.filter((t) => t.family === 'form');
+      for (const kind of [...new Set(forms.map((t) => t.kind))].sort()) {
+        const same = forms.filter((t) => t.kind === kind);
+        const filed = same.filter((t) => t.state === 'sorted').length;
+        const state = filed === same.length ? 'sorted' : same.some((t) => t.state === 'carried') ? 'carried' : 'lying';
+        $('#tubes-row').append(el('span', { className: 'count', title: formKind(kind).name }, capIcon({ family: 'form', kind, state }), el('b', { textContent: `${filed}/${same.length}` })));
+      }
       if (magazines.length) $('#tubes-row').append(capIcon({ family: 'magazine', state: shelved ? 'sorted' : got ? 'carried' : 'lying' }), el('b', { textContent: `${got} von ${magazines.length}` }));
       $('#tubes-row').setAttribute('role', 'img');
       $('#tubes-row').setAttribute('aria-label', `${tubes.filter((t) => t.state === 'sorted').length} von ${tubes.length} erledigt`);

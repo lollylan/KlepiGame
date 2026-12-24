@@ -1,5 +1,7 @@
-// Sorten mit Farbe, Zeichen und Name aus content/. Hier: die Röhrchen; cable-kinds.js nutzt dasselbe für Kabel.
-export const SHAPES = { kreis: 24, dreieck: 3, quadrat: 4, sechseck: 6 }; // Eckenzahl
+// Sorten mit Farbe, Zeichen und Name aus content/. Hier: die Röhrchen; cable-kinds.js nutzt dasselbe für Kabel, form-kinds.js für Formulare.
+export const SHAPES = { kreis: 24, dreieck: 3, quadrat: 4, raute: 4, sechseck: 6 }; // Eckenzahl
+/** Drehung, mit der ein Zylinder mit so vielen Ecken wie das Zeichen aussieht. */
+export const signTurn = (zeichen) => ({ dreieck: Math.PI, quadrat: Math.PI / 4 }[zeichen] ?? 0);
 const UNKNOWN = { name: 'Unbekannte Sorte', farbe: '#8b98a5', zeichen: 'sechseck', wofuer: '' };
 
 export function createKinds(file, label) {

@@ -4,6 +4,7 @@ import { createPhysics, STEP } from './physics.js';
 import { createPlayer } from './player.js';
 import { createFaxes, createPowerField, createVirusField, createWaterField } from './enemies.js';
 import { createTasks } from './tasks.js';
+import { createCrates } from './crates.js';
 import { createMachines } from './machines.js';
 
 export function createSimulation(level) {
@@ -11,7 +12,8 @@ export function createSimulation(level) {
   const player = createPlayer(physics, level.start);
   const virusField = createVirusField(level);
   const machines = createMachines(level);
-  const tasks = createTasks(level, virusField, machines);
+  const crates = createCrates(level, physics);
+  const tasks = createTasks(level, virusField, machines, crates);
   const power = createPowerField(level, tasks.isPlugged);
   const faxes = createFaxes(level);
   const water = createWaterField(level, tasks.isDrained);
@@ -27,33 +29,34 @@ export function createSimulation(level) {
   }
 
   return {
-    level, physics, player, virusField, tasks, machines, power, faxes, water,
+    level, physics, player, virusField, tasks, machines, power, faxes, water, crates,
     get safePoint() { return safePoint; },
     /** Rechnet einen festen Zeitschritt und liefert die Ereignisse. */
     step(intent, tuning) {
       machines.update(STEP, water.depth < 1);
+      const pushed = crates.update(STEP, player, intent, tasks.openGates).map((e) => (e.type === 'stored' ? tasks.stored(e.crate) : e.type));
       player.step(STEP, intent, tuning, machines.platforms);
       physics.step();
       virusField.update(STEP);
       power.update(STEP);
       water.update(STEP);
-      const events = [...faxes.update(STEP, player), ...tasks.update(player)];
+      const events = [...pushed, ...faxes.update(STEP, player), ...tasks.update(player)];
       physics.setOpenGates(tasks.openGates);
       if (tasks.done) return events;
       if (virusField.touches(player)) {
-        player.respawn(safePoint, intent);
+        player.respawn(crates.clear(safePoint), intent);
         events.push('virus');
       } else if (power.touches(player)) {
-        player.respawn(safePoint, intent);
+        player.respawn(crates.clear(safePoint), intent);
         events.push('shock');
       } else if (water.touches(player)) {
-        player.respawn(safePoint, intent);
+        player.respawn(crates.clear(safePoint), intent);
         events.push('splash');
       } else if (faxes.touches(player)) {
-        player.respawn(safePoint, intent);
-        events.push(tasks.dropCable() ? 'faxCable' : 'fax');
+        player.respawn(crates.clear(safePoint), intent);
+        events.push(tasks.faxHit());
       } else if (player.pos.y < -5) {
-        player.respawn(safePoint, intent);
+        player.respawn(crates.clear(safePoint), intent);
         events.push('fell');
       } else {
         rememberSafePoint();
@@ -66,6 +69,7 @@ export function createSimulation(level) {
       tasks.restart();
       physics.setOpenGates(tasks.openGates);
       machines.restart();
+      crates.restart();
       power.restart();
       faxes.restart();
       water.restart();

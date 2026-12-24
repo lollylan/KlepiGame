@@ -37,6 +37,11 @@ export function createPhysics(level) {
   return {
     step: () => world.step(),
     dispose: () => world.free(),
+    /** Kasten, der sich versetzen lässt, z. B. ein Karton zum Schieben. */
+    createMover({ hx, hy, hz }) {
+      const collider = addBox({ x: 0, y: -50, z: 0, hx, hy, hz }, groups(SOLID, PLAYER));
+      return { set: (p) => collider.setTranslation(p) };
+    },
     /** ids: Menge der offenen Schleusentüren. */
     setOpenGates(ids) {
       for (const { id, collider } of gates) if (collider.isEnabled() === ids.has(id)) collider.setEnabled(!ids.has(id));

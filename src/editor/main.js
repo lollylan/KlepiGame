@@ -3,10 +3,12 @@ import { inspectLevel } from '../level-loader.js';
 import { createRobotView } from '../robot-view.js';
 import { editorDraft } from '../storage.js';
 import { cableKind, cableKindIds, loadCableKinds } from '../cable-kinds.js';
+import { crateKind, crateKindIds, loadCrateKinds } from '../crate-kinds.js';
+import { formKind, formKindIds, loadFormKinds } from '../form-kinds.js';
 import { faxSettings } from '../enemies.js';
 import { fishSettings } from '../machines.js';
 import { loadTubeKinds, tubeKind, tubeKindIds } from '../tube-kinds.js';
-import { BLOCKS, BUTTON_ACTIONS, FACINGS, THEMES, TURNS, WALL_HEIGHT } from '../block-types.js';
+import { BLOCKS, BUTTON_ACTIONS, FACINGS, KIND_FILES, THEMES, TURNS, WALL_HEIGHT } from '../block-types.js';
 import {
   newDocument, docFromJson, setCells, blockAt, moveCell, changeWhere, sameSpec, setName, setTheme, addLayer, resize,
   widthOf, depthOf, formatLevel, adviseLevel, MAX_LAYERS, MIN_SIZE, MAX_SIZE,
@@ -34,7 +36,7 @@ const VIEW_HINT = ' Mausrad zoomt, mit Leertaste verschieben.';
 
 async function main() {
   const canvas = $('#board');
-  const [settings] = await Promise.all([loadGameSettings(), loadTubeKinds(), loadCableKinds()]);
+  const [settings] = await Promise.all([loadGameSettings(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds()]);
   const robot = await createRobotView(settings.figur);
   let board;
   try {
@@ -182,7 +184,7 @@ async function main() {
       const facing = row === 0 ? 'south' : row === depthOf(doc) - 1 ? 'north' : col === 0 ? 'east' : col === widthOf(doc) - 1 ? 'west' : 'south';
       params = { ...params, facing };
     }
-    if (brush.type === 'button' && params.action !== 'slow') {
+    if (brush.type === 'button' && !['slow', 'recall'].includes(params.action)) {
       // Der Knopf öffnet ein vorhandenes Fenster (oder eine Tür), auch wenn es einen anderen Namen hat
       const ids = targetIds(params.action);
       if (ids.length && !ids.includes(params.target)) params = { ...params, target: ids[0] };
@@ -323,13 +325,17 @@ async function main() {
       fields.push(el('p', { className: 'note', textContent: 'Klepi springt 1 Feld hoch. Höheres braucht eine Stufe davor.' }));
     }
     if (BLOCKS[type].kinds) {
-      const [ids, kind, file] = BLOCKS[type].kinds === 'cable' ? [cableKindIds(), cableKind, 'kabel.json'] : [tubeKindIds(), tubeKind, 'roehrchen.json'];
+      const family = BLOCKS[type].kinds;
+      const [ids, kind] = { tube: [tubeKindIds(), tubeKind], cable: [cableKindIds(), cableKind], form: [formKindIds(), formKind], crate: [crateKindIds(), crateKind] }[family];
+      const file = KIND_FILES[family];
       const options = [...new Set([params.kind, ...ids])].filter(Boolean).map((id) => [id, ids.includes(id) ? kind(id).name : `${id} (fehlt in ${file})`]);
       if (BLOCKS[type].kindOptional) options.unshift(['', 'kein Kabel']);
       fields.push(select(type === 'powerFloor' ? 'Schaltet ab' : 'Sorte', 'kind', params.kind, options));
       const notes = {
         tube: 'Klepi nimmt es im Vorbeigehen mit und steckt es in einen Ständer derselben Sorte.',
         cable: 'Klepi zieht es hinter sich her und steckt es in eine Buchse derselben Sorte.',
+        form: 'Klepi trägt bis zu drei auf einmal und heftet jedes in den Ordner derselben Sorte.',
+        crate: 'Klepi schiebt ihn auf den Platz derselben Sorte. Auf gewischtem Boden rutscht er, bis ihn etwas aufhält. Ein Rückholknopf im Raum hilft, wenn er sich festfährt.',
         powerFloor: 'Steckt dieses Kabel, ist die Platte für immer aus.',
       };
       fields.push(el('p', { className: 'note', textContent: notes[type] ?? `Farben und Namen stehen in content/${file}.` }));
@@ -390,6 +396,7 @@ async function main() {
       fields.push(el('p', { className: 'note', textContent: 'Schwimmt in Blickrichtung los, um die Ecken und zurück. Klepi nimmt er mit. Die weiße Linie zeigt den Weg.' }));
     }
     if (type === 'plunger') fields.push(el('p', { className: 'note', textContent: 'Klepi trägt immer einen, egal zu welchem verstopften Klo. Sind alle frei, läuft das Wasser im ganzen Raum ab.' }));
+    if (type === 'rollStool') fields.push(el('p', { className: 'note', textContent: 'Klepi schiebt ihn vor hohe Regale und steigt darauf. Er gehört auf keinen bestimmten Platz.' }));
     if (type === 'looseMagazine') fields.push(el('p', { className: 'note', textContent: 'Klepi sammelt sie im Vorbeigehen ein und legt sie ins Lesezirkel-Regal. Abhaken geht erst, wenn alle dort liegen.' }));
     if (type === 'centrifuge') {
       fields.push(select('Drehung', 'turn', params.turn ?? 'left', Object.entries(TURNS)));
@@ -414,17 +421,19 @@ async function main() {
       const ids = targetIds(params.action);
       const slow = params.action === 'slow';
       const gate = params.action === 'open';
+      const recall = params.action === 'recall';
       const what = select('Wirkung', 'action', params.action ?? 'ventilate', Object.entries(BUTTON_ACTIONS));
       what.querySelector('select').addEventListener('change', (event) => {
         // Zum Lüften braucht der Knopf ein Fenster, zum Bremsen nicht
         event.stopImmediatePropagation();
-        change({ action: event.target.value, target: event.target.value === 'slow' ? undefined : targetIds(event.target.value)[0] ?? (event.target.value === 'open' ? 'schleuse' : 'fenster') }, true);
+        change({ action: event.target.value, target: ['slow', 'recall'].includes(event.target.value) ? undefined : targetIds(event.target.value)[0] ?? (event.target.value === 'open' ? 'schleuse' : 'fenster') }, true);
       }, { capture: true });
       fields.push(what);
       if (slow) fields.push(el('p', { className: 'note', textContent: 'Bremst alle Zentrifugen im Raum.' }));
+      else if (recall) fields.push(el('p', { className: 'note', textContent: 'Holt alle Kartons, die noch nicht am Platz sind, und den Rollhocker an den Anfang zurück.' }));
       else if (!ids.length) fields.push(el('p', { className: 'note', textContent: gate ? 'Noch keine Schleusentür im Raum. Setze eine, der Knopf öffnet sie dann.' : 'Noch kein Fenster im Raum. Setze eins, der Knopf öffnet es dann.' }));
       else fields.push(select('Öffnet', 'target', params.target, [...new Set(ids.includes(params.target) || !selected ? ids : [params.target, ...ids])].map((id) => [id, ids.includes(id) ? id : `${id} (fehlt)`])));
-      if (!gate) fields.push(range(slow ? 'Bremst' : 'Lüften', 'duration', params.duration ?? 12, [3, 30, 1], 's'));
+      if (!gate && !recall) fields.push(range(slow ? 'Bremst' : 'Lüften', 'duration', params.duration ?? 12, [3, 30, 1], 's'));
     }
     if (canTurn(spec)) {
       const auto = !selected && facesInward(spec) && autoFacing;

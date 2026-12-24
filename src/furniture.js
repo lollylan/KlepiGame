@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { COLORS, boltGeometry } from './shapes.js';
 import { drawRack } from './lab-view.js';
 import { drawSocket } from './server-view.js';
+import { drawBinder } from './desk-view.js';
 
 const BOOKS = ['#e2574c', '#f2f0e6', '#2f6fc4', '#ffc531', '#3f9a58'];
 const TOYS = ['#e2574c', '#ffc531', '#3f9a58', '#f2f0e6'];
@@ -44,6 +45,20 @@ function bowl(b) {
   cylinder(b, 0.24, 0.3, 0.24, COLORS.robot, 0, 0.12, 0.04, 14);
   cylinder(b, 0.4, 0.24, 0.2, COLORS.robot, 0, 0.32, 0.08, 18);
   b.soft(0.84, 0.62, 0.24, COLORS.robot, 0, 0.74, -0.37, null, 0.05).soft(0.2, 0.05, 0.1, COLORS.metal, 0, 1.06, -0.37, null, 0.02);
+}
+
+/** Ware in einem Regalfach: je nach Fach Kartons oder Rollen, von beiden Seiten zu sehen. */
+function stock(b, y, room, seed, width) {
+  const count = 2 + (seed % 2);
+  const w = width / count;
+  for (let i = 0; i < count; i++) {
+    const x = -width / 2 + w * (i + 0.5);
+    const n = (seed * 3 + i * 5) % 7;
+    if (n === 0) { cylinder(b, w * 0.42, w * 0.42, Math.min(room, 0.3), COLORS.paper, x, y + Math.min(room, 0.3) / 2, 0.16, 12); continue; }
+    const h = Math.min(room, 0.26 + (n % 3) * 0.08);
+    b.box(w - 0.04, h, 0.78, n % 3 ? '#c79a63' : '#e0c79b', x, y + h / 2, 0);
+    b.box((w - 0.04) * 0.55, h * 0.4, 0.8, ['#3f9a58', '#fffdf4', '#d8433b', '#7a55c7'][n % 4], x, y + h * 0.5, 0);
+  }
 }
 
 export const FURNITURE = {
@@ -256,6 +271,26 @@ export const FURNITURE = {
   },
   rack: (b, p) => drawRack(b, p),
   socket: (b, p) => drawSocket(b, p),
+  binder: (b, p) => drawBinder(b, p),
+  // Karteischrank: Schubladen mit Beschriftung, in einer klemmt noch Papier
+  fileCabinet(b, p, seed) {
+    const height = p.height ?? 1.25;
+    b.box(0.94, height - 0.1, 0.88, COLORS.metal, 0, (height - 0.1) / 2, -0.02);
+    const drawers = compartments(height, 0.45);
+    for (const [i, { y, size }] of drawers.entries()) {
+      const at = y + size / 2 - 0.03;
+      b.soft(0.84, size - 0.05, 0.04, '#b9c4cb', 0, at, 0.43, null, 0.015);
+      b.box(0.3, 0.1, 0.02, COLORS.paper, 0, at + 0.07, 0.455).box(0.26, 0.035, 0.05, COLORS.robotDark, 0, at - 0.07, 0.465);
+      if (i === seed % (drawers.length + 1)) b.box(0.24, 0.12, 0.015, COLORS.paper, 0.22, at + size / 2 - 0.02, 0.45, [0.2, 0, 0.12]);
+    }
+    pad(b, height);
+  },
+  monitor(b) {
+    b.soft(0.3, 0.04, 0.24, COLORS.robotDark, 0, 0.02, 0, null, 0.02).box(0.06, 0.2, 0.05, COLORS.robotDark, 0, 0.12, -0.02);
+    b.soft(0.72, 0.46, 0.05, COLORS.ink, 0, 0.42, 0, null, 0.02);
+    for (const z of [-0.028, 0.028]) b.box(0.64, 0.38, 0.005, COLORS.screen, 0, 0.42, z);
+    for (const [y, w] of [[0.53, 0.4], [0.46, 0.5], [0.39, 0.3]]) b.box(w, 0.025, 0.004, COLORS.glow, (w - 0.54) / 2, y, 0.032);
+  },
   paperBox(b) {
     b.box(0.92, 0.4, 0.92, '#c79a63', 0, 0.2, 0).box(0.3, 0.41, 0.93, '#e0c79b', 0, 0.2, 0);
     b.box(0.34, 0.18, 0.02, COLORS.paper, 0.24, 0.2, 0.47);
@@ -289,6 +324,34 @@ export const FURNITURE = {
     cylinder(b, 0.2, 0.2, 0.04, COLORS.robotDark, 0, 1.1, 0.3, 16, [HALF, 0, 0]);
     b.box(0.3, 0.05, 0.02, COLORS.metal, 0, 1.1, 0.33).box(0.05, 0.3, 0.02, COLORS.metal, 0, 1.1, 0.33);
     cylinder(b, 0.08, 0.12, 0.2, COLORS.metal, 0, 1.52, 0);
+  },
+  // Lagerregal: Kartons und Rollen statt Bücher, oben eine Trittfläche
+  storeShelf(b, p, seed) {
+    const height = p.height ?? 1.25;
+    cabinet(b, height, COLORS.metal, '#b9c4cb');
+    for (const [row, { y, size }] of compartments(height, 0.5).entries()) {
+      if (row) b.box(0.82, 0.05, 0.88, COLORS.metal, 0, y, 0);
+      stock(b, y + 0.025, size - 0.1, seed + row, 0.82);
+    }
+    pad(b, height);
+  },
+  // Schwerlastregal bis oben voll. Rollen obendrauf: hier steht niemand
+  palletRack(b, p, seed) {
+    for (const x of [-0.45, 0.45]) for (const z of [-0.43, 0.43]) b.box(0.07, 1.86, 0.07, '#d9673f', x, 0.93, z);
+    for (const y of [0.12, 0.72, 1.32]) {
+      b.box(0.96, 0.07, 0.94, COLORS.metal, 0, y, 0);
+      stock(b, y + 0.035, 0.46, seed + Math.round(y * 5), 0.8);
+    }
+    b.box(0.96, 0.05, 0.94, COLORS.metal, 0, 1.84, 0);
+    for (const z of [-0.22, 0.2]) cylinder(b, 0.13, 0.13, 0.8, z > 0 ? COLORS.paper : '#cfe0d2', 0, 1.99, z, 12, [0, 0, HALF]);
+  },
+  wetSign(b) {
+    // Aufsteller „Vorsicht, rutschig“, von vorn und hinten lesbar
+    for (const side of [1, -1]) {
+      b.box(0.46, 0.92, 0.03, '#e8833a', 0, 0.46, side * 0.13, [side * -0.24, 0, 0]);
+      b.box(0.32, 0.4, 0.01, COLORS.paper, 0, 0.55, side * 0.127, [side * -0.24, 0, 0]);
+      b.box(0.06, 0.18, 0.01, COLORS.ink, 0, 0.6, side * 0.123, [side * -0.24, 0, 0]).box(0.06, 0.05, 0.01, COLORS.ink, 0, 0.43, side * 0.163, [side * -0.24, 0, 0]);
+    }
   },
   // Deckel zu: Hier darf man stehen
   toilet(b) {

@@ -7,11 +7,13 @@
 
 export const FACINGS = { south: 0, east: 1, north: 2, west: 3 };
 export const WALL_HEIGHT = 3;
-export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer', toilette: 'Salbei', digital: 'Trainingsprogramm' }; // Wandfarben, Werte in shapes.js
-export const BUTTON_ACTIONS = { ventilate: 'Fenster öffnen', slow: 'Zentrifugen bremsen', open: 'Schleusentür öffnen' }; // was ein Knopf auslöst, siehe tasks.js
+export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer', toilette: 'Salbei', lager: 'Sand', digital: 'Trainingsprogramm' }; // Wandfarben, Werte in shapes.js
+export const BUTTON_ACTIONS = { ventilate: 'Fenster öffnen', slow: 'Zentrifugen bremsen', open: 'Schleusentür öffnen', recall: 'Kartons zurückholen' }; // was ein Knopf auslöst, siehe tasks.js
 /** Ecken einer Fischstrecke, z. B. "right 3, left 2": abbiegen, dann so viele Felder weiter. */
 export const CORNERS = /^(left|right) [1-9]\d?(, (left|right) [1-9]\d?)*$/;
 export const TURNS = { left: 'linksherum', right: 'rechtsherum' };
+/** Wo Farben und Namen der Sorten stehen. */
+export const KIND_FILES = { tube: 'roehrchen.json', cable: 'kabel.json', form: 'formulare.json', crate: 'waren.json' };
 const COLLISION_HEIGHT = 8; // unsichtbar höher, damit niemand über die Wand hüpft
 
 // Höhenstufen: Klepi springt 1 Feld hoch. Stufe 1 (bis 0,6) geht vom Boden aus, Stufe 2 (1,25) erst
@@ -89,6 +91,19 @@ export const BLOCKS = {
   cloggedToilet: obstacle(0.8, 1.15),
   // Fisch, der Klepi trägt: schwimmt range Felder in Blickrichtung, dann um die Ecken in corners, und zurück (siehe machines.js)
   fish: { marker: true, numbers: ['range', 'seconds'], shown: 0.5 },
+  // Anmeldung: Formulare trägt Klepi zu mehreren, jedes kommt in den Ordner seiner Sorte
+  form: { marker: true, kinds: 'form', shown: 0.95 },
+  binder: { ...obstacle(0.9, 1.6, 0.7), kinds: 'form' },
+  fileCabinet: adjustable(1, [0.5, 2.5, 0.05, 1.25]),
+  monitor: obstacle(0.5, 0.65, 0.3),
+  // Lager: push ist die Höhe dessen, was Klepi schiebt (siehe crates.js). Auf gewischtem Boden rutscht es weiter.
+  crate: { marker: true, kinds: 'crate', push: 0.6, shown: 0.6 },
+  rollStool: { marker: true, push: 0.5, shown: 0.5 },
+  stockSpot: { marker: true, kinds: 'crate', shown: 0.05 },
+  slickFloor: { merge: true, fillsCell: true, slick: true, height: () => 1, boxes: () => column(1, 1) },
+  storeShelf: adjustable(1, [0.5, 2.5, 0.05, 1.25]),
+  palletRack: obstacle(0.98, 2.1),
+  wetSign: obstacle(0.6, 0.95),
   // Empfang: Schleusentür (öffnet ein Knopf mit action „open“ für immer), Akku samt Ladestation, Team beim Abschied
   gate: { ...obstacle(1, 1.9, 0.3), needsId: true, gate: true },
   powerCell: { marker: true, shown: 0.7 },

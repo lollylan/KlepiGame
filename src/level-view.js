@@ -6,6 +6,8 @@ import { FURNITURE } from './furniture.js';
 import { createCentrifugeView, createTubeViews } from './lab-view.js';
 import { createFishViews, createMagazineViews, createPlungerViews, createWaterView } from './bath-view.js';
 import { createColleagueViews, createDoorViews, createGateViews, createPowerCellViews } from './front-view.js';
+import { createFormViews } from './desk-view.js';
+import { createStoreViews } from './store-view.js';
 import { createDigitalRoom } from './digital-view.js';
 import { createCableViews, createFaxViews, createPowerView, drawPowerFloor } from './server-view.js';
 
@@ -30,6 +32,11 @@ export function createLevelView(level) {
       // Vom untersten Boden sieht man nur die Oberseite, Seitenflächen gäben sichtbare Fugen
       if (block.layer) b.place(x, 0, z).box(cs, y1 - y0, cs, tile, 0, (y0 + y1) / 2, 0);
       else b.place(x, y1, z).add(new THREE.PlaneGeometry(cs, cs).rotateX(-TURN), tile);
+    } else if (type === 'slickFloor') {
+      // Frisch gewischt: kühler Ton mit Glanzstreifen
+      b.place(x, y1, z).add(new THREE.PlaneGeometry(cs, cs).rotateX(-TURN), (row + col) % 2 ? '#c9e3e8' : '#b9d8df');
+      const shift = ((row * 7 + col * 3) % 5) * 0.09 - 0.18;
+      for (const [w, at] of [[0.05, -0.12], [0.12, 0.06]]) b.add(new THREE.PlaneGeometry(w * cs, 0.62 * cs).rotateX(-TURN), '#eef9fa', (shift + at) * cs, 0.004, 0, [0, -0.7, 0]);
     } else if (type === 'powerFloor') {
       drawPowerFloor(b.place(x, y1, z), cs, params);
     } else if (type === 'wall') {
@@ -65,7 +72,7 @@ export function createLevelView(level) {
   const list = level.goal && createChecklist(level.goal, group);
   const updates = [createCableViews(level, group, material), createPowerView(level, group), createFaxViews(level, group, material),
     createWaterView(level, group, material), createFishViews(level, group, material), createPlungerViews(level, group, material), createMagazineViews(level, group, material),
-    createDoorViews(level, group, material), createColleagueViews(level, group, material), digital ? () => {} : createGateViews(level, group, material), createPowerCellViews(level, group, material)];
+    createDoorViews(level, group, material), createColleagueViews(level, group, material), digital ? () => {} : createGateViews(level, group, material), createPowerCellViews(level, group, material), createFormViews(level, group, material), createStoreViews(level, group, material)];
   const tubes = createTubeViews(level, group, material);
   const centrifuges = level.blocks.filter((o) => o.type === 'centrifuge').map((o) => createCentrifugeView(o, cs, group, material));
   for (const child of [...group.children, ...shell.children]) {
@@ -75,7 +82,7 @@ export function createLevelView(level) {
 
   return {
     group: shell,
-    /** state: { time, minutes, tasks, machines, power, faxes, water, robot, groundY, intro, reveal, center }. Im Editor gibt es nur time, minutes und tasks. */
+    /** state: { time, minutes, tasks, machines, power, faxes, water, crates, robot, groundY, intro, reveal, center }. Im Editor gibt es nur time, minutes und tasks. */
     update(dt, state) {
       digital?.update(dt, state);
       group.visible = (state.reveal ?? 1000) > 6;
@@ -248,6 +255,10 @@ function createButton(block, group, material) {
     // Zentrifuge von oben
     for (const turn of [0, TURN]) symbol.box(0.3, 0.012, 0.04, COLORS.paper, 0, 0.134, 0, [0, turn, 0]);
     for (const [x, z] of [[0.14, 0], [-0.14, 0], [0, 0.14], [0, -0.14]]) symbol.add(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 10), COLORS.paper, x, 0.136, z);
+  } else if (block.params.action === 'recall') {
+    // Pfeil im Kreis: zurück an den Anfang
+    symbol.add(new THREE.TorusGeometry(0.13, 0.03, 4, 20, 4.6).rotateX(-TURN), COLORS.paper, 0, 0.134, 0)
+      .add(new THREE.CylinderGeometry(0.085, 0.085, 0.014, 3), COLORS.paper, 0.13, 0.142, 0.02, [0, Math.PI, 0]);
   } else if (block.params.action === 'open') {
     // Tür mit Klinke
     symbol.box(0.2, 0.012, 0.3, COLORS.paper, 0, 0.134, 0).box(0.05, 0.014, 0.05, COLORS.ink, 0.055, 0.137, 0);

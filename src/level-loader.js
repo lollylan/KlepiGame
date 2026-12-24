@@ -1,6 +1,6 @@
 // Level-Lader: macht aus einem Level-JSON geprüfte Spieldaten.
 // Reine Datenverarbeitung ohne Grafik. Spiel und Editor nutzen dieselbe Prüfung.
-import { CORNERS, BLOCKS, BUTTON_ACTIONS, FACINGS, THEMES, TURNS } from './block-types.js';
+import { CORNERS, BLOCKS, BUTTON_ACTIONS, FACINGS, KIND_FILES, THEMES, TURNS } from './block-types.js';
 import { stepProblems } from './tutorial.js';
 
 export class LevelError extends Error {
@@ -81,13 +81,15 @@ export function inspectLevel(json, file = 'unbenannt') {
     if (b.type !== 'button') continue;
     if (b.params.action === 'slow') {
       if (!blocks.some((o) => o.type === 'centrifuge')) problems.push(`Knopf „${b.params.id}“ soll Zentrifugen bremsen, aber im Raum steht keine.`);
+    } else if (b.params.action === 'recall') {
+      if (!blocks.some((o) => BLOCKS[o.type].push)) problems.push(`Knopf „${b.params.id}“ soll Kartons zurückholen, aber im Raum steht keiner.`);
     } else if (b.params.action === 'open') {
       if (b.params.target && !gateIds.has(b.params.target)) problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so eine Schleusentür gibt es im Raum nicht.`);
     } else if (b.params.target && !windowIds.has(b.params.target)) {
       problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so ein Fenster gibt es im Raum nicht.`);
     }
   }
-  for (const [type, target, label, place] of [['tube', 'rack', 'Röhrchen', 'ein Ständer'], ['cable', 'socket', 'Kabel', 'eine Buchse']]) {
+  for (const [type, target, label, place] of [['tube', 'rack', 'Röhrchen', 'ein Ständer'], ['cable', 'socket', 'Kabel', 'eine Buchse'], ['form', 'binder', 'Formulare', 'ein Ordner'], ['crate', 'stockSpot', 'Kartons', 'ein Platz am Boden']]) {
     const targets = new Set(blocks.filter((b) => b.type === target).map((b) => b.params.kind));
     for (const b of blocks) {
       if (b.type === type && b.params.kind && !targets.has(b.params.kind)) problems.push(`Für ${label} der Sorte „${b.params.kind}“ fehlt ${place}.`);
@@ -95,6 +97,11 @@ export function inspectLevel(json, file = 'unbenannt') {
   }
   if (blocks.some((b) => b.type === 'looseMagazine') && !blocks.some((b) => b.type === 'magazineShelf')) problems.push('Für die losen Zeitschriften fehlt ein Lesezirkel-Regal, in das Klepi sie legen kann.');
   if (blocks.some((b) => b.type === 'powerCell') && !blocks.some((b) => b.type === 'chargeDock')) problems.push('Für den Akku fehlt eine Ladestation.');
+  const perKind = (type, kind) => blocks.filter((b) => b.type === type && b.params.kind === kind).length;
+  for (const kind of new Set(blocks.filter((b) => b.type === 'crate').map((b) => b.params.kind))) {
+    const [crates, spots] = [perKind('crate', kind), perKind('stockSpot', kind)];
+    if (spots && crates > spots) problems.push(`Kartons der Sorte „${kind}“: ${crates}, Plätze dafür: ${spots}. Jeder Karton braucht einen eigenen.`);
+  }
   const plungers = blocks.filter((b) => b.type === 'plunger').length;
   const clogged = blocks.filter((b) => b.type === 'cloggedToilet').length;
   if (plungers !== clogged) problems.push(`Pömpel: ${plungers}, verstopfte Klos: ${clogged}. Es müssen gleich viele sein, jedes Klo braucht einen.`);
@@ -123,8 +130,8 @@ function readLegend(source, problems) {
     if (type === 'button' && params.action !== undefined && !Object.hasOwn(BUTTON_ACTIONS, params.action)) problems.push(`${at}: „action“ muss eines davon sein: ${Object.keys(BUTTON_ACTIONS).join(', ')}.`);
     if (type === 'centrifuge' && params.turn !== undefined && !Object.hasOwn(TURNS, params.turn)) problems.push(`${at}: „turn“ muss left oder right sein.`);
     if (type === 'fish' && params.corners !== undefined && !CORNERS.test(params.corners)) problems.push(`${at}: „corners“ muss aussehen wie "right 3, left 2".`);
-    if (def.needsTarget && params.action !== 'slow' && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters oder der Schleusentür).`);
-    if (def.kinds && !(def.kindOptional && params.kind === undefined) && !(typeof params.kind === 'string' && params.kind)) problems.push(`${at}: „${type}“ braucht eine Sorte, z. B. "kind": "a" (siehe content/${def.kinds === 'cable' ? 'kabel' : 'roehrchen'}.json).`);
+    if (def.needsTarget && !['slow', 'recall'].includes(params.action) && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters oder der Schleusentür).`);
+    if (def.kinds && !(def.kindOptional && params.kind === undefined) && !(typeof params.kind === 'string' && params.kind)) problems.push(`${at}: „${type}“ braucht eine Sorte, z. B. "kind": "a" (siehe content/${KIND_FILES[def.kinds]}).`);
     for (const key of def.numbers ?? []) {
       if (params[key] !== undefined && !(typeof params[key] === 'number' && params[key] > 0)) problems.push(`${at}: „${key}“ muss eine Zahl größer als 0 sein.`);
     }

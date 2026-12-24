@@ -17,12 +17,16 @@ import { startLoop } from './loop.js';
 import { robotShadow } from './shapes.js';
 import { WARN_TIME } from './enemies.js';
 import { cableKind, loadCableKinds } from './cable-kinds.js';
+import { crateKind, loadCrateKinds } from './crate-kinds.js';
+import { formKind, loadFormKinds } from './form-kinds.js';
 import { loadTubeKinds, tubeKind } from './tube-kinds.js';
 
 // Je Aufgabenart die passenden Einträge aus texte.json, Abschnitt „meldungen“
 const LINES = {
   tube: { take: 'mitgenommen', put: 'einsortiert', wrong: 'falscherStaender', all: 'alleEinsortiert', open: 'verschlossen', kind: tubeKind },
   cable: { take: 'kabelGenommen', put: 'eingesteckt', wrong: 'falscheBuchse', all: 'alleEingesteckt', open: 'kabelFehlen', kind: cableKind },
+  form: { put: 'abgeheftet', all: 'alleAbgeheftet', open: 'formulareFehlen', kind: formKind },
+  crate: { put: 'eingeraeumt', all: 'alleEingeraeumt', open: 'kartonsFehlen', kind: crateKind },
   plunger: { take: 'poempelGenommen', put: 'freigepoempelt', all: 'alleFrei', open: 'kloVerstopft' },
   powerCell: { take: 'akkuGenommen', put: 'akkuLaedt', all: 'alleAkkus', open: 'akkuFehlt' },
   magazine: { put: 'zeitschriftenAbgelegt', all: 'alleZeitschriften', open: 'zeitschriftenFehlen' },
@@ -81,7 +85,7 @@ async function main() {
   const renderer = createRenderer(canvas);
   const [game, texts, learning, defaults, index] = await Promise.all([
     loadJson('content/spiel.json'), loadJson('content/texte.json'), loadJson('content/lernen.json'),
-    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(), loadTubeKinds(), loadCableKinds(),
+    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(),
   ]);
   const robot = await createRobotView(game.figur);
   const tuning = createTuning(defaults);
@@ -399,6 +403,9 @@ async function main() {
       const { take, kind } = LINES[tasks.carried.family];
       ui.toast(say[take], 4, { name: kind?.(tasks.carried.kind).name });
     }
+    if (event === 'form') ui.toast(say.formularGenommen, 3.5, { name: formKind(tasks.lastTaken.kind).name });
+    if (event === 'handsFull') ui.toast(say.stapelVoll);
+    if (event === 'wrongBinder') ui.toast(say.falscherOrdner[wrongRacks++ % say.falscherOrdner.length]);
     if (event === 'magazine') ui.toast(say.zeitschrift[sortedCount++ % say.zeitschrift.length]);
     if (event === 'lastMagazine') ui.toast(say.alleGefunden, 5);
     if (event === 'wrongRack') {
@@ -409,7 +416,7 @@ async function main() {
       const { put, kind } = LINES[tasks.lastSorted.family];
       const wofuer = kind?.(tasks.lastSorted.kind).wofuer;
       const fact = wofuer && !wofuer.startsWith('[PLATZHALTER') ? ` ${wofuer}` : '';
-      ui.toast(say[put][sortedCount++ % say[put].length] + fact, fact ? 7 : 3);
+      ui.toast(say[put][sortedCount++ % say[put].length] + fact, fact ? 7 : 3, { name: kind?.(tasks.lastSorted.kind).name });
     }
     if (event === 'allSorted') ui.toast(say[LINES[tasks.lastSorted.family].all], 5);
     if (event === 'locked') {
@@ -419,11 +426,15 @@ async function main() {
       if (missing[0].family === 'magazine') ui.toast(lying ? say.zeitschriftenFehlen : say.nochAblegen, 4, { zahl: lying });
       else ui.toast(say[LINES[missing[0].family].open], 4, { zahl: same.length });
     }
+    if (event === 'slide') ui.toast(say.rutscht, 4.5);
+    if (event === 'crateBlocked') ui.toast(say.klemmt[wrongRacks++ % say.klemmt.length]);
+    if (event === 'crateLost') ui.toast(say.festgefahren, 6);
+    if (event === 'recall') ui.toast(say.zurueckgeholt);
     if (event === 'jam') ui.toast(say.papierstau, 3.5);
-    if (['pickup', 'magazine', 'lastMagazine', 'sorted', 'allSorted', 'faxCable'].includes(event)) showTubes();
+    if (['pickup', 'magazine', 'lastMagazine', 'form', 'sorted', 'allSorted', 'faxCable', 'faxForm'].includes(event)) showTubes();
     if (event === 'fell') ui.toast(texts.meldungen.gefallen);
     if (event === 'goal') finish();
-    const hit = { virus: say.virus, shock: say.strom, fax: say.fax, faxCable: say.faxKabel, splash: say.wasser }[event];
+    const hit = { virus: say.virus, shock: say.strom, fax: say.fax, faxCable: say.faxKabel, faxForm: say.faxFormular, splash: say.wasser }[event];
     if (hit) {
       ui.toast(hit[virusHits % hit.length], 3.5);
       virusHits++;
@@ -496,7 +507,7 @@ async function main() {
     },
     render(dt, alpha) {
       frame = dt;
-      const { player, virusField, tasks, machines, power, faxes, water } = room.sim;
+      const { player, virusField, tasks, machines, power, faxes, water, crates } = room.sim;
       shown.set(
         THREE.MathUtils.lerp(player.prev.x, player.pos.x, alpha),
         THREE.MathUtils.lerp(player.prev.y, player.pos.y, alpha),
@@ -517,7 +528,7 @@ async function main() {
       robotShadow.value.set(shown.x, shown.y, shown.z, 0.36);
       robot.update(dt, shown, player, tuning.values.tempo);
       robot.root.visible = state === 'menu' || follow.distance > 1; // sonst steckt die Kamera im Roboter
-      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, robot: shown, groundY, intro, reveal, center: reveal < WORLD ? shown : undefined });
+      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, crates, robot: shown, groundY, intro, reveal, center: reveal < WORLD ? shown : undefined });
       room.virusView.update(time, shown);
       shown.y = center;
       if (state === 'playing') {

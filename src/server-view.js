@@ -1,7 +1,7 @@
 // Zeichnet, was sich im Serverraum bewegt: Kabel, Stromplatten und Faxgeräte.
 import * as THREE from 'three';
 import { ShapeBuilder, COLORS } from './shapes.js';
-import { SHAPES, signColor } from './tube-kinds.js';
+import { SHAPES, signColor, signTurn } from './tube-kinds.js';
 import { cableKind } from './cable-kinds.js';
 import { sign } from './lab-view.js';
 
@@ -29,7 +29,7 @@ export function drawPowerFloor(b, cs, params) {
   b.add(new THREE.PlaneGeometry(cs * 0.92, cs * 0.92).rotateX(-HALF), '#5b6a84', 0, 0.004, 0);
   if (!params.kind) return;
   const kind = cableKind(params.kind);
-  b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.008, SHAPES[kind.zeichen]).rotateY(kind.zeichen === 'dreieck' ? Math.PI : Math.PI / 4), kind.farbe, 0, 0.008, 0);
+  b.add(new THREE.CylinderGeometry(0.13, 0.13, 0.008, SHAPES[kind.zeichen]).rotateY(signTurn(kind.zeichen)), kind.farbe, 0, 0.008, 0);
 }
 
 export function createPowerView(level, group) {

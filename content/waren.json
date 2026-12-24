@@ -1,0 +1,9 @@
+{
+  "_hinweis": "Je Ware Name (erscheint in den Meldungen), Farbe (#rrggbb), Zeichen (kreis, dreieck, quadrat, raute oder sechseck) und Fachtext eintragen. Die Kürzel a bis d stehen in den Level-Dateien. Blau vermeiden, das heißt im Spiel „hier darf man stehen“. Solange wofuer mit [PLATZHALTER beginnt, zeigt das Spiel den Text nicht an.",
+  "sorten": {
+    "a": { "name": "Handschuhe", "farbe": "#3f9a58", "zeichen": "dreieck", "wofuer": "[PLATZHALTER: Was ist bei der Lagerung von Handschuhen zu beachten? Von Florian auszufüllen]" },
+    "b": { "name": "Verbandsmaterial", "farbe": "#d8433b", "zeichen": "kreis", "wofuer": "[PLATZHALTER: Was ist bei sterilem Verbandsmaterial zu beachten? Von Florian auszufüllen]" },
+    "c": { "name": "Spritzen", "farbe": "#7a55c7", "zeichen": "sechseck", "wofuer": "[PLATZHALTER: Was ist bei Spritzen und Kanülen zu beachten? Von Florian auszufüllen]" },
+    "d": { "name": "Druckerpapier", "farbe": "#e8833a", "zeichen": "quadrat", "wofuer": "[PLATZHALTER: Kurzer Text zum Bürobedarf, von Florian auszufüllen]" }
+  }
+}

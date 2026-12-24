@@ -30,7 +30,9 @@
     "regler": "Einstellfeld",
     "zeitschriften": "Zeitschriften",
     "poempel": "Pömpel",
-    "akku": "Akku"
+    "akku": "Akku",
+    "formulare": "Formulare",
+    "kartons": "Lieferung"
   },
   "meldungen": {
     "lueften": "Fenster auf, Viren raus! Jetzt schnell runter auf den Boden, solange die Luft rein ist.",
@@ -81,6 +83,27 @@
       "Fax im Gesicht, Kabel weg! Es ist zurück auf seine Trommel geschnurrt.",
       "Das Fax hat dich erwischt, das Kabel liegt wieder am Anfang. Erst Papierstau, dann tragen."
     ],
+    "formularGenommen": "{name} auf dem Stapel! Ab in den Ordner mit demselben Namen.",
+    "stapelVoll": "Mehr als drei Zettel balancierst du nicht. Hefte erst etwas ab.",
+    "abgeheftet": ["Gelocht, abgeheftet, vergessen. So muss das.", "Klack, Bügel zu! Das findet sogar morgen jemand wieder.", "Sitzt! Der Ordner seufzt zufrieden."],
+    "falscherOrdner": [
+      "Da sucht das morgen keiner. Der Name auf dem Ordner muss passen.",
+      "Falscher Ordner. Von deinem Stapel gehört hier nichts hinein.",
+      "Fast! Schau auf Farbe und Zeichen, so verschwinden sonst Zettel für immer."
+    ],
+    "alleAbgeheftet": "Der Papierstapel ist weg! Jetzt noch auf dem Klemmbrett abhaken.",
+    "formulareFehlen": "Abhaken gilt noch nicht. Formulare, die noch nicht im Ordner sind: {zahl}.",
+    "faxFormular": [
+      "Fax im Gesicht! Das oberste Formular ist dahin zurückgeflattert, wo es lag.",
+      "Papier gegen Papier: Das Fax hat dir den obersten Zettel vom Kopf geschossen."
+    ],
+    "eingeraeumt": ["{name}: steht! Der Lieferschein ist gerührt.", "{name}: eingerastet. Und morgen fragt trotzdem jemand, wo das liegt.", "{name}: am Platz. Rückenschonend geschoben, vorbildlich."],
+    "alleEingeraeumt": "Die ganze Lieferung ist eingeräumt! Jetzt noch auf dem Klemmbrett abhaken.",
+    "kartonsFehlen": "Abhaken gilt noch nicht. Kartons, die noch im Weg stehen: {zahl}.",
+    "rutscht": "Huiii! Frisch gewischt. Hier rutscht der Karton weiter, bis ihn etwas aufhält.",
+    "klemmt": ["Da geht’s nicht weiter. Hüpf drüber und schieb von einer anderen Seite.", "Er bewegt sich kein Stück. Schieben geht nur, wenn dahinter frei ist."],
+    "festgefahren": "Oje, von hier kommt der Karton nicht mehr an seinen Platz. Der gelbe Knopf mit dem Kreispfeil holt ihn zurück.",
+    "zurueckgeholt": "Alles auf Anfang! Was schon am Platz war, bleibt dort.",
     "gefallen": "Hoppla, das war außerhalb der Sprechzeiten. Weiter geht’s.",
     "zeitschrift": [
       "Eingesammelt! Das Kreuzworträtsel ist natürlich schon ausgefüllt.",
@@ -198,6 +221,16 @@
       "titel": "Röhrchen: abgehakt!",
       "text": "Es ist {uhr} Uhr. Alles steckt, wo es hingehört, und die Zentrifugen haben endlich mal jemanden mitgenommen."
     },
+    "lager": {
+      "name": "Lager",
+      "aufgabe": "Lieferung einräumen",
+      "uhrStart": "21:15",
+      "hinweis": "Die Lieferung steht mitten im Weg. Zum Tragen ist sie zu schwer, also schieb jeden Karton auf den Platz mit derselben Farbe und demselben Zeichen. Hinter dem Tor ist frisch gewischt, da rutscht alles. Diesmal will dir niemand etwas Böses, du darfst in Ruhe knobeln.",
+      "auftrag": "Lauf gegen einen Karton, dann schiebst du ihn. Das Tor öffnet der gelbe Knopf oben auf dem Regal. Der Rollhocker hilft dir hinauf.",
+      "titel": "Lieferung: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Alles steht an seinem Platz, und der Boden ist auch gleich trocken.",
+      "treffer": null
+    },
     "serverraum": {
       "name": "Serverraum",
       "aufgabe": "Kabel wieder einstecken",
@@ -210,6 +243,20 @@
         "null": "Stromschläge und Faxtreffer: keiner. Vorbildlich!",
         "einer": "Stromschläge und Faxtreffer: einer.",
         "viele": "Stromschläge und Faxtreffer: {zahl}."
+      }
+    },
+    "anmeldung": {
+      "name": "Anmeldung",
+      "aufgabe": "Formulare abheften",
+      "uhrStart": "23:00",
+      "hinweis": "Überall liegt noch Papier vom Tag. Bring jedes Formular in den Ordner mit demselben Namen, bis zu drei trägst du auf einmal. Vor dem Tresen sitzen Viren, da stand die Schlange. Und wer sich vom Fax treffen lässt, verliert den obersten Zettel.",
+      "auftrag": "Sammle die ersten Zettel ein. Die meisten Ordner stehen hinter dem Tresen, einer gleich hier vorn.",
+      "titel": "Formulare: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Kein Zettel liegt mehr herum. Morgen früh dauert das ungefähr vier Minuten.",
+      "treffer": {
+        "null": "Viren und Faxtreffer: keiner. Vorbildlich!",
+        "einer": "Viren und Faxtreffer: einer.",
+        "viele": "Viren und Faxtreffer: {zahl}."
       }
     }
   },

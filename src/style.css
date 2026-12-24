@@ -115,6 +115,9 @@ kbd svg { width: .8rem; height: .8rem; }
 #tubes-row { align-items: center; gap: .35rem; }
 #tubes-row i { position: relative; width: 1.7rem; height: 1.7rem; background: none; border: 0; border-radius: 50%; }
 #tubes-row i::after { content: none; }
+#tubes-row .count { display: inline-flex; align-items: center; gap: .2rem; }
+#tubes-row .count + .count { margin-left: .3rem; }
+#tubes-row .count b { font-variant-numeric: tabular-nums; }
 #tubes-row svg { display: block; width: 100%; height: 100%; overflow: visible; }
 #tubes-row .lying .cap { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-dasharray: 3.5 3; }
 #tubes-row .open .cap { fill: none; stroke: var(--ink-soft); stroke-width: 2; }
@@ -241,6 +244,9 @@ kbd svg { width: .8rem; height: .8rem; }
   .tasks button { min-height: 1.85rem; }
   .controls { row-gap: .3rem; font-size: .88rem; }
   .gamepad { margin-top: .5rem; }
+}
+@media (max-width: 1100px) {
+  #tubes-label { display: none; }
 }
 @media (max-width: 760px) {
   #airing { top: 4rem; }

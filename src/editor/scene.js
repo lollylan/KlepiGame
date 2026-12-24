@@ -6,7 +6,9 @@ import { createVirusView } from '../enemies-view.js';
 import { createVirusField } from '../enemies.js';
 import { inspectLevel } from '../level-loader.js';
 import { cableKind } from '../cable-kinds.js';
-import { SHAPES, signColor, tubeKind } from '../tube-kinds.js';
+import { crateKind } from '../crate-kinds.js';
+import { formKind } from '../form-kinds.js';
+import { SHAPES, signColor, signTurn, tubeKind } from '../tube-kinds.js';
 import { fishPath, fishSettings } from '../machines.js';
 import { isClimbable } from '../block-types.js';
 import { robotShadow, COLORS, LOOKS, ShapeBuilder } from '../shapes.js';
@@ -64,14 +66,15 @@ function planSymbols(level, layer) {
       for (const dz of [-0.16, 0.02, 0.2]) b.box(0.1, 0.02, 0.1, COLORS.leaf, -0.16, 0.04, dz).box(0.24, 0.02, 0.04, COLORS.robotDark, 0.07, 0.04, dz);
     }
     if (type === 'chair' && params.back !== false) b.place(x, y0 + 1.2, z, facing * turn).box(0.94, 0.02, 0.2, COLORS.chairDark, 0, 0, -0.38);
-    if (type === 'cable') {
-      const kind = cableKind(params.kind);
-      const shape = new THREE.CylinderGeometry(0.15, 0.15, 0.02, SHAPES[kind.zeichen]).rotateY(kind.zeichen === 'dreieck' ? Math.PI : Math.PI / 4);
+    if (type === 'cable' || type === 'form' || type === 'crate') {
+      const kind = { form: formKind, cable: cableKind, crate: crateKind }[type](params.kind);
+      const shape = new THREE.CylinderGeometry(0.15, 0.15, 0.02, SHAPES[kind.zeichen]).rotateY(signTurn(kind.zeichen));
       b.place(x, y0 + 1.1, z).add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24), kind.farbe, 0, 0, 0).add(shape, signColor(kind.farbe), 0, 0.02, 0);
     }
-    if (type === 'rack' || type === 'socket') {
-      const kind = (type === 'rack' ? tubeKind : cableKind)(params.kind);
-      const round = new THREE.CylinderGeometry(0.2, 0.2, 0.02, SHAPES[kind.zeichen]).rotateY(kind.zeichen === 'dreieck' ? Math.PI : Math.PI / 4);
+    const kindOf = { rack: tubeKind, socket: cableKind, binder: formKind }[type];
+    if (kindOf) {
+      const kind = kindOf(params.kind);
+      const round = new THREE.CylinderGeometry(0.2, 0.2, 0.02, SHAPES[kind.zeichen]).rotateY(signTurn(kind.zeichen));
       b.place(x, y0 + 2.1, z).box(0.8, 0.02, 0.6, kind.farbe, 0, 0, 0).add(round, signColor(kind.farbe), 0, 0.02, 0);
     } else if (o.layer && o.def.blocked) {
       // Kreuz: Hier kommt niemand hinauf
