@@ -2,7 +2,7 @@
 import { inspectLevel } from '../level-loader.js';
 import { createRobotView } from '../robot-view.js';
 import { editorDraft } from '../storage.js';
-import { FACINGS, WALL_HEIGHT } from '../block-types.js';
+import { BLOCKS, FACINGS, WALL_HEIGHT } from '../block-types.js';
 import {
   newDocument, docFromJson, setCells, blockAt, moveCell, changeWhere, sameSpec, setName, addLayer, resize,
   widthOf, depthOf, formatLevel, adviseLevel, MAX_LAYERS, MIN_SIZE, MAX_SIZE,
@@ -310,7 +310,11 @@ async function main() {
       fields.push(range('Höhe', 'height', params.height ?? WALL_HEIGHT, [0.5, 3, 0.1], 'Felder'));
       fields.push(select('Schmuck', 'decor', params.decor, [['', 'keiner'], ['clock', 'Uhr'], ['poster', 'Plakat']]));
     }
-    if (type === 'magazines') fields.push(range('Höhe', 'height', params.height ?? 0.35, [0.15, 1.4, 0.05], 'Felder'));
+    const { heightRange } = BLOCKS[type];
+    if (heightRange) {
+      fields.push(range('Höhe', 'height', params.height ?? heightRange[3], heightRange, 'Felder'));
+      fields.push(el('p', { className: 'note', textContent: 'Klepi springt 1 Feld hoch. Höheres braucht eine Stufe davor.' }));
+    }
     if (type === 'chair') {
       const input = el('input', { type: 'checkbox', checked: params.back !== false });
       input.addEventListener('change', () => change({ back: input.checked ? undefined : false }, true));

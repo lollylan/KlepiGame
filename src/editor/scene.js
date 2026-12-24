@@ -5,6 +5,7 @@ import { createLevelView } from '../level-view.js';
 import { createVirusView } from '../enemies-view.js';
 import { createVirusField } from '../enemies.js';
 import { inspectLevel } from '../level-loader.js';
+import { isClimbable } from '../block-types.js';
 import { robotShadow, COLORS, ShapeBuilder } from '../shapes.js';
 
 const PITCH = { plan: 89.9, schraeg: 52 };
@@ -59,6 +60,16 @@ function planSymbols(level, layer) {
       for (const dz of [-0.03, 0.09, 0.21]) b.box(0.38, 0.02, 0.04, COLORS.robotDark, 0, 0.04, dz);
     }
     if (type === 'chair' && params.back !== false) b.place(x, y0 + 1.2, z, facing * turn).box(0.94, 0.02, 0.2, COLORS.chairDark, 0, 0, -0.38);
+    if (o.layer && o.def.blocked) {
+      // Kreuz: Hier kommt niemand hinauf
+      b.place(x, y0 + 2.1, z);
+      for (const a of [1, -1]) b.box(0.5, 0.02, 0.13, COLORS.ink, 0, 0, 0, [0, (a * turn) / 2, 0]).box(0.46, 0.02, 0.07, COLORS.paper, 0, 0.02, 0, [0, (a * turn) / 2, 0]);
+    }
+    if (o.layer && isClimbable(o.def) && o.y1 >= cs) {
+      // Punkte: ab wann man eine oder zwei Stufen davor braucht
+      const dots = o.y1 >= 1.6 * cs ? 3 : 2;
+      for (let i = 0; i < dots; i++) b.place(x + (i - (dots - 1) / 2) * 0.25, o.y1 + 0.02, z).box(0.17, 0.02, 0.17, COLORS.ink, 0, 0, 0).box(0.11, 0.02, 0.11, COLORS.paper, 0, 0.02, 0);
+    }
     if (type === 'window') b.place(x, y0 + 3.1, z, facing * turn).box(cs, 0.02, 0.4, COLORS.paper, 0, 0, 0.1).box(cs, 0.02, 0.24, '#8fd3e8', 0, 0.02, 0.1);
     if (type !== 'wall') continue;
     const top = y0 + o.def.visibleHeight(params) * cs + 0.1;
@@ -163,7 +174,7 @@ export function createEditorScene(canvas, robot) {
       const hit = new THREE.Vector3();
       for (const b of level.blocks) {
         if (b.layer !== layer) continue;
-        const height = b.def.visibleHeight?.(b.params) * cs || (b.def.marker ? 1.2 : Math.min(1.6, b.y1 - b.y0));
+        const height = b.def.visibleHeight?.(b.params) * cs || (b.def.marker ? 1.2 : b.def.shown ?? b.y1 - b.y0);
         const box = new THREE.Box3(new THREE.Vector3(b.x - cs / 2, b.y0, b.z - cs / 2), new THREE.Vector3(b.x + cs / 2, b.y0 + height, b.z + cs / 2));
         if (!ray.intersectBox(box, hit)) continue;
         const distance = hit.distanceTo(ray.origin);
@@ -280,7 +291,7 @@ export function createEditorScene(canvas, robot) {
         if (spec.type === 'goal') view.group.traverse((o) => { if (o.geometry?.parameters?.openEnded) o.visible = false; }); // Lichtsäule überstrahlt das Blatt
         scene.add(view.group);
         const block = tiny.blocks[0];
-        const height = isFloor ? 0 : isRobot ? 1.3 : spec.type === 'goal' ? 1.7 : block.def.visibleHeight?.(block.params) ?? Math.min(1.6, block.y1);
+        const height = isFloor ? 0 : isRobot ? 1.3 : spec.type === 'goal' ? 1.7 : block.def.visibleHeight?.(block.params) ?? block.def.shown ?? block.y1;
         const half = isFloor ? 1.35 : spec.type === 'goal' ? 0.72 : Math.max(0.8, height * 0.4 + 0.45);
         Object.assign(small, { left: -half, right: half, top: half, bottom: -half });
         small.position.set(3, 4 + height / 2, 6.5);

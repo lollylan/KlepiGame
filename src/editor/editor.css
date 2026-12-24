@@ -3,7 +3,7 @@
   --panel: #f3f1e4;
   --line: #cfd3cb;
   --soft: #e4e4d6;
-  display: grid; grid-template: auto 1fr / 12.5rem 1fr 17rem; grid-template-areas: 'bar bar bar' 'palette stage side';
+  display: grid; grid-template: auto 1fr / 14.5rem 1fr 17rem; grid-template-areas: 'bar bar bar' 'palette stage side';
   font-size: .94rem; background: var(--panel);
 }
 .editor button, .editor input, .editor select { font: inherit; color: inherit; }
@@ -41,8 +41,8 @@
 #palette, #side { overflow: auto; scrollbar-color: #9fadb8 transparent; scrollbar-width: thin; }
 #palette h2 { margin: 1rem .2rem .4rem; }
 #palette h2:first-child { margin-top: 0; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
-.tile { display: grid; justify-items: center; align-content: start; padding: .3rem .2rem .4rem; font-size: .84rem !important; font-weight: 600 !important; line-height: 1.15; background: none; border: 2px solid transparent; border-radius: 10px; transition: background .15s; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
+.tile { display: grid; justify-items: center; align-content: start; padding: .3rem .2rem .4rem; font-size: .84rem !important; font-weight: 600 !important; line-height: 1.15; overflow-wrap: anywhere; background: none; border: 2px solid transparent; border-radius: 10px; transition: background .15s; }
 .tile img { width: 3.4rem; height: 3.4rem; }
 .tile:hover { background: var(--soft); }
 .tile[aria-pressed='true'] { background: #ffe9a3; border-color: var(--ink); }

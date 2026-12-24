@@ -1,5 +1,5 @@
 // Katalog aller Bausteine, die in einer Level-Legende stehen dürfen.
-// Hier steht nur, wie groß und wie fest ein Baustein ist. Das Aussehen steckt in level-view.js.
+// Hier steht nur, wie groß und wie fest ein Baustein ist. Das Aussehen steckt in level-view.js und furniture.js.
 //
 // boxes(p) liefert Kollisionskästen relativ zur Feldmitte: [x, y, z, Breite, Höhe, Tiefe],
 // y zählt ab der Unterkante des Bausteins. height(p) ist die Höhe der Oberkante, auf der man steht.
@@ -9,7 +9,23 @@ export const FACINGS = { south: 0, east: 1, north: 2, west: 3 };
 export const WALL_HEIGHT = 3;
 const COLLISION_HEIGHT = 8; // unsichtbar höher, damit niemand über die Wand hüpft
 
+// Höhenstufen: Klepi springt 1 Feld hoch. Stufe 1 (bis 0,6) geht vom Boden aus, Stufe 2 (1,25) erst
+// von Stufe 1, Stufe 3 (2,0) erst von Stufe 2. Höhen knapp um 1 Feld vermeiden, sie wirken wie Glückssache.
+export const CLIMB = 1.05; // höchste Stufe, die ein voller Sprung samt Tritthilfe schafft (1,1 geht nicht mehr)
+export const isClimbable = (def) => !def.marker && !def.blocked && !def.visibleHeight;
+
 const column = (width, height) => [[0, 0, 0, width, height, width]];
+/** Möbel mit einstellbarer Höhe. range: [kleinste, größte, Schritt, normale Höhe] */
+const adjustable = (width, range) => ({
+  numbers: ['height'], heightRange: range,
+  height: (p) => p.height ?? range[3],
+  boxes: (p) => column(width, p.height ?? range[3]),
+});
+const fixed = (height) => ({ height: () => height, boxes: () => column(1, height) });
+/** Hindernis, auf das niemand kommt: unsichtbar höher als jeder Sprung. shown ist die sichtbare Höhe. */
+const obstacle = (width, shown, depth = width) => ({
+  blocked: true, shown, height: () => 5, boxes: () => [[0, 0, 0, width, 5, depth]],
+});
 const wall = {
   merge: true,
   numbers: ['height', 'collisionHeight'],
@@ -29,13 +45,21 @@ export const BLOCKS = {
       ? column(1, 0.5)
       : [[0, 0, 0, 1, 0.5, 1], [0, 0.5, -0.43, 1, 0.6, 0.14]]),
   },
-  table: { height: () => 0.5, boxes: () => column(1, 0.5) },
-  magazines: {
-    numbers: ['height'],
-    height: (p) => p.height ?? 0.35,
-    boxes: (p) => column(0.9, p.height ?? 0.35),
-  },
-  plant: { height: () => 5, boxes: () => column(0.7, 5) },
+  table: fixed(0.5),
+  toyBox: fixed(0.5),
+  brick: adjustable(1, [0.3, 2, 0.05, 0.6]),
+  magazines: adjustable(0.9, [0.15, 2, 0.05, 0.35]),
+  aquarium: fixed(1.25),
+  counter: fixed(1.25),
+  shelf: adjustable(1, [0.5, 2.5, 0.05, 1.25]),
+  showcase: adjustable(1, [0.8, 2.5, 0.05, 2]),
+  vending: fixed(2),
+  plant: obstacle(0.7, 1.65),
+  waterDispenser: obstacle(0.66, 1.6),
+  coatRack: obstacle(0.4, 1.8),
+  floorLamp: obstacle(0.4, 1.8),
+  brochures: obstacle(0.6, 1.5),
+  divider: obstacle(1, 1.7, 0.2),
   button: {
     numbers: ['duration'], needsId: true, needsTarget: true, noSafePoint: true,
     height: () => 0.2, boxes: () => column(0.9, 0.2),

@@ -1,0 +1,190 @@
+// Aussehen der Möbel, jeweils um die Feldmitte mit Unterkante bei y = 0 und Vorderseite nach +z.
+// Größe und Kollision stehen in block-types.js. Farbregel: Wo eine blaue Fläche obenauf liegt, kann man
+// stehen (dazu Holztisch und Papierstapel). Hindernisse sind oben spitz, rund oder schmal und nie blau.
+import * as THREE from 'three';
+import { COLORS } from './shapes.js';
+
+const BOOKS = ['#e2574c', '#f2f0e6', '#2f6fc4', '#ffc531', '#3f9a58'];
+const TOYS = ['#e2574c', '#ffc531', '#3f9a58', '#f2f0e6'];
+const WATER = '#8fd3e8';
+const HALF = Math.PI / 2;
+
+/** Blaue Trittfläche, Oberkante genau bei top. */
+const pad = (b, top) => b.soft(1, 0.1, 1, COLORS.chair, 0, top - 0.05, 0, null, 0.04);
+const cylinder = (b, r1, r2, h, color, x, y, z, sides = 10, rotation = null) => b.add(new THREE.CylinderGeometry(r1, r2, h, sides), color, x, y, z, rotation);
+/** Korpus, vorn offen: Rückwand, Seiten, Sockel. */
+function cabinet(b, height, color, back) {
+  b.box(0.94, height - 0.1, 0.06, back, 0, (height - 0.1) / 2, -0.44);
+  for (const x of [-0.45, 0.45]) b.box(0.08, height - 0.1, 0.94, color, x, (height - 0.1) / 2, 0);
+  b.box(0.82, 0.1, 0.9, color, 0, 0.05, 0);
+}
+/** Unterkanten und Höhe gleich hoher Fächer. */
+function compartments(height, wish) {
+  const count = Math.max(1, Math.round((height - 0.2) / wish));
+  const size = (height - 0.2) / count;
+  return Array.from({ length: count }, (_, i) => ({ y: 0.1 + i * size, size }));
+}
+
+export const FURNITURE = {
+  chair(b, p) {
+    for (const x of [-0.36, 0.36]) for (const z of [-0.36, 0.36]) b.box(0.07, 0.4, 0.07, COLORS.metal, x, 0.2, z);
+    b.soft(0.94, 0.14, 0.94, COLORS.chair, 0, 0.43, 0);
+    if (p.back === false) return;
+    b.soft(0.94, 0.56, 0.13, COLORS.chair, 0, 0.82, -0.42);
+    b.box(0.07, 0.3, 0.05, COLORS.metal, -0.3, 0.45, -0.45).box(0.07, 0.3, 0.05, COLORS.metal, 0.3, 0.45, -0.45);
+  },
+  table(b) {
+    for (const x of [-0.38, 0.38]) for (const z of [-0.38, 0.38]) b.box(0.09, 0.42, 0.09, COLORS.tableDark, x, 0.21, z);
+    b.soft(1, 0.1, 1, COLORS.table, 0, 0.45, 0, null, 0.04);
+  },
+  magazines(b, p, seed) {
+    const height = p.height ?? 0.35;
+    const count = Math.max(2, Math.round(height / 0.07));
+    const thick = height / count;
+    for (let i = 0; i < count; i++) {
+      const turn = Math.sin((seed + i) * 7.3) * 0.12;
+      const color = BOOKS[(seed + i * 2) % BOOKS.length];
+      b.box(0.82, thick * 0.92, 0.8, color, 0, thick * (i + 0.5), 0, [0, turn, 0]);
+      if (i === count - 1) {
+        b.box(0.5, 0.004, 0.14, COLORS.ink, 0, height, -0.22, [0, turn, 0]);
+        b.box(0.5, 0.004, 0.3, COLORS.paper, 0, height, 0.08, [0, turn, 0]);
+      }
+    }
+  },
+  plant(b) {
+    b.add(new THREE.CylinderGeometry(0.32, 0.24, 0.42, 8), COLORS.pot, 0, 0.21, 0);
+    b.add(new THREE.CylinderGeometry(0.05, 0.07, 0.5, 5), COLORS.tableDark, 0, 0.6, 0);
+    b.add(new THREE.IcosahedronGeometry(0.42, 0), COLORS.leaf, 0, 1.05, 0);
+    b.add(new THREE.IcosahedronGeometry(0.3, 0), COLORS.leafDark, 0.2, 1.42, 0.06, [0.4, 0.5, 0]);
+    b.add(new THREE.IcosahedronGeometry(0.24, 0), COLORS.leaf, -0.2, 1.36, 0.08, [0.9, 0.2, 0]);
+  },
+  toyBox(b) {
+    b.box(0.94, 0.36, 0.94, '#e2574c', 0, 0.2, 0);
+    for (const x of [-0.3, 0, 0.3]) b.box(0.18, 0.18, 0.03, TOYS[Math.round((x + 0.3) / 0.3) + 1], x, 0.2, 0.475, [0, 0, x]);
+    pad(b, 0.5);
+  },
+  brick(b, p) {
+    // Riesiger Klemmbaustein: Die Noppen liegen flach in der Trittfläche, damit nichts übersteht
+    const height = p.height ?? 0.6;
+    b.soft(1, height - 0.04, 1, COLORS.chair, 0, (height - 0.04) / 2, 0, null, 0.04);
+    for (const x of [-0.24, 0.24]) for (const z of [-0.24, 0.24]) cylinder(b, 0.17, 0.17, 0.05, '#4b8ade', x, height - 0.025, z, 14);
+  },
+  aquarium(b, p, seed) {
+    b.box(0.94, 0.5, 0.9, COLORS.tableDark, 0, 0.25, 0);
+    b.box(0.03, 0.38, 0.02, COLORS.ink, 0, 0.25, 0.455);
+    b.box(0.92, 0.6, 0.88, WATER, 0, 0.83, 0).box(0.94, 0.08, 0.9, '#e8cf9a', 0, 0.55, 0);
+    for (const [x, h] of [[-0.34, 0.34], [-0.25, 0.22], [0.36, 0.28]]) b.box(0.05, h, 0.03, COLORS.leaf, x, 0.58 + h / 2, 0.45, [0, 0, x * 0.4]);
+    for (let i = 0; i < 3; i++) {
+      const x = -0.12 + i * 0.17;
+      const y = 0.72 + ((seed + i * 2) % 4) * 0.09;
+      const color = ['#e2574c', '#ffc531', '#f2f0e6'][(seed + i) % 3];
+      b.add(new THREE.IcosahedronGeometry(0.07, 1), color, x, y, 0.45, null, [1.2, 0.8, 0.35]);
+      b.add(new THREE.ConeGeometry(0.055, 0.08, 3), color, x - 0.1, y, 0.45, [0, 0, -HALF], [1, 1, 0.35]);
+    }
+    pad(b, 1.25);
+  },
+  counter(b) {
+    b.box(1, 1.15, 0.8, COLORS.skirting, 0, 0.575, -0.05).box(1, 0.12, 0.84, COLORS.tableDark, 0, 0.06, -0.05);
+    b.box(1, 0.5, 0.04, COLORS.table, 0, 0.68, 0.37);
+    pad(b, 1.25);
+  },
+  shelf(b, p, seed) {
+    const height = p.height ?? 1.25;
+    cabinet(b, height, COLORS.table, COLORS.tableDark);
+    for (const [row, { y, size }] of compartments(height, 0.45).entries()) {
+      if (row) b.box(0.82, 0.05, 0.88, COLORS.table, 0, y, 0);
+      let x = -0.38;
+      for (let i = 0; x < 0.24; i++) {
+        const n = (seed * 3 + row * 5 + i * 7) % 11;
+        const w = 0.08 + (n % 4) * 0.016;
+        const h = Math.min(size - 0.1, 0.22 + (n % 5) * 0.03);
+        b.box(w - 0.012, h, 0.5, BOOKS[(n + i) % BOOKS.length], x + w / 2, y + 0.025 + h / 2, 0.12);
+        x += w;
+      }
+    }
+    pad(b, height);
+  },
+  showcase(b, p, seed) {
+    // Vitrine mit Modellen aus Klemmbausteinen: Haus, Turm, Auto
+    const height = p.height ?? 2;
+    cabinet(b, height, COLORS.ink, '#cfe6ea');
+    for (const [row, { y, size }] of compartments(height, 0.6).entries()) {
+      if (row) b.box(0.82, 0.03, 0.86, WATER, 0, y, 0);
+      const u = Math.min(1, (size - 0.08) / 0.44);
+      const part = (w, h, d, color, x, at, z = 0.12) => b.box(w * u, h * u, d * u, color, x * u, y + 0.02 + at * u, z);
+      const main = TOYS[(seed + row) % 3];
+      const kind = (seed + row) % 3;
+      if (kind === 0) {
+        part(0.46, 0.2, 0.36, '#f2f0e6', 0, 0.1);
+        part(0.54, 0.07, 0.44, main, 0, 0.235); part(0.38, 0.07, 0.32, main, 0, 0.305); part(0.2, 0.07, 0.2, main, 0, 0.375);
+        part(0.1, 0.14, 0.02, COLORS.ink, 0, 0.07, 0.31);
+      } else if (kind === 1) {
+        for (let i = 0; i < 4; i++) part(0.32 - i * 0.05, 0.1, 0.32 - i * 0.05, TOYS[(seed + i) % 4], -0.12, 0.05 + i * 0.1);
+        part(0.2, 0.1, 0.2, main, 0.22, 0.05); part(0.1, 0.1, 0.1, '#f2f0e6', 0.22, 0.15);
+      } else {
+        part(0.56, 0.12, 0.3, main, 0, 0.12); part(0.28, 0.12, 0.26, '#f2f0e6', -0.04, 0.24);
+        for (const x of [-0.18, 0.18]) cylinder(b, 0.08 * u, 0.08 * u, 0.36 * u, COLORS.ink, x * u, y + 0.02 + 0.08 * u, 0.12, 10, [HALF, 0, 0]);
+      }
+    }
+    b.box(0.03, 0.18, 0.04, COLORS.metal, 0.38, height * 0.5, 0.48);
+    pad(b, height);
+  },
+  vending(b, p, seed) {
+    b.box(0.96, 1.9, 0.9, COLORS.robotDark, 0, 0.95, 0);
+    b.box(0.6, 1.3, 0.03, COLORS.screen, -0.12, 1.12, 0.45);
+    for (let row = 0; row < 4; row++) {
+      for (let i = 0; i < 4; i++) b.box(0.1, 0.17, 0.03, BOOKS[(seed + row * 2 + i) % BOOKS.length], -0.34 + i * 0.147, 0.65 + row * 0.31, 0.47);
+      b.box(0.58, 0.02, 0.04, COLORS.metal, -0.12, 0.55 + row * 0.31, 0.47);
+    }
+    b.box(0.6, 0.18, 0.03, COLORS.ink, -0.12, 0.28, 0.45);
+    b.box(0.16, 0.22, 0.03, COLORS.glow, 0.34, 1.45, 0.45).box(0.04, 0.14, 0.03, COLORS.ink, 0.34, 1.18, 0.45);
+    pad(b, 2);
+  },
+  waterDispenser(b) {
+    b.soft(0.56, 1, 0.56, COLORS.robot, 0, 0.5, 0, null, 0.05);
+    b.box(0.4, 0.3, 0.02, COLORS.robotDark, 0, 0.72, 0.28).box(0.36, 0.04, 0.12, COLORS.metal, 0, 0.56, 0.32);
+    b.box(0.07, 0.09, 0.08, '#e2574c', -0.1, 0.8, 0.31).box(0.07, 0.09, 0.08, WATER, 0.1, 0.8, 0.31);
+    cylinder(b, 0.23, 0.1, 0.12, WATER, 0, 1.06, 0, 12);
+    cylinder(b, 0.23, 0.23, 0.34, WATER, 0, 1.29, 0, 12);
+    b.add(new THREE.SphereGeometry(0.23, 12, 5, 0, Math.PI * 2, 0, HALF), '#c4ebf5', 0, 1.46, 0, null, [1, 0.6, 1]);
+  },
+  coatRack(b, p, seed) {
+    for (const r of [0, HALF]) b.box(0.62, 0.06, 0.08, COLORS.tableDark, 0, 0.03, 0, [0, r + 0.4, 0]);
+    cylinder(b, 0.035, 0.045, 1.7, COLORS.tableDark, 0, 0.85, 0, 8);
+    b.add(new THREE.IcosahedronGeometry(0.07, 1), COLORS.table, 0, 1.74, 0);
+    for (let i = 0; i < 4; i++) {
+      const a = i * HALF + 0.4;
+      b.box(0.22, 0.035, 0.035, COLORS.table, Math.cos(a) * 0.11, 1.6, -Math.sin(a) * 0.11, [0, a, 0]);
+    }
+    const coat = ['#e2574c', '#3f9a58', '#d9673f'][seed % 3];
+    b.add(new THREE.ConeGeometry(0.2, 0.75, 7), coat, 0.14, 1.2, 0.08, [0, 0, 0.06], [1, 1, 0.75]);
+    b.add(new THREE.ConeGeometry(0.16, 0.55, 7), COLORS.paper, -0.14, 1.28, -0.05, [0, 0, -0.08], [1, 1, 0.75]);
+  },
+  floorLamp(b) {
+    cylinder(b, 0.2, 0.24, 0.06, COLORS.ink, 0, 0.03, 0, 14);
+    cylinder(b, 0.025, 0.025, 1.4, COLORS.metal, 0, 0.72, 0, 6);
+    cylinder(b, 0.14, 0.3, 0.38, COLORS.paper, 0, 1.56, 0, 14);
+    cylinder(b, 0.305, 0.305, 0.04, COLORS.pot, 0, 1.38, 0, 14);
+  },
+  brochures(b, p, seed) {
+    b.box(0.5, 0.06, 0.5, COLORS.ink, 0, 0.03, 0).box(0.56, 1.45, 0.05, COLORS.metal, 0, 0.74, -0.12, [-0.16, 0, 0]);
+    for (let row = 0; row < 3; row++) {
+      const y = 0.42 + row * 0.38;
+      const z = 0.0 - row * 0.062;
+      for (const [i, x] of [-0.14, 0.14].entries()) {
+        const color = BOOKS[(seed + row * 2 + i) % BOOKS.length];
+        b.box(0.21, 0.28, 0.03, color, x, y + 0.06, z, [-0.16, 0, 0]).box(0.13, 0.03, 0.01, color === '#f2f0e6' ? COLORS.ink : COLORS.paper, x, y + 0.12, z + 0.012, [-0.16, 0, 0]);
+      }
+      b.box(0.54, 0.12, 0.05, COLORS.metal, 0, y - 0.07, z + 0.045, [-0.16, 0, 0]);
+    }
+  },
+  divider(b) {
+    // Stoffwand auf Füßen. Die Bögen oben zeigen: Hier steht man nicht.
+    for (const x of [-0.42, 0.42]) b.box(0.06, 0.05, 0.36, COLORS.ink, x, 0.025, 0);
+    b.box(0.98, 1.24, 0.08, COLORS.pot, 0, 0.72, 0);
+    for (const x of [-0.245, 0.245]) {
+      cylinder(b, 0.245, 0.245, 0.08, COLORS.pot, x, 1.34, 0, 16, [HALF, 0, 0]);
+      b.box(0.36, 1.1, 0.1, '#f0c39a', x, 0.74, 0);
+    }
+  },
+};

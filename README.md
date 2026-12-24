@@ -13,6 +13,8 @@ python -m http.server 8000 --bind 127.0.0.1
 
 Dann <http://localhost:8000> öffnen. Beenden mit Strg+C.
 
+Sieht nach einer Änderung etwas alt aus oder startet nicht: Strg+F5 lädt alle Dateien frisch.
+
 ## Steuerung
 
 | | Tastatur | Gamepad |
@@ -96,18 +98,37 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 | `wall` | `height` (sichtbare Höhe, normal 3), `decor`: `clock` oder `poster`, dazu `facing` |
 | `window` | `id` (Pflicht); benachbarte Felder mit gleicher `id` ergeben ein Fenster; getrennte Fenster mit gleicher `id` gehen gemeinsam auf; `facing` wie beim Stuhl |
 | `chair` | `facing`: `north`, `east`, `south`, `west`; `back: false` für einen Hocker |
-| `table`, `plant` | |
+| `table`, `toyBox` | Höhe 0.5 |
+| `brick` (Riesenbaustein) | `height`, normal 0.6 |
 | `magazines` | `height`, normal 0.35 |
+| `aquarium`, `counter` (Tresen) | Höhe 1.25, dazu `facing` |
+| `shelf` (Regal), `showcase` (Bausteinvitrine) | `height`, normal 1.25 und 2, dazu `facing` |
+| `vending` (Snackautomat) | Höhe 2, dazu `facing` |
+| `plant`, `waterDispenser`, `coatRack`, `floorLamp`, `brochures`, `divider` | nicht erklimmbar; Wasserspender, Prospektständer und Raumteiler mit `facing` |
 | `button` | `id`, `target` (Fenster), `duration` in Sekunden |
 | `robotStart`, `goal` | je genau einmal |
 
-Faustregeln: Lücken von 1 Feld sind leicht, 2 Felder brauchen einen voll gedrückten Sprung. Fehler im Level zeigt das Spiel beim Start mit Ebene, Zeile und Spalte an.
+### Höhenstufen
+
+Klepi springt 1 Feld hoch. Bis etwa 1,05 kommt er hinauf, 1,1 geht nicht mehr. Deshalb gibt es drei Stufen:
+
+| Stufe | Höhe | erreichbar |
+|---|---|---|
+| 1 | bis 0,6 | vom Boden |
+| 2 | 1,25 | von Stufe 1 |
+| 3 | 2 | von Stufe 2 |
+
+In der Ansicht von oben zeigen zwei oder drei Punkte Stufe 2 und 3, ein Kreuz heißt „nicht erklimmbar“. Fehlt eine Stufe davor, sagt es der Editor.
+Er rechnet dabei nur mit Höhe und Abstand, das letzte Wort hat das Probespiel. Wer die Sprunghöhe im Einstellfeld ändert, verschiebt auch die Stufen.
+
+Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf gleicher Höhe gehen 2 Felder mit voll gedrücktem Sprung. Fehler im Level zeigt das Spiel beim Start mit Ebene, Zeile und Spalte an.
 
 ## Aufbau
 
 | Datei in `src/` | Aufgabe |
 |---|---|
 | `main.js` | verbindet alles |
+| `boot.js` | fängt Startfehler ab, holt bei veralteten Dateien alles frisch |
 | `loop.js` | Spielschleife |
 | `simulation.js` | ein Raum ohne Grafik: Physik, Spieler, Gegner, Aufgaben |
 | `physics.js`, `player.js` | Kollisionen; Laufen und Springen |
@@ -115,10 +136,10 @@ Faustregeln: Lücken von 1 Feld sind leicht, 2 Felder brauchen einen voll gedrü
 | `enemies.js`, `tasks.js` | Gegner; Knöpfe und Ziel |
 | `input.js`, `camera.js` | Eingabe; Kamera |
 | `ui.js`, `style.css` | Oberfläche |
-| `level-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
+| `level-view.js`, `furniture.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |
 | `editor/scene.js`, `editor/catalog.js`, `editor/files.js` | Zeichenfläche; Bausteinleiste; Laden und Speichern |
 
-Einen neuen Baustein braucht es an zwei Stellen: Größe in `block-types.js`, Aussehen in `level-view.js`. Im Editor erscheint er dann von selbst, Name und Gruppe stehen in `editor/catalog.js`.
+Einen neuen Baustein braucht es an zwei Stellen: Größe in `block-types.js`, Aussehen in `furniture.js`. Im Editor erscheint er dann von selbst, Name und Gruppe stehen in `editor/catalog.js`.

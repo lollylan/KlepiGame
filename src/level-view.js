@@ -2,45 +2,9 @@
 import * as THREE from 'three';
 import { ShapeBuilder, COLORS, worldMaterial } from './shapes.js';
 import { mergeCells } from './level-loader.js';
+import { FURNITURE } from './furniture.js';
 
 const TURN = Math.PI / 2;
-const BOOKS = ['#e2574c', '#f2f0e6', '#2f6fc4', '#ffc531', '#3f9a58'];
-
-// Aussehen der Möbel, jeweils um die Feldmitte mit Unterkante bei y = 0.
-const FURNITURE = {
-  chair(b, p) {
-    for (const x of [-0.36, 0.36]) for (const z of [-0.36, 0.36]) b.box(0.07, 0.4, 0.07, COLORS.metal, x, 0.2, z);
-    b.soft(0.94, 0.14, 0.94, COLORS.chair, 0, 0.43, 0);
-    if (p.back === false) return;
-    b.soft(0.94, 0.56, 0.13, COLORS.chair, 0, 0.82, -0.42);
-    b.box(0.07, 0.3, 0.05, COLORS.metal, -0.3, 0.45, -0.45).box(0.07, 0.3, 0.05, COLORS.metal, 0.3, 0.45, -0.45);
-  },
-  table(b) {
-    for (const x of [-0.38, 0.38]) for (const z of [-0.38, 0.38]) b.box(0.09, 0.42, 0.09, COLORS.tableDark, x, 0.21, z);
-    b.soft(1, 0.1, 1, COLORS.table, 0, 0.45, 0, null, 0.04);
-  },
-  magazines(b, p, seed) {
-    const height = p.height ?? 0.35;
-    const count = Math.max(2, Math.round(height / 0.07));
-    const thick = height / count;
-    for (let i = 0; i < count; i++) {
-      const turn = Math.sin((seed + i) * 7.3) * 0.12;
-      const color = BOOKS[(seed + i * 2) % BOOKS.length];
-      b.box(0.82, thick * 0.92, 0.8, color, 0, thick * (i + 0.5), 0, [0, turn, 0]);
-      if (i === count - 1) {
-        b.box(0.5, 0.004, 0.14, COLORS.ink, 0, height, -0.22, [0, turn, 0]);
-        b.box(0.5, 0.004, 0.3, COLORS.paper, 0, height, 0.08, [0, turn, 0]);
-      }
-    }
-  },
-  plant(b) {
-    b.add(new THREE.CylinderGeometry(0.32, 0.24, 0.42, 8), COLORS.pot, 0, 0.21, 0);
-    b.add(new THREE.CylinderGeometry(0.05, 0.07, 0.5, 5), COLORS.tableDark, 0, 0.6, 0);
-    b.add(new THREE.IcosahedronGeometry(0.42, 0), COLORS.leaf, 0, 1.05, 0);
-    b.add(new THREE.IcosahedronGeometry(0.3, 0), COLORS.leafDark, 0.2, 1.42, 0.06, [0.4, 0.5, 0]);
-    b.add(new THREE.IcosahedronGeometry(0.24, 0), COLORS.leaf, -0.2, 1.36, 0.08, [0.9, 0.2, 0]);
-  },
-};
 
 export function createLevelView(level) {
   const cs = level.cellSize;

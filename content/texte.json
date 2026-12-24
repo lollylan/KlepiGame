@@ -4,7 +4,7 @@
     "zettel": [
       "Lieber Klepi,",
       "wir sind dann mal weg. Um Mitternacht muss die Abrechnung raus, aber die Datei liegt in drei Teilen in der Praxis herum.",
-      "Teil 1 ist im Wartezimmer, hinten rechts. Auf dem Boden sitzen Viren! Stühle, Tische und Zeitschriften sind sicher. Der gelbe Knopf öffnet das Fenster.",
+      "Teil 1 ist im Wartezimmer, hinten rechts. Auf dem Boden sitzen Viren! Möbel mit blauer Fläche, Tische und Zeitschriften sind sicher. Der gelbe Knopf oben auf dem Regal öffnet das Fenster.",
       "Danke! Dein Praxisteam"
     ],
     "laufen": "Laufen",
@@ -23,7 +23,7 @@
     "regler": "Einstellfeld"
   },
   "meldungen": {
-    "auftrag": "Hüpf über Stühle und Zeitschriften zum gelben Knopf hinten links.",
+    "auftrag": "Der gelbe Knopf ist hinten links auf dem hohen Regal. Klettere Stufe für Stufe hinauf.",
     "lueften": "Fenster auf, Viren raus! Jetzt schnell über den Boden zu Teil 1.",
     "vorbei": "Fenster zu, Viren wieder da. Der Knopf geht beliebig oft.",
     "virus": [

@@ -3,7 +3,7 @@
 //
 // Dokument: { json, added }. json ist genau der Inhalt der Level-Datei, added sind Legendenzeichen,
 // die der Editor selbst vergeben hat. Nur die räumt er wieder weg, wenn sie niemand mehr benutzt.
-import { BLOCKS } from '../block-types.js';
+import { BLOCKS, CLIMB, isClimbable } from '../block-types.js';
 
 export const MIN_SIZE = 4;
 export const MAX_SIZE = 40;
@@ -11,7 +11,8 @@ export const MAX_LAYERS = 6;
 
 const FAVORITES = {
   floor: '.', virusFloor: 'V', wall: '#', window: 'W', chair: 'S', table: 'K', magazines: 'M',
-  plant: 'T', button: 'B', robotStart: 'R', goal: 'Z',
+  plant: 'T', toyBox: 'k', brick: 'b', aquarium: 'Q', counter: 'E', shelf: 'G', showcase: 'L', vending: 'X',
+  waterDispenser: 'w', coatRack: 'g', floorLamp: 'l', brochures: 'p', divider: 'I', button: 'B', robotStart: 'R', goal: 'Z',
 };
 const POOL = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz=+*%&@§$!?<>~^|/:;_-'];
 
@@ -184,5 +185,24 @@ export function adviseLevel(level) {
   const floating = level.blocks.filter((b) => b.layer > 0 && !b.def.marker && !b.def.merge
     && !level.blocks.some((o) => o.row === b.row && o.col === b.col && o.layer < b.layer && !o.def.marker && Math.abs(o.y1 - b.y0) < 0.01));
   if (floating.length) tips.push(floating.length === 1 ? 'Ein Baustein schwebt in der Luft.' : `${floating.length} Bausteine schweben in der Luft.`);
+  const high = tooHigh(level);
+  if (high.length) tips.push(high.length === 1 ? 'Auf ein Möbelstück kommt Klepi nicht hinauf. Es fehlt eine Stufe davor.' : `Auf ${high.length} Möbel kommt Klepi nicht hinauf. Es fehlt eine Stufe davor.`);
   return tips;
+}
+
+/** Standflächen, zu denen keine Stufe führt. Grob gerechnet: nur Höhe und Abstand, keine Wände dazwischen. */
+export function tooHigh(level) {
+  const columns = new Map();
+  for (const b of level.blocks) if (!b.def.marker) columns.set(`${b.row},${b.col}`, [...(columns.get(`${b.row},${b.col}`) ?? []), b]);
+  let open = [...columns.values()].filter((c) => c.every((b) => isClimbable(b.def))).map((c) => c.reduce((top, b) => (b.y1 > top.y1 ? b : top)));
+  const cs = level.cellSize;
+  const gap = (a, b) => Math.hypot(Math.max(0, Math.abs(a.row - b.row) - 1), Math.max(0, Math.abs(a.col - b.col) - 1));
+  let fresh = open.filter((b) => b.y1 < 0.01);
+  open = open.filter((b) => b.y1 >= 0.01);
+  while (fresh.length && open.length) {
+    const next = open.filter((b) => fresh.some((f) => b.y1 - f.y1 <= CLIMB * cs + 0.001 && gap(f, b) <= 2));
+    open = open.filter((b) => !next.includes(b));
+    fresh = next;
+  }
+  return open;
 }
