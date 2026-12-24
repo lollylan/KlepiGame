@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <!-- Sicherheitsregel: Die Seite darf nichts von fremden Servern laden und nichts dorthin senden. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:">
-  <title>Roboter rettet das Quartal</title>
+  <title>Klepis Abenteuer</title>
   <meta name="description" content="Kleines 3D-Hüpfspiel: Ein Roboter erledigt nach Feierabend die Aufgabenliste der Hausarztpraxis.">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/baloo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -36,9 +36,13 @@
     </div>
     <div class="parts" id="tasks-done"><span id="parts-label"></span><span id="parts" class="parts-row"></span></div>
     <div class="parts" id="tubes" hidden><span id="tubes-label"></span><span id="tubes-row" class="parts-row"></span></div>
-    <div id="airing" hidden>
-      <span id="airing-label"></span>
-      <div class="airing-track"><div id="airing-bar"></div></div>
+    <div id="gauges">
+      <div id="boss" class="gauge" hidden><span id="boss-label"></span><div id="boss-row" role="img"></div></div>
+      <div id="temp" class="gauge" hidden><span id="temp-label"></span><b id="temp-value"></b><div class="temp-track"><i></i></div></div>
+      <div id="airing" class="gauge" hidden>
+        <span id="airing-label"></span>
+        <div class="airing-track"><div id="airing-bar"></div></div>
+      </div>
     </div>
   </div>
   <button id="tuning-toggle" type="button" hidden><kbd>T</kbd> <span></span></button>

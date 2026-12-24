@@ -1,0 +1,13 @@
+{
+  "_hinweis": "Alte Akten im Keller. behalten: true gehört ins Archiv, false in den Aktenvernichter. {-14} im Text wird zum Jahr vor 14 Jahren, die Akten altern also mit. Grundregel im Spiel: 10 Jahre nach Abschluss der Behandlung aufbewahren (§ 630f BGB). Alle Personen sind erfunden, Texte fachlich noch zu prüfen.",
+  "sorten": {
+    "a": { "name": "Herr Kiesel", "farbe": "#c98d54", "behalten": false, "text": "Letzte Behandlung im März {-14}, danach umgezogen. Nichts mehr offen.", "tipp": "Seit {-14} sind mehr als 10 Jahre vergangen." },
+    "b": { "name": "Frau Lampe", "farbe": "#e8833a", "behalten": true, "text": "Letzte Behandlung im Juni {-3}: verstauchter Knöchel.", "tipp": "10 Jahre nach der letzten Behandlung sind noch lange nicht um." },
+    "c": { "name": "Frau Dauerbrenner", "farbe": "#d8433b", "behalten": true, "text": "Patientin seit {-28}, zuletzt vorige Woche zur Blutdruckkontrolle.", "tipp": "Die Frist beginnt erst, wenn die Behandlung abgeschlossen ist." },
+    "d": { "name": "Herr Strand", "farbe": "#3f9a58", "behalten": false, "text": "Kam nur einmal, im Urlaub {-16}: Insektenstich. Seitdem nie wieder.", "tipp": "Der Urlaub ist länger als 10 Jahre her." },
+    "e": { "name": "Herr Paragraf", "farbe": "#7a55c7", "behalten": true, "text": "Behandlung {-13} abgeschlossen. Der Rechtsstreit darüber läuft noch.", "tipp": "Solange gestritten wird, bleibt die Akte, auch nach Ablauf der Frist." },
+    "f": { "name": "Frau Knapp", "farbe": "#f2a3b3", "behalten": true, "text": "Behandlung im Oktober {-8} abgeschlossen. Keine Fragen mehr.", "tipp": "Knapp daneben: Bis zu den 10 Jahren fehlen noch rund zwei." },
+    "g": { "name": "Herr Dicke-Akte", "farbe": "#8b98a5", "behalten": false, "text": "Dick wie ein Telefonbuch, angelegt {-31}. Letzter Eintrag {-12}, Behandlung abgeschlossen.", "tipp": "Wie dick die Akte ist, zählt nicht. Der letzte Eintrag ist über 10 Jahre her." },
+    "h": { "name": "Frau Umzug", "farbe": "#b9a03a", "behalten": false, "text": "Behandlung {-15} beendet. Kopie ging damals an die neue Praxis.", "tipp": "Abgeschlossen und über 10 Jahre her: Die kann weg." }
+  }
+}

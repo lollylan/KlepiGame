@@ -76,9 +76,9 @@ export function createFormViews(level, group, material) {
 }
 
 /** Blätter zum Mitnehmen. mesh(kind) zeichnet eins, carried ist die Höhe über Klepi, park(rack, slot, turn, goal, pose) legt den Platz am Ziel fest. */
-export function createSheetViews(level, group, { type, mesh: draw, carried, park }) {
+export function createSheetViews(level, group, { type, mesh: draw, carried, park, upright = false }) {
   const views = level.blocks.filter((o) => o.type === type).map((block) => {
-    const mesh = draw(block.params.kind);
+    const mesh = draw(block.params.kind, block);
     mesh.userData.moves = true;
     mesh.position.set(block.x, block.y0 + 0.55, block.z);
     const ring = new THREE.Mesh(
@@ -101,13 +101,14 @@ export function createSheetViews(level, group, { type, mesh: draw, carried, park
       v.ring.visible = state === 'lying';
       if (state === 'carried') {
         goal.set(robot.x, robot.y + carried + item.slot * 0.07, robot.z);
-        pose.set(-HALF, 0, v.phase * 0.06 - 0.15);
+        pose.set(upright ? 0 : -HALF, 0, v.phase * 0.06 - 0.15); // upright: steht aufrecht auf dem Kopf
       } else if (state === 'sorted') {
         park(item.rack, item.slot, item.rack.facing * HALF, goal, pose);
       } else {
         goal.set(v.block.x, v.block.y0 + 0.55 + Math.sin(time * 2.4 + v.phase) * 0.05, v.block.z);
         pose.set(-0.25, Math.sin(time * 1.1 + v.phase) * 0.5, 0); // pendelt nur, damit das Zeichen lesbar bleibt
       }
+      v.mesh.visible = !item?.shredded || v.flight < 0.9;
       v.mesh.position.lerpVectors(v.from, goal, 1 - (1 - v.flight) ** 3);
       if (v.flight < 1) v.mesh.position.y += Math.sin(v.flight * Math.PI) * 0.8;
       v.mesh.quaternion.slerp(turned.setFromEuler(pose), 1 - Math.exp(-dt * 12));

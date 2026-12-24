@@ -98,7 +98,7 @@ kbd svg { width: .8rem; height: .8rem; }
 
 /* Anzeige im Spiel */
 #hud { position: fixed; inset: 1rem 1rem auto; display: flex; align-items: flex-start; gap: .7rem; pointer-events: none; }
-.clock, .parts, #airing, #tuning-toggle { background: var(--paper); border-radius: 12px; box-shadow: 0 4px 12px rgb(8 22 38 / .28); }
+.clock, .parts, .gauge, #tuning-toggle { background: var(--paper); border-radius: 12px; box-shadow: 0 4px 12px rgb(8 22 38 / .28); }
 .clock { display: flex; align-items: center; gap: .55rem; padding: .3rem .85rem .3rem .4rem; }
 .clock svg { width: 2.7rem; }
 .clock-face { fill: #fff; stroke: var(--ink); stroke-width: 3; }
@@ -126,8 +126,22 @@ kbd svg { width: .8rem; height: .8rem; }
 #tubes-row .tick { fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; paint-order: stroke; }
 #tubes-row .tick-back { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 @keyframes grab { from { transform: scale(1.35); } }
-#airing { position: absolute; left: 50%; top: 0; width: 17rem; transform: translateX(-50%); padding: .45rem 1rem .75rem; font-weight: 700; text-align: center; }
-#tubes:not([hidden]) ~ #airing { top: 4rem; }
+#gauges { position: absolute; left: 50%; top: 0; display: grid; gap: .5rem; width: 17rem; transform: translateX(-50%); }
+#tubes:not([hidden]) ~ #gauges { top: 4rem; }
+.gauge { padding: .45rem 1rem .75rem; font-weight: 700; text-align: center; }
+/* Thermometer: Der helle Bereich ist erlaubt, der Zeiger wandert nach rechts */
+#temp { display: grid; grid-template-columns: 1fr auto; text-align: left; }
+#temp-value { font-size: 1.2rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.temp-track { position: relative; grid-column: 1 / -1; height: .7rem; margin-top: .3rem; background: #d98aa9; border-radius: 9px; }
+.temp-track::before { content: ''; position: absolute; inset: 0 var(--to) 0 var(--from); background: #7fcbe4; }
+.temp-track i { position: absolute; left: var(--at); top: -.25rem; width: .45rem; height: 1.2rem; margin-left: -.22rem; background: var(--ink); border: 2px solid var(--paper); border-radius: 4px; box-sizing: content-box; }
+#temp.warn { color: var(--virus); }
+#temp.warn .temp-track i { background: var(--virus); }
+#temp.heated #temp-value { animation: pulse .4s ease-in-out infinite alternate; }
+@keyframes pulse { to { transform: scale(1.14); } }
+#boss-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; margin-top: .25rem; }
+#boss-row i { height: .8rem; background: #c22f3c; border-radius: 3px; transition: background .4s, transform .4s var(--ease); }
+#boss-row i.gone { background: #d5dfe2; transform: scaleY(.55); }
 .airing-track { height: .7rem; margin-top: .2rem; background: #d5dfe2; border-radius: 9px; overflow: hidden; }
 #airing-bar { height: 100%; background: #2f6fc4; border-radius: inherit; transform-origin: left; }
 #airing.warn { color: var(--virus); }
@@ -276,13 +290,19 @@ kbd svg { width: .8rem; height: .8rem; }
   .controls { row-gap: .3rem; font-size: .88rem; }
   .gamepad { margin-top: .5rem; }
 }
+/* Die lange Aufgabenliste in zwei Spalten, damit der Startknopf ohne Scrollen zu sehen ist */
+@media (max-height: 1060px) and (min-width: 1000px) {
+  .sheet { width: min(48rem, calc(100vw - 2rem)); }
+  .tasks .place { font-size: .82rem; white-space: nowrap; }
+  .tasks { display: grid; grid: repeat(7, auto) / auto-flow 1fr; column-gap: .4rem; }
+}
 @media (max-width: 1100px) {
   #tubes-label { display: none; }
   #brief, #roster { bottom: 7.5rem; } /* über den Meldungen */
 }
 @media (max-width: 760px) {
-  #airing { top: 4rem; }
-  #tubes:not([hidden]) ~ #airing { top: 8rem; }
+  #gauges { top: 4rem; }
+  #tubes:not([hidden]) ~ #gauges { top: 8rem; }
   #hud { flex-wrap: wrap; right: 5rem; }
   #coach { flex-direction: column; gap: .5rem; text-align: center; }
   #check li:not([aria-current]) { display: none; }

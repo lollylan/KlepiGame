@@ -40,6 +40,7 @@ function freeLanes(level, cells) {
   for (const f of level.blocks.filter((o) => o.type === 'fish')) {
     for (const c of fishPath(f, level.cellSize).cells) busy.add(`${c.row},${c.col}`);
   }
+  if (level.blocks.some((o) => o.type === 'belt')) return []; // im Spülwasser der Aufbereitung schwimmt nichts
   const lanes = [];
   for (const row of new Set(cells.map((c) => c.row))) {
     let run = [];

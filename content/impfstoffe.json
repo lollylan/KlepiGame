@@ -1,0 +1,11 @@
+{
+  "_hinweis": "Impfstoffe im Impfzimmer: Name, Farbe und Zeichen auf dem Fläschchen. Alle gehören in denselben Kühlschrank, die Sorte ist nur Schmuck. Unter „temperatur“ stehen die Werte in Grad Celsius: start beim Herausnehmen, je Sekunde, extra vor dem Heizlüfter, und wie viel ein Kühlakku bringt.",
+  "temperatur": { "start": 5, "min": 2, "max": 8, "jeSekunde": 0.4, "heizung": 1.3, "kuehlakku": 2.5 },
+  "sorten": {
+    "a": { "name": "Grippe", "farbe": "#d8433b", "zeichen": "kreis" },
+    "b": { "name": "Tetanus", "farbe": "#3f9a58", "zeichen": "dreieck" },
+    "c": { "name": "FSME", "farbe": "#e8833a", "zeichen": "sechseck" },
+    "d": { "name": "Masern", "farbe": "#7a55c7", "zeichen": "quadrat" },
+    "e": { "name": "Pneumokokken", "farbe": "#f2a3b3", "zeichen": "raute" }
+  }
+}

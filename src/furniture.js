@@ -8,6 +8,10 @@ import { drawSocket } from './server-view.js';
 import { drawBinder } from './desk-view.js';
 import { drawDiagnosis } from './office-view.js';
 import { drawShiftDay } from './roster-view.js';
+import { drawArchiveShelf } from './archive-view.js';
+import { drawVaccineFridge } from './cold-view.js';
+import { drawStation } from './steri-view.js';
+import { drawRepair } from './boss-view.js';
 
 const BOOKS = ['#e2574c', '#f2f0e6', '#2f6fc4', '#ffc531', '#3f9a58'];
 const TOYS = ['#e2574c', '#ffc531', '#3f9a58', '#f2f0e6'];
@@ -389,6 +393,21 @@ export const FURNITURE = {
     }
     b.box(0.96, 0.05, 0.94, COLORS.metal, 0, 1.84, 0);
     for (const z of [-0.22, 0.2]) cylinder(b, 0.13, 0.13, 0.8, z > 0 ? COLORS.paper : '#cfe0d2', 0, 1.99, z, 12, [0, 0, HALF]);
+  },
+  station: drawStation,
+  repair: drawRepair,
+  archiveShelf: drawArchiveShelf,
+  vaccineFridge: drawVaccineFridge,
+  // Kühlbox der Lieferung: Styropor mit blauem Deckel
+  coolBox(b) {
+    b.soft(0.94, 0.4, 0.94, COLORS.robot, 0, 0.2, 0, null, 0.05).box(0.96, 0.06, 0.96, '#8fd3e8', 0, 0.2, 0);
+    pad(b, 0.5);
+  },
+  // Förderband: Rollen und Rahmen, die laufenden Pfeile zeichnet steri-view.js
+  belt(b) {
+    for (const x of [-0.46, 0.46]) b.box(0.08, 0.44, 1, COLORS.robotDark, x, 0.24, 0);
+    for (const z of [-0.33, 0, 0.33]) cylinder(b, 0.13, 0.13, 0.84, COLORS.metal, 0, 0.32, z, 10, [0, 0, HALF]);
+    b.box(0.86, 0.08, 1, COLORS.chair, 0, 0.455, 0);
   },
   wetSign(b) {
     // Aufsteller „Vorsicht, rutschig“, von vorn und hinten lesbar

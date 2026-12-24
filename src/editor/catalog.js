@@ -19,6 +19,10 @@ export const NAMES = {
   form: 'Formular', binder: 'Ordner', fileCabinet: 'Karteischrank', monitor: 'Bildschirm',
   letter: 'Arztbrief', diagnosis: 'Diagnosenschrank', examCouch: 'Untersuchungsliege', skeleton: 'Skelett',
   shiftCard: 'Namensschild', shiftDay: 'Dienstplan-Tafel', safe: 'Tresor', coffeeMachine: 'Kaffeemaschine',
+  heartPad: 'Herztakt-Platte', dummy: 'EKG-Übungspuppe', electrode: 'Elektrode', ecgScreen: 'EKG-Bildschirm',
+  vaccine: 'Impfstoff', coolBox: 'Kühlbox', vaccineFridge: 'Impfstoff-Kühlschrank', coolPack: 'Kühlakku', heater: 'Heizlüfter',
+  record: 'Akte', archiveShelf: 'Archivregal', shredder: 'Aktenvernichter', belt: 'Förderband', instrument: 'Instrument', station: 'Aufbereitungs-Station',
+  boss: 'Fehlerteufel', claim: 'Fehlermeldung', repair: 'Korrektur-Station',
   toilet: 'Klo', bucket: 'Putzeimer', paperRolls: 'Klopapier', sink: 'Waschbecken', towelRack: 'Handtuchhalter', hygieneCabinet: 'Hygieneschrank', stallWall: 'Kabinenwand',
 };
 
@@ -97,6 +101,26 @@ const groups = [
     ],
   },
   {
+    title: 'EKG-Raum',
+    items: [item('Übungs\u00adpuppe', 'dummy'), item('Elektrode', 'electrode', { kind: 'ra' }), item('Herztakt-Platte', 'heartPad', { wave: 'p' }), item('EKG-Bildschirm', 'ecgScreen')],
+  },
+  {
+    title: 'Impfzimmer',
+    items: [item('Impfstoff', 'vaccine', { kind: 'a' }), item('Kühlbox', 'coolBox'), item('Impfstoff-Kühl\u00adschrank', 'vaccineFridge'), item('Kühlakku', 'coolPack'), item('Heizlüfter', 'heater')],
+  },
+  {
+    title: 'Aufbereitung',
+    items: [item('Instrument', 'instrument'), item('Station', 'station', { kind: 'a' }), item('Förderband', 'belt', { id: 'band' }), item('Weichen\u00adknopf', 'button', { id: 'weiche', action: 'belt' })],
+  },
+  {
+    title: 'Aktenkeller',
+    items: [item('Akte', 'record', { kind: 'a' }), item('Archivregal', 'archiveShelf'), item('Akten\u00advernichter', 'shredder'), item('Lichtknopf', 'button', { id: 'licht', action: 'light', duration: 12 })],
+  },
+  {
+    title: 'Abrechnung',
+    items: [item('Fehlerteufel', 'boss'), item('Fehler\u00admeldung', 'claim', { kind: 'a' }), item('Korrektur', 'repair', { kind: 'a' }), item('Sendeknopf', 'button', { id: 'senden', action: 'send' })],
+  },
+  {
     title: 'Wände',
     items: [item('Wand', 'wall'), item('Niedrige Wand', 'wall', { height: 0.9 }), item('Wand mit Uhr', 'wall', { decor: 'clock' }), item('Wand mit Plakat', 'wall', { decor: 'poster' }), item('Praxistür', 'wall', { decor: 'door' })],
   },
@@ -108,7 +132,7 @@ if (others.length) groups.push({ title: 'Weitere', items: others.map((type) => i
 export const PALETTE = groups;
 export const LAYER_NAMES = ['Boden', 'Möbel und Wände', 'Obendrauf'];
 
-const WITH_FRONT = new Set(['window', 'toyBox', 'aquarium', 'counter', 'shelf', 'showcase', 'vending', 'waterDispenser', 'brochures', 'divider', 'transportBox', 'labBench', 'fridge', 'microscope', 'wasteBin', 'rack', 'paperBox', 'switchCabinet', 'serverRack', 'battery', 'serverTower', 'acUnit', 'socket', 'fax', 'toilet', 'cloggedToilet', 'sink', 'towelRack', 'hygieneCabinet', 'stallWall', 'magazineShelf', 'paperRolls', 'fish', 'gate', 'chargeDock', 'binder', 'fileCabinet', 'monitor', 'storeShelf', 'palletRack', 'wetSign', 'diagnosis', 'examCouch', 'skeleton', 'shiftDay', 'safe', 'coffeeMachine']);
+const WITH_FRONT = new Set(['window', 'toyBox', 'aquarium', 'counter', 'shelf', 'showcase', 'vending', 'waterDispenser', 'brochures', 'divider', 'transportBox', 'labBench', 'fridge', 'microscope', 'wasteBin', 'rack', 'paperBox', 'switchCabinet', 'serverRack', 'battery', 'serverTower', 'acUnit', 'socket', 'fax', 'toilet', 'cloggedToilet', 'sink', 'towelRack', 'hygieneCabinet', 'stallWall', 'magazineShelf', 'paperRolls', 'fish', 'gate', 'chargeDock', 'binder', 'fileCabinet', 'monitor', 'storeShelf', 'palletRack', 'wetSign', 'diagnosis', 'examCouch', 'skeleton', 'shiftDay', 'safe', 'coffeeMachine', 'ecgScreen', 'vaccineFridge', 'heater', 'archiveShelf', 'belt', 'station', 'repair', 'boss']);
 /** Hat der Baustein eine Vorderseite? */
 export const canTurn = ({ type, params }) => WITH_FRONT.has(type) || (type === 'chair' && params.back !== false) || (type === 'wall' && !!params.decor);
 /** Hängt an der Wand und soll am Raumrand von selbst nach innen zeigen. */

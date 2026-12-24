@@ -7,7 +7,7 @@ set "URL=http://localhost:%PORT%/"
 if /i "%~1"=="editor" set "URL=%URL%editor.html"
 
 rem Laeuft das Spiel schon? Dann nur den Browser oeffnen.
-curl -s -m 2 "http://127.0.0.1:%PORT%/index.html" 2>nul | findstr /c:"Roboter rettet das Quartal" >nul
+curl -s -m 2 "http://127.0.0.1:%PORT%/index.html" 2>nul | findstr /c:"Klepis Abenteuer" >nul
 if not errorlevel 1 (
   curl -s -I -m 2 "http://127.0.0.1:%PORT%/index.html" 2>nul | findstr /i /c:"no-cache" >nul
   if errorlevel 1 (

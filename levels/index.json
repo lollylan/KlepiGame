@@ -1,1 +1,1 @@
-{ "intro": "empfang.json", "tutorial": "systemcheck.json", "rooms": ["wartezimmer.json", "toilette.json", "labor.json", "lager.json", "serverraum.json", "arztzimmer.json", "buero.json", "anmeldung.json"] }
+{ "intro": "empfang.json", "tutorial": "systemcheck.json", "finale": "abrechnung.json", "rooms": ["wartezimmer.json", "toilette.json", "ekg.json", "labor.json", "impfzimmer.json", "lager.json", "aufbereitung.json", "serverraum.json", "arztzimmer.json", "buero.json", "anmeldung.json", "aktenkeller.json", "abrechnung.json"] }

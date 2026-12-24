@@ -1,7 +1,7 @@
-# Roboter rettet das Quartal (Arbeitstitel)
+# Klepis Abenteuer
 
-Kleines 3D-Hüpfspiel im Browser. Das Praxisteam ist am Quartalsende völlig fertig und überlässt Klepi eine Aufgabenliste.
-Stand: Etappe 4, dazu die Aufgabenliste, die Patiententoilette, der Systemcheck als Übungslevel, die Anmeldung, das Lager, das Arztzimmer und das Büro des Praxismanagers. Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, Labor, Lager, Serverraum, Arztzimmer, Praxismanagement, Anmeldung. Dazu ein Level-Editor.
+Kleines 3D-Hüpfspiel im Browser. Das Praxisteam ist nach einem langen Tag völlig fertig und überlässt Klepi eine Aufgabenliste.
+Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, EKG-Raum, Labor, Impfzimmer, Lager, Aufbereitungsraum, Serverraum, Arztzimmer, Praxismanagement, Anmeldung, Aktenkeller und zum Schluss die Abrechnung mit dem Fehlerteufel. Dazu ein Level-Editor.
 Reine statische Seite ohne Server, ohne Build-Schritt, ohne Tracking und Cookies. Der Spielstand bleibt im Browser.
 
 ## Lokal starten
@@ -135,6 +135,38 @@ Gibt es mehrere Lösungen, gilt jede. Geht eine Woche gar nicht auf, sagt es das
 Im Lager wird geschoben statt getragen: Klepi läuft gegen einen Karton, der rückt feldweise weiter. Auf gewischtem Boden rutscht er, bis ihn etwas aufhält.
 Am richtigen Platz rastet er ein. Kommt ein Karton nicht mehr an seinen Platz, sagt das Spiel es und zeigt auf den Rückholknopf. Gegner gibt es dort keine.
 
+## EKG-Raum
+
+`content/elektroden.json`: die vier Extremitäten- und sechs Brustwandelektroden. Klepi trägt eine, liest unten links, wohin sie gehört, und legt sie auf der Übungspuppe ab. Die Platten vor dem Bildschirm heben sich im Takt von P-Welle, QRS und T-Welle, die R-Zacke schleudert ihn hoch.
+
+| Feld | |
+|---|---|
+| `kurz` | steht auf der Elektrode, z. B. `V1` |
+| `ort` | liest man beim Tragen |
+| `tipp`, `wofuer` | nach einem Fehlgriff, nach dem richtigen Anlegen |
+
+Farben nach der in Europa üblichen Kennzeichnung (IEC). Die Plätze auf der Puppe hängen am Kürzel und stehen in `src/heart.js`.
+
+## Impfzimmer
+
+`content/impfstoffe.json`: Namen und Farben der Fläschchen, dazu unter `temperatur` alles in °C, was den Raum leichter oder schwerer macht: `start`, `min`, `max`, `jeSekunde` beim Tragen, `heizung` vor dem Heizlüfter, `kuehlakku` je eingesammeltem Akku. Über `max` ist der Impfstoff verdorben und Klepi holt einen neuen.
+
+## Aufbereitungsraum
+
+`content/aufbereitung.json`: Die Reihenfolge der Stationen in der Datei ist die richtige Reihenfolge im Spiel. Jedes Instrument muss durch alle.
+
+## Aktenkeller
+
+`content/akten.json`: `behalten: true` gehört ins Archiv, `false` in den Aktenvernichter. `{-14}` im Text wird zum Jahr vor 14 Jahren, die Akten altern also mit. Im Spiel gilt vereinfacht: 10 Jahre ab Ende der Behandlung aufbewahren. Der Aktenvernichter fährt selbst herum und schnappt nach jeder Akte, die Klepi trägt. Behaltenswertes legt er wieder zurück an seinen Platz.
+
+## Abrechnung, der Endgegner
+
+`content/korrekturen.json` ist aufgebaut wie `diagnosen.json`: Fehlermeldungen und die Stationen, an denen man sie behebt. Jede Korrektur schwächt den Fehlerteufel, danach wird die Abrechnung per Knopf verschickt.
+
+Der Raum steht in `levels/index.json` als `finale` und wird erst frei, wenn alles andere abgehakt ist. Ohne diesen Eintrag ist er jederzeit wählbar. `index.html?raum=abrechnung` startet ihn direkt.
+
+Alle Texte dieser fünf Räume sind Entwürfe mit erfundenen Personen und fachlich noch zu prüfen.
+
 ## Level-Editor
 
 Webserver starten (siehe oben) und <http://localhost:8000/editor.html> öffnen.
@@ -164,7 +196,7 @@ Der Arbeitsstand bleibt im Browser erhalten. Nach dem Neuladen fragt Speichern w
 ## Neues Level anlegen
 
 1. Im Editor bauen und in `levels/` speichern, z. B. als `levels/labor.json`. Von Hand geht es auch: `levels/wartezimmer.json` kopieren und bearbeiten.
-2. In `levels/index.json` eintragen. Die Reihenfolge dort ist die Reihenfolge auf der Aufgabenliste. Alle Räume sind frei wählbar.
+2. In `levels/index.json` eintragen. Die Reihenfolge dort ist die Reihenfolge auf der Aufgabenliste. Alle Räume sind frei wählbar, nur `finale` kommt zuletzt.
 3. In `content/texte.json` unter `raeume` und in `content/lernen.json` einen Eintrag mit dem Dateinamen ohne `.json` anlegen.
 
 Zum Testen startet `index.html?raum=labor` direkt in einem Raum. `"theme": "labor"` im Level (im Editor: Wandfarbe) färbt die Wände. `"theme": "digital"` zeichnet den Raum als Gitterwelt: Alles Feste wird zu leuchtenden Kästen in den Farben der Farbregel, `gate` wird zur Firewall.
@@ -196,7 +228,7 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 | `microscope`, `wasteBin` (Abwurfeimer) | nicht erklimmbar, dazu `facing` |
 | `tube` (Röhrchen), `rack` (Ständer) | `kind`: Kürzel aus `content/roehrchen.json`; abhaken geht erst, wenn alle Röhrchen stecken |
 | `centrifuge` | `turn`: `left` (normal) oder `right`, `radius` (normal 2.5), `seconds` je Runde (11), `height` der Becher (0.75). Zum Umsteigen zwei gegenläufige mit gleicher Rundenzeit aufstellen, Naben 7 Felder auseinander. Im Schwenkbereich nichts Hohes aufstellen, die Becher gehen hindurch. |
-| `button` | `id`, `duration` in Sekunden, `action`: `ventilate` (normal, dazu `target` mit dem Fenster) oder `slow` (bremst alle Zentrifugen im Raum) oder `open` (öffnet die Schleusentür in `target` für immer) oder `recall` (holt alle Kartons, die noch nicht am Platz sind, und den Rollhocker an den Anfang zurück). Klepi muss hinaufhüpfen. |
+| `button` | `id`, `duration` in Sekunden, `action`: `ventilate` (normal, dazu `target` mit dem Fenster) oder `slow` (bremst alle Zentrifugen im Raum) oder `open` (öffnet die Schleusentür in `target` für immer) oder `recall` (holt alle Kartons, die noch nicht am Platz sind, und den Rollhocker an den Anfang zurück) oder `light` (Licht im Keller) oder `belt` (dreht die Förderbänder in `target` um, ohne Angabe alle) oder `send` (schickt die Abrechnung ab, sobald alle Fehler behoben sind). Klepi muss hinaufhüpfen. |
 | `gate` (Schleusentür) | `id` (Pflicht), dazu `facing`. Zu hoch zum Drüberspringen, versinkt nach dem Knopfdruck im Boden. Felder mit gleicher `id` öffnen gemeinsam. |
 | `powerCell` (Akku), `chargeDock` (Ladestation) | Klepi trägt einen Akku auf einmal zur Ladestation, die Station mit `facing` |
 | `colleague` (Team beim Abschied) | nur Kulisse; `order` ist die Reihenfolge beim Sprechen. Geht zur Wand mit `decor: "door"` hinaus. |
@@ -226,6 +258,14 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 | `paperRolls` (Klopapier), `towelRack` (Handtuchhalter) | `height`, normal 0.6 und 1.25, dazu `facing` |
 | `sink` (Waschbecken), `hygieneCabinet` (Hygieneschrank) | Höhe 1.25 und 2, dazu `facing` |
 | `stallWall` (Kabinenwand) | nicht erklimmbar, dazu `facing` |
+| `dummy` (Übungspuppe), `electrode` (Elektrode) | die Puppe einmal je Raum, sie bringt ihre zehn Plätze mit und liegt flach am Boden; `kind`: Kürzel aus `content/elektroden.json`, jedes höchstens einmal |
+| `heartPad` (Herztakt-Platte), `ecgScreen` (EKG-Bildschirm) | `wave`: `p` (normal), `q`, `r`, `s` oder `t`, bei dieser Welle hebt sich die Platte; `r` schleudert Klepi hoch. Der Bildschirm ist Kulisse und zeigt den Takt. |
+| `vaccine` (Impfstoff), `vaccineFridge` (Impfstoff-Kühlschrank) | `kind`: Kürzel aus `content/impfstoffe.json`. Alle kommen in denselben Kühlschrank, dazu `facing`. |
+| `coolPack` (Kühlakku), `heater` (Heizlüfter), `coolBox` (Kühlbox) | kühlt beim Aufsammeln; wärmt in Richtung `facing`; Möbel der Höhe 0.5 |
+| `instrument`, `station` | jedes Instrument muss durch alle Stationen; `kind` der Station: Kürzel aus `content/aufbereitung.json`, alle müssen im Raum sein, dazu `facing` |
+| `belt` (Förderband) | Höhe 0.5, fährt in Richtung `facing`, `speed` in Feldern je Sekunde (4). `id`, damit ein Knopf es umdrehen kann. |
+| `record` (Akte), `archiveShelf` (Archivregal), `shredder` (Aktenvernichter) | `kind`: Kürzel aus `content/akten.json`. Regal und Aktenvernichter müssen beide im Raum sein. |
+| `boss` (Fehlerteufel), `claim` (Fehlermeldung), `repair` (Korrektur-Station) | höchstens ein Fehlerteufel, er braucht drei Felder Platz; `kind`: Kürzel aus `content/korrekturen.json`, die Station mit `facing` |
 | `robotStart`, `goal` (Aufgabenliste) | je genau einmal; abhaken geht erst, wenn alles im Raum erledigt ist |
 
 ### Höhenstufen
@@ -258,10 +298,12 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `roster.js` | Personen und Wünsche des Dienstplans, prüft den Plan |
 | `crates.js` | Kartons und Rollhocker schieben, rutschen, zurückholen |
 | `machines.js`, `tube-kinds.js`, `cable-kinds.js`, `form-kinds.js`, `diagnosis-kinds.js`, `crate-kinds.js` | Zentrifugen und Fische; Sorten der Röhrchen, Kabel, Formulare, Diagnosen und Waren |
+| `room-kinds.js` | Sorten der neueren Räume: Elektroden, Impfstoffe, Akten, Stationen, Korrekturen |
+| `heart.js`, `cold-chain.js`, `belts.js`, `shredder.js`, `boss.js` | Herztakt und Elektrodenplätze; Kühlkette; Förderbänder; Kellerlicht und Aktenvernichter; Fehlerteufel |
 | `input.js`, `camera.js` | Eingabe; Kamera |
 | `ui.js`, `style.css` | Oberfläche |
 | `digital-view.js` | Gitterwelt und Zeichenregen im Trainingsprogramm |
-| `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `desk-view.js`, `office-view.js`, `roster-view.js`, `store-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
+| `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `desk-view.js`, `office-view.js`, `roster-view.js`, `store-view.js`, `ekg-view.js`, `cold-view.js`, `steri-view.js`, `archive-view.js`, `boss-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |

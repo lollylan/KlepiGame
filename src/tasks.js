@@ -1,14 +1,28 @@
 // Aufgaben: Knöpfe, Fenster, Röhrchen, Kabel, Zeitschriften, Pömpel, Formulare, Arztbriefe, Dienstplan, Kartons und die Liste zum Abhaken. Reine Logik, keine Grafik.
 import { unhappy, weekWishes } from './roster.js';
+import { leadSpots } from './heart.js';
+import { recordKinds, stationKinds } from './room-kinds.js';
 
+const STEP = 1 / 60;
 const GRAB = 0.7;     // so nah kommt man an ein Röhrchen heran, um es mitzunehmen
 const DELIVER = 0.95; // so nah muss der Ständer sein; bloßes Vorbeilaufen zählt nicht
 const SHELVE = 1.4;   // Zeitschriften ablegen geht von allen Seiten
 const PLUNGE = 1.3;   // Pömpel mit langem Stiel und Akku: Davorstehen genügt
 const FILE = 1.2;     // Abheften: vor dem Ordner stehen genügt
+/** Abgeben im Einzelnen: reach ist der Abstand zum Ziel, dwell die Zeit, die Klepi dort stehen muss (Vorbeilaufen zählt dann nicht). doubt gilt nur am falschen Ziel. */
+const RULES = {
+  plunger: { reach: PLUNGE }, powerCell: { reach: PLUNGE }, vaccine: { reach: PLUNGE }, claim: { reach: 1.05, doubt: 0.5 }, instrument: { reach: 1.05, doubt: 0.5 }, record: { reach: 1.05, doubt: 0.5 },
+  electrode: { reach: 0.52, dwell: 0.3 },
+};
+/** Passt das Mitgebrachte hierher? */
+const fits = (item, rack) => {
+  if (item.family === 'vaccine') return true;
+  if (item.family === 'record') return recordKinds.get(item.kind).behalten;
+  return rack.params.kind === item.kind;
+};
 export const MAX_FORMS = 3; // so viele Formulare passen auf Klepis Kopf
 
-export function createTasks(level, virusField, machines, crates) {
+export function createTasks(level, virusField, machines, crates, { light, belts }) {
   const openGates = new Set(); // Namen der offenen Schleusentüren
   // Was ein Knopf auslösen kann. Neue Rätsel bekommen hier einen Eintrag.
   const actions = {
@@ -24,6 +38,23 @@ export function createTasks(level, virusField, machines, crates) {
       if (openGates.has(button.target)) return null; // bleibt für immer offen
       openGates.add(button.target);
       return 'open';
+    },
+    light(button) {
+      light.on(button.duration);
+      return 'light';
+    },
+    belt(button) {
+      belts.flip(button.target);
+      return 'belt';
+    },
+    /** Die Abrechnung geht erst hinaus, wenn alle Fehler behoben sind. */
+    send(button) {
+      const parcel = parcels.find((p) => p.block === button.block);
+      if (parcel.state === 'sorted') return null;
+      if (claims.some((c) => c.state !== 'sorted')) return 'notYet';
+      parcel.state = 'sorted';
+      tasks.lastSorted = parcel;
+      return 'sent';
     },
     recall: () => (crates.recall() ? 'recall' : null),
   };
@@ -44,13 +75,21 @@ export function createTasks(level, virusField, machines, crates) {
   const forms = ofType('form').map(item('form', ofType('binder'))); // bis zu MAX_FORMS auf einmal, beliebig gemischt
   const shiftDays = ofType('shiftDay');
   const shifts = ofType('shiftCard').map(item('shift', shiftDays)); // hängt eins an der Tafel, heißt der Zustand „placed“
-  const single = [...tubes, ...cables, ...plungers, ...powerCells, ...letters, ...shifts]; // davon trägt Klepi immer nur eins
-  const items = [...single, ...magazines, ...forms, ...crates.goods]; // Kartons schiebt crates.js
+  const electrodes = ofType('electrode').map(item('electrode', leadSpots(level)));
+  const vaccines = ofType('vaccine').map(item('vaccine', ofType('vaccineFridge')));
+  const records = ofType('record').map(item('record', ofType('archiveShelf'))); // was weg darf, holt sich der Aktenvernichter (shredder.js)
+  const instruments = ofType('instrument').map(item('instrument', ofType('station')));
+  const claims = ofType('claim').map(item('claim', ofType('repair')));
+  const parcels = buttons.filter((b) => b.action === 'send').map((b) => item('send', [])(b.block));
+  const single = [...tubes, ...cables, ...plungers, ...powerCells, ...letters, ...shifts, ...electrodes, ...vaccines, ...records, ...instruments, ...claims]; // davon trägt Klepi immer nur eins
+  const items = [...single, ...magazines, ...forms, ...crates.goods, ...parcels]; // Kartons schiebt crates.js
   let atRack = null;   // Ständer, an dem gerade abgelehnt wurde: erst weggehen, dann gibt es wieder einen Hinweis
   let atBinder = null; // Ordner, an dem schon abgeheftet oder abgelehnt wurde
   let atDay = null;    // Wochentag, an dem gerade ein Schild auf- oder abgehängt wurde: erst weggehen, dann wieder
   let atForm = null;   // Formular, das nicht mehr auf den Stapel passte
   let atGoal = false;
+  let waited = 0;      // Sekunden am selben Ziel
+  let waitedAt = null;
 
   /** Getragene Formulare, das oberste zuletzt. */
   const formStack = () => forms.filter((f) => f.state === 'carried').sort((a, b) => a.slot - b.slot);
@@ -118,6 +157,25 @@ export function createTasks(level, virusField, machines, crates) {
     } else events.push(!held ? 'takenDown' : hanging ? 'swapped' : 'placed');
   }
 
+  /** Eine Station der Aufbereitung. true, wenn das Instrument damit fertig ist. */
+  function process(tool, station, events) {
+    const order = stationKinds.ids();
+    const index = order.indexOf(station.params.kind);
+    atRack = station;
+    if (index < tool.step) return false; // war schon hier
+    tool.wanted = order[tool.step]; // für den Tipp
+    if (index > tool.step) {
+      tool.step = 0;
+      events.push('wrongRack');
+      return false;
+    }
+    tool.step++;
+    tasks.lastStation = station;
+    if (tool.step === order.length) return true;
+    events.push('station');
+    return false;
+  }
+
   function updateItems(player, events) {
     const cs = level.cellSize;
     const near = (b, reach, low, high) => Math.hypot(player.pos.x - b.x, player.pos.z - b.z) < reach * cs
@@ -151,14 +209,19 @@ export function createTasks(level, virusField, machines, crates) {
       }
     }
     if (!tasks.carried || tasks.carried.family === 'shift') return;
-    const plunging = tasks.carried.family === 'plunger';
-    // Welcher Pömpel für welches Klo ist egal, aber jedes braucht nur einen
-    const free = plunging ? tasks.carried.places.filter((r) => !plungers.some((p) => p.rack === r)) : tasks.carried.places;
-    const rack = free.filter((r) => near(r, plunging || tasks.carried.family === 'powerCell' ? PLUNGE : DELIVER, -0.3, 1.4))
+    const { reach = DELIVER, dwell = 0, doubt = 0 } = RULES[tasks.carried.family] ?? {};
+    // Welcher Pömpel für welches Klo ist egal, aber jedes braucht nur einen. Auch auf der Puppe zählen nur freie Plätze
+    const taken = { plunger: plungers, electrode: electrodes }[tasks.carried.family];
+    const free = taken ? tasks.carried.places.filter((r) => !taken.some((p) => p.rack === r)) : tasks.carried.places;
+    const rack = free.filter((r) => near(r, reach, -0.3, 1.4))
       .sort((a, b) => Math.hypot(player.pos.x - a.x, player.pos.z - a.z) - Math.hypot(player.pos.x - b.x, player.pos.z - b.z))[0] ?? null;
     if (rack !== atRack) atRack = null;
-    if (!rack || atRack) return;
-    if (rack.params.kind !== tasks.carried.kind) {
+    if (rack !== waitedAt) { waitedAt = rack; waited = 0; }
+    waited += STEP;
+    if (!rack || atRack || waited < dwell) return;
+    if (tasks.carried.family === 'instrument' ? stationKinds.ids().indexOf(rack.params.kind) > tasks.carried.step && waited < doubt : !fits(tasks.carried, rack) && waited < doubt) return;
+    if (tasks.carried.family === 'instrument' && !process(tasks.carried, rack, events)) return;
+    if (tasks.carried.family !== 'instrument' && !fits(tasks.carried, rack)) {
       atRack = rack;
       events.push('wrongRack');
       return;
@@ -174,12 +237,28 @@ export function createTasks(level, virusField, machines, crates) {
 
   const tasks = {
     buttons, tubes, items, openGates,
+    lastStation: null,
+    lastSnapped: null, // Akte, die der Aktenvernichter zuletzt erwischt hat
     hold: false, // true: Abhaken gesperrt, solange im Systemcheck noch Übungen fehlen
     carried: null,
     lastSorted: null,
     lastTaken: null, // zuletzt aufgehobenes Formular
     lastGrumbler: null, // wer zuletzt mit seinem Dienst unzufrieden war
     round: 0, // Nummer der Woche, deren Wünsche gelten
+    /** Ist die Abrechnung verschickt? */
+    get sent() { return parcels.length > 0 && parcels.every((p) => p.state === 'sorted'); },
+    /** Das Getragene liegt wieder an seinem Platz. */
+    drop() {
+      if (tasks.carried) tasks.carried.state = 'lying';
+      tasks.carried = null;
+    },
+    /** Der Aktenvernichter hat eine Akte gefressen, die weg durfte. */
+    shred(record, by) {
+      Object.assign(record, { state: 'sorted', rack: { x: by.x, y0: by.y0, z: by.z, facing: 0, params: {} }, shredded: true });
+      tasks.lastSorted = record;
+      tasks.carried = null;
+      return tasks.goalOpen ? 'allSorted' : 'sorted';
+    },
     /** Kürzel aller, die mit ihrem Tag gerade unzufrieden sind. */
     get unhappy() { return shifts.length ? unhappyNow() : []; },
     /** Abhaken geht erst, wenn alles erledigt ist. */
@@ -216,13 +295,14 @@ export function createTasks(level, virusField, machines, crates) {
       tasks.done = false;
       openGates.clear();
       for (const b of buttons) b.pressed = false;
-      for (const t of items) Object.assign(t, { state: 'lying', rack: null, slot: 0, seen: false });
+      for (const t of items) Object.assign(t, { state: 'lying', rack: null, slot: 0, seen: false, step: 0, wanted: null, shredded: false });
       tasks.carried = tasks.lastSorted = tasks.lastTaken = tasks.lastGrumbler = atRack = atBinder = atForm = atDay = null;
       atGoal = false;
+      waitedAt = tasks.lastStation = tasks.lastSnapped = null;
     },
     isOpen: (windowId) => virusField.airing > 0 && buttons.some((b) => b.action === 'ventilate' && b.target === windowId),
     /** Wirkt der Knopf gerade noch? */
-    isBusy: (button) => ({ slow: machines.slowLeft > 0, open: openGates.has(button.target), recall: !crates.lost }[button.action] ?? tasks.isOpen(button.target)),
+    isBusy: (button) => ({ slow: machines.slowLeft > 0, open: openGates.has(button.target), recall: !crates.lost, light: light.left > 0, belt: false, send: tasks.sent || claims.some((c) => c.state !== 'sorted') }[button.action] ?? tasks.isOpen(button.target)),
     /** Liefert Ereignisse dieses Schritts, z. B. ['ventilate'] oder ['goal']. */
     update(player) {
       const events = [];

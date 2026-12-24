@@ -15,12 +15,22 @@ const PICTURE_PATHS = {
   blume: { fill: 'M50 42a14 14 0 1 1 13-20 14 14 0 1 1 8 25 14 14 0 1 1-21 12 14 14 0 1 1-21-12 14 14 0 1 1 8-25 14 14 0 0 1 13 20z', line: 'M50 56v36M50 82c8-12 18-12 24-12M50 88c-8-10-16-10-22-10', dot: [50, 38, 9] },
   kopf: { fill: 'M30 92V72C18 64 14 52 16 40 19 20 35 10 52 10c20 0 32 14 32 30l8 16-9 3v11c0 6-4 8-9 8H64v14z', cut: 'M56 20 40 44h16L44 66' },
   fuss: { fill: 'M34 90c-12 0-15-10-11-22 4-11 2-20 4-30 3-12 32-12 37 2 4 12-6 20-8 32-2 11-10 18-22 18zM36 22a11 12 0 1 1-22 0 11 12 0 1 1 22 0zM52 19a6 7 0 1 1-12 0 6 7 0 1 1 12 0zM66 23a5.500 6 0 1 1-11 0 5.500 6 0 1 1 11 0zM78 31a5 5.500 0 1 1-10 0 5 5.500 0 1 1 10 0z', line: 'M4 10l6 6M2 26h8M22 2v5' },
+  tropfen: { fill: 'M50 8c16 22 27 36 27 53a27 27 0 0 1-54 0C23 44 34 30 50 8z', cut: 'M37 62a14 14 0 0 0 13 14' },
+  schild: { fill: 'M50 8 86 20v26c0 24-16 38-36 46C30 84 14 70 14 46V20z', cut: 'M32 48l13 14 24-28' },
+  lupe: { fill: 'M42 10a30 30 0 1 1 0 60 30 30 0 1 1 0-60z', cut: 'M28 41l10 11 18-23', line: 'M64 63 88 88' },
+  paket: { fill: 'M12 30h76v56H12zM18 14h64l6 12H12z', cut: 'M50 14v30M36 60h28M36 72h18' },
+  dampf: { fill: 'M14 60h72v28H14z', cut: 'M26 74h48', line: 'M30 48c-8-10 8-16 0-30M50 48c-8-10 8-16 0-30M70 48c-8-10 8-16 0-30' },
+  karte: { fill: 'M8 22h84v58H8z', cut: 'M20 40h18v14H20zM20 68h38M66 68h14' },
+  befund: { fill: 'M20 8h44l18 18v66H20z', cut: 'M50 30v28M36 44h28M34 72h34' },
+  doppelt: { fill: 'M12 10h50v62H12zM70 28h18v62H38V80h32z', cut: 'M24 28l26 26M50 28 24 54' },
+  kalender: { fill: 'M10 20h80v70H10z', cut: 'M10 40h80M30 56h8M48 56h8M66 56h8M30 73h8M48 73h8', line: 'M30 8v14M70 8v14' },
+  flocke: { fill: 'M50 44a6 6 0 1 1 0 12 6 6 0 1 1 0-12z', line: 'M50 8v84M14 29l72 42M86 29 14 71M38 14l12 12 12-12M38 86l12-12 12 12' },
+  ordner: { fill: 'M8 22h32l8 10h44v54H8z', cut: 'M24 58h52' },
   thermometer: { fill: 'M40 56V20a10 10 0 0 1 20 0v36a19 19 0 1 1-20 0z', cut: 'M50 30v42', line: 'M70 22h12M70 36h8M70 50h12' },
 };
 
 /** Schild über dem Karteischrank: Bild und Name. Die Schrift kommt eventuell erst nach dem ersten Bild an. */
-function createBoard(block, group) {
-  const { name, farbe, bild } = diagnosisKind(block.params.kind);
+export function createBoard(block, group, { name, farbe, bild }) {
   const canvas = document.createElement('canvas');
   canvas.width = 1000;
   canvas.height = 400;
@@ -73,14 +83,15 @@ function createBoard(block, group) {
 }
 
 /** Karteischrank einer Diagnose: Schubladen in ihrer Farbe, oben eine offene Hängekartei. Das Schild zeichnet createLetterViews. */
-export function drawDiagnosis(b, params) {
-  const { farbe } = diagnosisKind(params.kind);
+export const drawDiagnosis = (b, params) => drawCounter(b, diagnosisKind(params.kind).farbe, true);
+/** Schrank mit Schildrahmen, auch für die Stationen anderer Räume. filing: oben steckt eine Hängekartei. */
+export function drawCounter(b, farbe, filing = false) {
   b.soft(0.94, 1.08, 0.7, COLORS.robot, 0, 0.54, 0, null, 0.04);
   for (const y of [0.3, 0.76]) {
     b.soft(0.82, 0.4, 0.04, farbe, 0, y, 0.35, null, 0.015);
     b.box(0.34, 0.12, 0.02, COLORS.paper, 0, y + 0.07, 0.372).box(0.26, 0.04, 0.05, COLORS.robotDark, 0, y - 0.08, 0.38);
   }
-  for (let i = 0; i < 4; i++) b.box(0.74, 0.12, 0.02, i % 2 ? COLORS.paper : farbe, 0, 1.12, -0.02 - i * 0.06);
+  if (filing) for (let i = 0; i < 4; i++) b.box(0.74, 0.12, 0.02, i % 2 ? COLORS.paper : farbe, 0, 1.12, -0.02 - i * 0.06);
   for (const x of [-0.36, 0.36]) b.box(0.05, 0.5, 0.05, COLORS.metal, x, 1.25, BOARD.z - 0.05);
   b.soft(BOARD.width + 0.08, BOARD.height + 0.08, 0.07, COLORS.ink, 0, BOARD.y, BOARD.z - 0.01, null, 0.03);
 }
@@ -98,7 +109,7 @@ function letterMesh(material) {
 }
 
 export function createLetterViews(level, group, material) {
-  for (const block of level.blocks) if (block.type === 'diagnosis') createBoard(block, group);
+  for (const block of level.blocks) if (block.type === 'diagnosis') createBoard(block, group, diagnosisKind(block.params.kind));
   return createSheetViews(level, group, {
     type: 'letter', mesh: () => letterMesh(material), carried: 1.4,
     // Einsortierte Briefe stecken vorn in der Hängekartei

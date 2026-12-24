@@ -22,6 +22,11 @@ export const LOOKS = {
   lager: { wall: '#cbb994', wallTop: '#8d7a55', wallLow: '#ddcfb2', floorA: '#e4e1d9', floorB: '#d5d1c7' },
   arztzimmer: { wall: '#a9a3c4', wallTop: '#6b6390', wallLow: '#c8c3da', floorA: '#eee8df', floorB: '#dfd7cb' },
   buero: { wall: '#b5b78c', wallTop: '#757a4b', wallLow: '#d0d2b0', floorA: '#ede8dc', floorB: '#ddd6c6' },
+  ekg: { wall: '#d3a3a8', wallTop: '#96626b', wallLow: '#e2c3c6', floorA: '#efebe6', floorB: '#e0d9d3' },
+  impfzimmer: { wall: '#8fb8c9', wallTop: '#537f93', wallLow: '#b5d0dc', floorA: '#eef2f1', floorB: '#dce6e6' },
+  aufbereitung: { wall: '#93c4b2', wallTop: '#558573', wallLow: '#bcdacf', floorA: '#edeee8', floorB: '#dadfd6' },
+  keller: { dark: true, wall: '#7d7771', wallTop: '#4d4843', wallLow: '#8d8780', floorA: '#a39c92', floorB: '#968f85' },
+  abrechnung: { wall: '#6f7fa6', wallTop: '#3d4a6e', wallLow: '#98a5c4', floorA: '#e4e4ea', floorB: '#d2d4de' },
   // Im Inneren von Klepis Rechner, gezeichnet in digital-view.js
   digital: { digital: true, wall: '#0d3b45', wallTop: '#19b9b4', wallLow: '#0d3b45', floorA: '#062430', floorB: '#082b38' },
 };

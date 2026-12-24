@@ -195,7 +195,7 @@ export function adviseLevel(level) {
   if (level.blocks.some((b) => b.type === 'gate' && !opened.has(b.params.id))) tips.push('Eine Schleusentür lässt sich mit keinem Knopf öffnen.');
   if (airing.length && level.windows.some((w) => !targets.has(w.id))) tips.push('Ein Fenster lässt sich mit keinem Knopf öffnen.');
   const has = (type) => level.blocks.some((b) => b.type === type);
-  if (has('waterFloor') && !has('plunger')) tips.push('Es gibt Wasser, aber keinen Pömpel. Es läuft nie ab.');
+  if (has('waterFloor') && !has('plunger') && !has('belt')) tips.push('Es gibt Wasser, aber keinen Pömpel. Es läuft nie ab.');
   if (has('fish') && !has('waterFloor')) tips.push('Der Fisch sitzt auf dem Trockenen. Setze Wasser darunter.');
   for (const fish of has('waterFloor') ? level.blocks.filter((b) => b.type === 'fish') : []) {
     const { cells } = fishPath(fish, level.cellSize);
@@ -203,7 +203,9 @@ export function adviseLevel(level) {
     if (cells.some((c) => !at(c, (b) => b.type === 'waterFloor'))) tips.push('Die Strecke des Fisches führt aus dem Wasser heraus.');
     else if (cells.some((c) => at(c, (b) => b.layer > 0 && !b.def.marker))) tips.push('Auf der Strecke des Fisches steht etwas im Weg, er schwimmt hindurch.');
   }
-  if (level.hazards.length && !has('looseMagazine') && !has('form') && !has('letter') && !airing.length && !level.tubes.length && !level.cables.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
+  if (level.hazards.length && !has('looseMagazine') && !has('form') && !has('letter') && !has('vaccine') && !airing.length && !level.tubes.length && !level.cables.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
+  if (has('claim') && has('boss') && !level.buttons.some((b) => b.params.action === 'send')) tips.push('Der Fehlerteufel verschwindet erst mit einem Sendeknopf ganz.');
+  if (level.theme === 'keller' && !level.buttons.some((b) => b.params.action === 'light')) tips.push('Im Keller ist es dunkel, und es gibt keinen Lichtknopf.');
   const floating = level.blocks.filter((b) => b.layer > 0 && !b.def.marker && !b.def.merge
     && !level.blocks.some((o) => o.row === b.row && o.col === b.col && o.layer < b.layer && !o.def.marker && Math.abs(o.y1 - b.y0) < 0.01));
   if (floating.length) tips.push(floating.length === 1 ? 'Ein Baustein schwebt in der Luft.' : `${floating.length} Bausteine schweben in der Luft.`);
@@ -245,8 +247,10 @@ export function tooHigh(level) {
   // Kartons und Rollhocker lassen sich als Stufe überallhin schieben
   const lift = Math.max(0, ...level.blocks.map((b) => b.def.push ?? 0)) * cs;
   const reach = (f) => (f.def.fillsCell ? f.y1 + lift : f.y1);
-  let fresh = open.filter((b) => b.y1 < 0.01);
-  open = open.filter((b) => b.y1 >= 0.01);
+  // Die R-Zacke im EKG schleudert Klepi hinauf
+  const flings = level.blocks.filter((b) => b.type === 'heartPad' && b.params.wave === 'r');
+  let fresh = open.filter((b) => b.y1 < 0.01 || (b.y1 <= 2.3 * cs && flings.some((f) => gap(f, b) <= 2)));
+  open = open.filter((b) => !fresh.includes(b));
   while (fresh.length && open.length) {
     const next = open.filter((b) => fresh.some((f) => b.y1 - reach(f) <= CLIMB * cs + 0.001 && gap(f, b) <= 2));
     open = open.filter((b) => !next.includes(b));

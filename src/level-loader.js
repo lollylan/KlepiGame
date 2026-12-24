@@ -2,6 +2,8 @@
 // Reine Datenverarbeitung ohne Grafik. Spiel und Editor nutzen dieselbe Prüfung.
 import { DAYS } from './roster.js';
 import { CORNERS, BLOCKS, BUTTON_ACTIONS, FACINGS, KIND_FILES, THEMES, TURNS } from './block-types.js';
+import { stationKinds } from './room-kinds.js';
+import { WAVES } from './heart.js';
 import { stepProblems } from './tutorial.js';
 
 export class LevelError extends Error {
@@ -84,13 +86,17 @@ export function inspectLevel(json, file = 'unbenannt') {
       if (!blocks.some((o) => o.type === 'centrifuge')) problems.push(`Knopf „${b.params.id}“ soll Zentrifugen bremsen, aber im Raum steht keine.`);
     } else if (b.params.action === 'recall') {
       if (!blocks.some((o) => BLOCKS[o.type].push)) problems.push(`Knopf „${b.params.id}“ soll Kartons zurückholen, aber im Raum steht keiner.`);
+    } else if (b.params.action === 'belt') {
+      if (!blocks.some((o) => o.type === 'belt' && (!b.params.target || o.params.id === b.params.target))) problems.push(`Knopf „${b.params.id}“ soll Förderbänder umdrehen, aber im Raum ist kein passendes.`);
+    } else if (b.params.action === 'light' || b.params.action === 'send') {
+      // brauchen kein Ziel
     } else if (b.params.action === 'open') {
       if (b.params.target && !gateIds.has(b.params.target)) problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so eine Schleusentür gibt es im Raum nicht.`);
     } else if (b.params.target && !windowIds.has(b.params.target)) {
       problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so ein Fenster gibt es im Raum nicht.`);
     }
   }
-  for (const [type, target, label, place] of [['tube', 'rack', 'Röhrchen', 'ein Ständer'], ['cable', 'socket', 'Kabel', 'eine Buchse'], ['form', 'binder', 'Formulare', 'ein Ordner'], ['letter', 'diagnosis', 'Arztbriefe', 'ein Karteischrank'], ['crate', 'stockSpot', 'Kartons', 'ein Platz am Boden']]) {
+  for (const [type, target, label, place] of [['tube', 'rack', 'Röhrchen', 'ein Ständer'], ['cable', 'socket', 'Kabel', 'eine Buchse'], ['form', 'binder', 'Formulare', 'ein Ordner'], ['letter', 'diagnosis', 'Arztbriefe', 'ein Karteischrank'], ['crate', 'stockSpot', 'Kartons', 'ein Platz am Boden'], ['claim', 'repair', 'Fehlermeldungen', 'eine Korrektur']]) {
     const targets = new Set(blocks.filter((b) => b.type === target).map((b) => b.params.kind));
     for (const b of blocks) {
       if (b.type === type && b.params.kind && !targets.has(b.params.kind)) problems.push(`Für ${label} der Sorte „${b.params.kind}“ fehlt ${place}.`);
@@ -98,6 +104,18 @@ export function inspectLevel(json, file = 'unbenannt') {
   }
   if (blocks.some((b) => b.type === 'looseMagazine') && !blocks.some((b) => b.type === 'magazineShelf')) problems.push('Für die losen Zeitschriften fehlt ein Lesezirkel-Regal, in das Klepi sie legen kann.');
   if (blocks.some((b) => b.type === 'powerCell') && !blocks.some((b) => b.type === 'chargeDock')) problems.push('Für den Akku fehlt eine Ladestation.');
+  for (const [type, target, text] of [['electrode', 'dummy', 'Für die Elektroden fehlt die Übungspuppe.'], ['vaccine', 'vaccineFridge', 'Für die Impfstoffe fehlt der Kühlschrank.'],
+    ['record', 'archiveShelf', 'Für die Akten fehlt ein Archivregal.'], ['record', 'shredder', 'Für die Akten fehlt der Aktenvernichter.'], ['boss', 'claim', 'Dem Fehlerteufel fehlen Fehlermeldungen, ohne sie ist er nicht zu besiegen.']]) {
+    if (blocks.some((b) => b.type === type) && !blocks.some((b) => b.type === target)) problems.push(text);
+  }
+  if (blocks.filter((b) => b.type === 'boss').length > 1) problems.push('Es darf nur einen Fehlerteufel geben.');
+  const leads = blocks.filter((b) => b.type === 'electrode').map((b) => b.params.kind);
+  if (new Set(leads).size < leads.length) problems.push('Eine Elektrode kommt doppelt vor. Jeder Platz auf der Puppe ist nur einmal da.');
+  if (blocks.some((b) => b.type === 'instrument')) {
+    const stations = new Set(blocks.filter((b) => b.type === 'station').map((b) => b.params.kind));
+    const missing = stationKinds.ids().filter((id) => !stations.has(id)).map((id) => stationKinds.get(id).name.replace(/\u00ad/g, ''));
+    if (missing.length) problems.push(`Für die Instrumente fehlen Stationen: ${missing.join(', ')}.`);
+  }
   // Dienstplan: fünf Personen, fünf Tage, jeder genau einmal, sonst geht er nie auf
   const cards = blocks.filter((b) => b.type === 'shiftCard').map((b) => b.params.kind);
   const days = blocks.filter((b) => b.type === 'shiftDay').map((b) => b.params.day);
@@ -141,8 +159,9 @@ function readLegend(source, problems) {
     if (def.needsId && !params.id) problems.push(`${at}: „${type}“ braucht eine „id“.`);
     if (type === 'button' && params.action !== undefined && !Object.hasOwn(BUTTON_ACTIONS, params.action)) problems.push(`${at}: „action“ muss eines davon sein: ${Object.keys(BUTTON_ACTIONS).join(', ')}.`);
     if (type === 'centrifuge' && params.turn !== undefined && !Object.hasOwn(TURNS, params.turn)) problems.push(`${at}: „turn“ muss left oder right sein.`);
+    if (type === 'heartPad' && params.wave !== undefined && !Object.hasOwn(WAVES, params.wave)) problems.push(`${at}: „wave“ muss eines davon sein: ${Object.keys(WAVES).join(', ')}.`);
     if (type === 'fish' && params.corners !== undefined && !CORNERS.test(params.corners)) problems.push(`${at}: „corners“ muss aussehen wie "right 3, left 2".`);
-    if (def.needsTarget && !['slow', 'recall'].includes(params.action) && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters oder der Schleusentür).`);
+    if (def.needsTarget && !['slow', 'recall', 'light', 'belt', 'send'].includes(params.action) && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters oder der Schleusentür).`);
     if (def.kinds && !(def.kindOptional && params.kind === undefined) && !(typeof params.kind === 'string' && params.kind)) problems.push(`${at}: „${type}“ braucht eine Sorte, z. B. "kind": "a" (siehe content/${KIND_FILES[def.kinds]}).`);
     for (const key of def.numbers ?? []) {
       if (params[key] !== undefined && !(typeof params[key] === 'number' && params[key] > 0)) problems.push(`${at}: „${key}“ muss eine Zahl größer als 0 sein.`);

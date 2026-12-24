@@ -10,6 +10,11 @@ import { createFormViews } from './desk-view.js';
 import { createLetterViews } from './office-view.js';
 import { createRosterViews } from './roster-view.js';
 import { createStoreViews } from './store-view.js';
+import { createEcgViews } from './ekg-view.js';
+import { createColdViews } from './cold-view.js';
+import { createArchiveViews } from './archive-view.js';
+import { createSteriViews } from './steri-view.js';
+import { createBossViews } from './boss-view.js';
 import { createDigitalRoom } from './digital-view.js';
 import { createCableViews, createFaxViews, createPowerView, drawPowerFloor } from './server-view.js';
 
@@ -74,7 +79,8 @@ export function createLevelView(level) {
   const list = level.goal && createChecklist(level.goal, group);
   const updates = [createCableViews(level, group, material), createPowerView(level, group), createFaxViews(level, group, material),
     createWaterView(level, group, material), createFishViews(level, group, material), createPlungerViews(level, group, material), createMagazineViews(level, group, material),
-    createDoorViews(level, group, material), createColleagueViews(level, group, material), digital ? () => {} : createGateViews(level, group, material), createPowerCellViews(level, group, material), createFormViews(level, group, material), createLetterViews(level, group, material), createRosterViews(level, group), createStoreViews(level, group, material)];
+    createDoorViews(level, group, material), createColleagueViews(level, group, material), digital ? () => {} : createGateViews(level, group, material), createPowerCellViews(level, group, material), createFormViews(level, group, material), createLetterViews(level, group, material), createRosterViews(level, group), createStoreViews(level, group, material),
+    ...[createEcgViews, createColdViews, createArchiveViews, createSteriViews, createBossViews].map((create) => create(level, group, material))];
   const tubes = createTubeViews(level, group, material);
   const centrifuges = level.blocks.filter((o) => o.type === 'centrifuge').map((o) => createCentrifugeView(o, cs, group, material));
   for (const child of [...group.children, ...shell.children]) {
@@ -261,6 +267,16 @@ function createButton(block, group, material) {
     // Pfeil im Kreis: zurück an den Anfang
     symbol.add(new THREE.TorusGeometry(0.13, 0.03, 4, 20, 4.6).rotateX(-TURN), COLORS.paper, 0, 0.134, 0)
       .add(new THREE.CylinderGeometry(0.085, 0.085, 0.014, 3), COLORS.paper, 0.13, 0.142, 0.02, [0, Math.PI, 0]);
+  } else if (block.params.action === 'light') {
+    // Glühbirne
+    symbol.add(new THREE.CylinderGeometry(0.12, 0.12, 0.012, 18), COLORS.paper, 0, 0.134, -0.04).box(0.12, 0.014, 0.1, COLORS.ink, 0, 0.137, 0.11);
+  } else if (block.params.action === 'belt') {
+    // zwei Pfeile, gegenläufig
+    for (const s of [1, -1]) symbol.box(0.05, 0.012, 0.22, COLORS.paper, s * 0.08, 0.134, 0).add(new THREE.CylinderGeometry(0.07, 0.07, 0.014, 3), COLORS.paper, s * 0.08, 0.137, s * 0.1, [0, s > 0 ? 0 : Math.PI, 0]);
+  } else if (block.params.action === 'send') {
+    // Briefumschlag
+    symbol.box(0.32, 0.012, 0.22, COLORS.paper, 0, 0.134, 0);
+    for (const s of [1, -1]) symbol.box(0.19, 0.014, 0.025, COLORS.ink, s * 0.075, 0.137, -0.05, [0, s * 0.6, 0]);
   } else if (block.params.action === 'open') {
     // Tür mit Klinke
     symbol.box(0.2, 0.012, 0.3, COLORS.paper, 0, 0.134, 0).box(0.05, 0.014, 0.05, COLORS.ink, 0.055, 0.137, 0);

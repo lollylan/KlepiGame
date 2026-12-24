@@ -5,6 +5,11 @@ import { createPlayer } from './player.js';
 import { createFaxes, createPowerField, createVirusField, createWaterField } from './enemies.js';
 import { createTasks } from './tasks.js';
 import { createCrates } from './crates.js';
+import { createHeart } from './heart.js';
+import { createColdChain } from './cold-chain.js';
+import { createLight, createShredders } from './shredder.js';
+import { createBelts } from './belts.js';
+import { createBoss } from './boss.js';
 import { createMachines } from './machines.js';
 
 export function createSimulation(level) {
@@ -13,7 +18,15 @@ export function createSimulation(level) {
   const virusField = createVirusField(level);
   const machines = createMachines(level);
   const crates = createCrates(level, physics);
-  const tasks = createTasks(level, virusField, machines, crates);
+  const light = createLight();
+  const belts = createBelts(level);
+  const heart = createHeart(level);
+  const tasks = createTasks(level, virusField, machines, crates, { light, belts });
+  const cold = createColdChain(level, tasks);
+  const shredders = createShredders(level, tasks);
+  const boss = createBoss(level, tasks);
+  const platforms = [...machines.platforms, ...heart.platforms];
+  const leads = tasks.items.filter((t) => t.family === 'electrode');
   const power = createPowerField(level, tasks.isPlugged);
   const faxes = createFaxes(level);
   const water = createWaterField(level, tasks.isDrained);
@@ -29,18 +42,22 @@ export function createSimulation(level) {
   }
 
   return {
-    level, physics, player, virusField, tasks, machines, power, faxes, water, crates,
+    level, physics, player, virusField, tasks, machines, power, faxes, water, crates, light, belts, heart, cold, shredders, boss,
     get safePoint() { return safePoint; },
     /** Rechnet einen festen Zeitschritt und liefert die Ereignisse. */
     step(intent, tuning) {
       machines.update(STEP, water.depth < 1);
       const pushed = crates.update(STEP, player, intent, tasks.openGates).map((e) => (e.type === 'stored' ? tasks.stored(e.crate) : e.type));
-      player.step(STEP, intent, tuning, machines.platforms);
+      heart.update(STEP, leads.length ? leads.filter((t) => t.state === 'sorted').length / leads.length : 0.5);
+      player.flow = belts.flow(player);
+      player.step(STEP, intent, tuning, platforms);
       physics.step();
       virusField.update(STEP);
       power.update(STEP);
       water.update(STEP);
-      const events = [...pushed, ...faxes.update(STEP, player), ...tasks.update(player)];
+      const events = [...pushed, ...faxes.update(STEP, player), ...tasks.update(player), ...cold.update(STEP, player), ...shredders.update(STEP, player), ...boss.update(STEP, player)];
+      light.update(STEP);
+      const struck = boss.touches(player);
       physics.setOpenGates(tasks.openGates);
       if (tasks.done) return events;
       if (virusField.touches(player)) {
@@ -55,6 +72,9 @@ export function createSimulation(level) {
       } else if (faxes.touches(player)) {
         player.respawn(crates.clear(safePoint), intent);
         events.push(tasks.faxHit());
+      } else if (struck) {
+        player.respawn(crates.clear(safePoint), intent);
+        events.push(struck);
       } else if (player.pos.y < -5) {
         player.respawn(crates.clear(safePoint), intent);
         events.push('fell');
@@ -73,6 +93,7 @@ export function createSimulation(level) {
       power.restart();
       faxes.restart();
       water.restart();
+      for (const part of [light, belts, heart, cold, shredders, boss]) part.restart();
       player.respawn(safePoint);
       player.heading = Math.PI;
     },

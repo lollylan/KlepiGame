@@ -28,6 +28,26 @@
     "thema": "Welches Formular wofür",
     "text": "[PLATZHALTER: Fachtext zu Rezept, Überweisung, Einweisung und Krankmeldung, 1 bis 2 Sätze, von Florian auszufüllen]"
   },
+  "ekg": {
+    "thema": "Ein EKG richtig anlegen",
+    "text": "[PLATZHALTER: Fachtext zu den Ableitungen im EKG, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
+  "impfzimmer": {
+    "thema": "Die Kühlkette",
+    "text": "[PLATZHALTER: Fachtext zu Lagerung und Transport von Impfstoffen, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
+  "aufbereitung": {
+    "thema": "Vom benutzten zum sterilen Instrument",
+    "text": "[PLATZHALTER: Fachtext zur Aufbereitung von Medizinprodukten, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
+  "aktenkeller": {
+    "thema": "Wie lange Akten bleiben",
+    "text": "[PLATZHALTER: Fachtext zu Aufbewahrungsfristen und Datenschutz, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
+  "abrechnung": {
+    "thema": "Fehler, die jedes Quartal wiederkommen",
+    "text": "[PLATZHALTER: Fachtext zu typischen Abrechnungsfehlern, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
   "serverraum": {
     "thema": "Was lokal läuft, was in die Cloud geht",
     "text": "[PLATZHALTER: Fachtext, was in der Praxis lokal läuft und was in die Cloud geht, 1 bis 2 Sätze, von Florian auszufüllen]"

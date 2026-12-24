@@ -1,9 +1,9 @@
 {
   "start": {
-    "titel": "Roboter rettet das Quartal",
+    "titel": "Klepis Abenteuer",
     "geschichte": [
       "Lieber Klepi,",
-      "Quartalsende, und wir sind völlig fertig. Der Chef hat gesagt: Für heute ist genug. Den Rest der Liste überlassen wir dir. Was erledigt ist, hakst du ab, ja?",
+      "was für ein Tag! Wir sind völlig fertig, und der Chef hat gesagt: Für heute ist genug. Den Rest der Liste überlassen wir dir. Was erledigt ist, hakst du ab, ja?",
       "Danke! Dein Praxisteam"
     ],
     "liste": "Bis morgen früh",
@@ -15,6 +15,8 @@
     "kamera": "Kamera drehen, geht auch mit der Maus",
     "gamepad": "Gamepad: linker Stick und unterste Taste (A oder Kreuz)",
     "loeschen": "Spielstand löschen",
+    "finale": "kommt zuletzt",
+    "finaleZu": "Diese Aufgabe wird frei, wenn alles andere abgehakt ist.",
     "touch": "Dieses Spiel braucht zurzeit eine Tastatur oder ein Gamepad."
   },
   "anzeige": {
@@ -38,6 +40,21 @@
     "dienstplan": "Dienstplan",
     "wunschzettel": "Wunschzettel",
     "schilderFehlen": "Namensschilder, die noch herumliegen: {zahl}",
+    "elektroden": "Elektroden",
+    "impfstoffe": "Impfstoffe",
+    "akten": "Akten",
+    "instrumente": "Instrumente",
+    "fehler": "Fehlermeldungen",
+    "licht": "Licht an",
+    "lichtEndet": "Gleich wird es wieder dunkel!",
+    "elektrodeOffen": "Klebt an:",
+    "akteOffen": "Archiv oder Aktenvernichter?",
+    "schrittOffen": "Nächster Schritt:",
+    "korrekturOffen": "Korrektur:",
+    "schritteFertig": "Erledigt: {liste}.",
+    "schritteKeine": "Frisch benutzt und noch ganz schmutzig. Fünf Stationen, aber in welcher Reihenfolge?",
+    "temperatur": "Impfstoff",
+    "gegner": "Fehlerteufel",
     "einSchildFehlt": "Ein Namensschild liegt noch irgendwo."
   },
   "meldungen": {
@@ -136,6 +153,43 @@
     "klemmt": ["Da geht’s nicht weiter. Hüpf drüber und schieb von einer anderen Seite.", "Er bewegt sich kein Stück. Schieben geht nur, wenn dahinter frei ist."],
     "festgefahren": "Oje, von hier kommt der Karton nicht mehr an seinen Platz. Der gelbe Knopf mit dem Kreispfeil holt ihn zurück.",
     "zurueckgeholt": "Alles auf Anfang! Was schon am Platz war, bleibt dort.",
+    "elektrodeGenommen": "{name} eingepackt! Lies unten, wohin sie gehört, und stell dich auf den passenden Ring.",
+    "elektrodeKlebt": ["Klebt!", "Sitzt perfekt.", "Angelegt!"],
+    "falscherPlatz": ["Da misst das EKG höchstens die Zimmertemperatur. Der Tipp steht jetzt dabei.", "Fast! Lies noch einmal, wo sie hingehört.", "Die Puppe kichert, da ist sie kitzlig. Such einen anderen Ring."],
+    "alleElektroden": "{name} klebt, und das EKG schreibt eine Bilderbuchkurve! Jetzt noch auf dem Klemmbrett abhaken.",
+    "elektrodenFehlen": "Abhaken gilt noch nicht. Elektroden, die noch fehlen: {zahl}.",
+    "impfstoffGenommen": "{name}-Impfstoff eingepackt! Ab jetzt wird er wärmer. Schnell zum Kühlschrank mit der Schneeflocke.",
+    "impfstoffKalt": ["Kühl gelagert, puh!", "Klapp, Tür zu. Der Impfstoff atmet auf.", "Rechtzeitig! Zwischen 2 und 8 Grad fühlt er sich wohl."],
+    "alleImpfstoffe": "Alle Impfstoffe sind im Kühlschrank! Jetzt noch auf dem Klemmbrett abhaken.",
+    "impfstoffeFehlen": "Abhaken gilt noch nicht. Impfstoffe, die noch in der Wärme stehen: {zahl}.",
+    "gekuehlt": "Aaah, Kühlakku! Das verschafft dir etwas Zeit.",
+    "zuWarm": ["Über 8 Grad, die Kühlkette ist unterbrochen. Hol dir ein neues Fläschchen aus der Kühlbox.", "Zu warm geworden! Unterwegs helfen die Kühlakkus, und um Heizlüfter machst du besser einen Bogen."],
+    "eingefroren": "Unter 2 Grad, eingefroren! Kälte schadet Impfstoffen auch. Nimm den Kühlakku erst, wenn es wärmer geworden ist.",
+    "akteGenommen": "Akte: {name}. Lies unten nach. Noch aufbewahren oder darf sie weg?",
+    "akteArchiviert": ["Ab ins Archiv, da ist sie sicher.", "Einsortiert! In ein paar Jahren sehen wir uns wieder."],
+    "akteVernichtet": ["Rrrratsch! Fristgerecht und datenschutzgerecht vernichtet.", "Knusper, knusper. Der Aktenvernichter schnurrt."],
+    "falscheAkte": ["Die braucht hier niemand mehr. Lass sie den Aktenvernichter fressen.", "Das Archiv winkt ab. Rechne noch einmal nach, der Tipp steht jetzt dabei."],
+    "alleAkten": "Der Keller ist sortiert! Jetzt noch auf dem Klemmbrett abhaken.",
+    "aktenFehlen": "Abhaken gilt noch nicht. Akten, die noch herumliegen: {zahl}.",
+    "geschnappt": ["Halt, die Akte muss bleiben! Gerade noch gerettet, sie liegt wieder an ihrem Platz.", "Der Aktenvernichter hat zugeschnappt! Diese Akte brauchen wir noch. Auf Möbel kommt er nicht hinauf."],
+    "lichtAn": "Klick, Licht! Schau dich schnell um, die Zeitschaltuhr läuft.",
+    "instrumentGenommen": "{name} eingepackt! Welche Station kommt zuerst?",
+    "falscheStation": ["Falsche Reihenfolge, also alles noch einmal von vorn. Der Tipp steht jetzt dabei.", "Hier warst du zu früh. Das Instrument fängt wieder von vorn an."],
+    "instrumentFertig": ["Zisch! Steril, verpackt und bereit für morgen.", "Dampf ab! Wieder eins fertig."],
+    "alleInstrumente": "Alle Instrumente sind steril! Jetzt noch auf dem Klemmbrett abhaken.",
+    "instrumenteFehlen": "Abhaken gilt noch nicht. Instrumente, die noch nicht fertig sind: {zahl}.",
+    "weiche": "Rumms! Die Förderbänder laufen jetzt andersherum.",
+    "fehlerGenommen": "Eine Fehlermeldung! Lies sie und bring sie zur passenden Korrektur.",
+    "fehlerBehoben": ["Behoben! Das hat dem Fehlerteufel gar nicht gefallen.", "Korrigiert! Er schrumpft ein bisschen.", "Treffer! Sauber dokumentiert ist halb gewonnen."],
+    "falscheKorrektur": ["Der Fehlerteufel lacht sich schlapp. Der Tipp steht jetzt dabei.", "Das behebt den Fehler nicht. Lies noch einmal genau."],
+    "allesKorrigiert": "Kein Fehler mehr übrig, dem Fehlerteufel ist schwindelig! Schnell hinauf auf den gelben Sendeknopf!",
+    "fehlerUebrig": "Abhaken gilt noch nicht. Fehlermeldungen, die noch offen sind: {zahl}.",
+    "nochNichtSenden": "Senden geht noch nicht. Erst müssen alle Fehlermeldungen weg.",
+    "sendenFehlt": "Abhaken gilt noch nicht. Hüpf erst auf den gelben Sendeknopf.",
+    "gesendet": "Wusch! Abrechnung verschickt, Fehlerteufel gleich mit. Jetzt noch auf dem Klemmbrett abhaken.",
+    "stempel": ["Rumms, ABGELEHNT! Lauf weg, sobald der Ring am Boden erscheint.", "Abgestempelt! Die Fehlermeldung hast du zum Glück noch.", "Schon wieder ein Stempel. Bleib in Bewegung, dann trifft er daneben."],
+    "welle": ["Die Tintenwelle hat dich erwischt. Hüpf drüber, sobald sie da ist.", "Platsch, Stempelfarbe! Springen oder auf ein Möbel retten."],
+    "wut": ["Der Fehlerteufel wird wütend! Jetzt stempelt er doppelt.", "Letzte Reserve! Er schickt Tintenwellen, also hüpfen."],
     "gefallen": "Hoppla, das war außerhalb der Sprechzeiten. Weiter geht’s.",
     "zeitschrift": [
       "Eingesammelt! Das Kreuzworträtsel ist natürlich schon ausgefüllt.",
@@ -154,7 +208,7 @@
     "kloVerstopft": "Abhaken gilt noch nicht. Klos, die noch verstopft sind: {zahl}.",
     "wasser": [
       "Bzzt! Klepi ist vieles, aber nicht wasserdicht.",
-      "Platsch. Elektronik und Klowasser werden keine Freunde.",
+      "Platsch. Elektronik und Spülwasser werden keine Freunde.",
       "Kurzschluss! Kurz trockengeföhnt, weiter geht’s.",
       "Nasse Füße! Bleib auf den blauen Flächen."
     ]
@@ -163,7 +217,7 @@
     "viren": {"null": "Virenkontakte: keiner. Vorbildlich!", "einer": "Virenkontakte: einer.", "viele": "Virenkontakte: {zahl}."},
     "weiter": "Weiter: {aufgabe}",
     "nochmal": "Nochmal spielen",
-    "ende": "Die ganze Liste ist abgehakt. Das Team wird morgen Augen machen. Feierabend, Klepi!"
+    "ende": "Die ganze Liste ist abgehakt! Um acht schließt das Team auf und traut seinen Augen nicht. Danke, Klepi! Und jetzt ab an die Ladestation."
   },
   "systemcheck": {
     "titel": "Systemcheck",
@@ -262,6 +316,76 @@
       "titel": "Lieferung: abgehakt!",
       "text": "Es ist {uhr} Uhr. Alles steht an seinem Platz, und der Boden ist auch gleich trocken.",
       "treffer": null
+    },
+    "ekg": {
+      "name": "EKG-Raum",
+      "aufgabe": "EKG anlegen",
+      "uhrStart": "19:45",
+      "hinweis": "Zehn Elektroden liegen herum, und jede hat ihren festen Platz auf der Übungspuppe: vier an Armen und Beinen, sechs auf der Brust. Links ist Strom auf dem Boden, darüber heben sich Platten im Takt des Herzschlags. Die große in der Mitte schleudert dich in die Höhe.",
+      "auftrag": "Nimm die erste Elektrode und lies unten, wohin sie gehört. Alle Ringe auf der Puppe sind mögliche Plätze.",
+      "titel": "EKG: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Sinusrhythmus, regelmäßig, ohne Auffälligkeiten. Bei einer Puppe ist das eine Leistung.",
+      "treffer": {
+        "null": "Fehlgriffe und Stromschläge: keine. Vorbildlich!",
+        "einer": "Fehlgriffe und Stromschläge: 1.",
+        "viele": "Fehlgriffe und Stromschläge: {zahl}."
+      }
+    },
+    "impfzimmer": {
+      "name": "Impfzimmer",
+      "aufgabe": "Impfstoffe kühlen",
+      "uhrStart": "20:55",
+      "hinweis": "Die Lieferung steht noch in den Kühlboxen. Trag jedes Fläschchen zum Kühlschrank, bevor es wärmer als 8 Grad wird. Kühlakkus helfen unterwegs, aber zu früh genommen friert der Impfstoff ein. Und die Heizlüfter hat natürlich wieder niemand ausgemacht.",
+      "auftrag": "Schnapp dir ein Fläschchen aus der Kühlbox. Der Kühlschrank mit der Schneeflocke steht hinten.",
+      "titel": "Impfstoffe: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Alle Impfstoffe liegen zwischen 2 und 8 Grad, und die Kühlkette hat gehalten.",
+      "treffer": {
+        "null": "Verdorbene Impfstoffe und Virenkontakte: keine. Vorbildlich!",
+        "einer": "Verdorbene Impfstoffe und Virenkontakte: 1.",
+        "viele": "Verdorbene Impfstoffe und Virenkontakte: {zahl}."
+      }
+    },
+    "aufbereitung": {
+      "name": "Aufbereitungsraum",
+      "aufgabe": "Instrumente aufbereiten",
+      "uhrStart": "21:40",
+      "hinweis": "Drei Instrumente müssen durch fünf Stationen, in der richtigen Reihenfolge. Wer eine überspringt, fängt mit dem Instrument von vorn an. Über das Spülwasser führen Förderbänder, die nur in eine Richtung laufen. Der gelbe Knopf dreht sie um.",
+      "auftrag": "Nimm ein Instrument und überleg, was zuerst kommt. Auf der Karte unten steht, was schon erledigt ist.",
+      "titel": "Instrumente: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Alles ist steril verpackt, und das Förderband ist ein bisschen traurig, dass du schon gehst.",
+      "treffer": {
+        "null": "Falsche Stationen und Kurzschlüsse: keine. Vorbildlich!",
+        "einer": "Falsche Stationen und Kurzschlüsse: 1.",
+        "viele": "Falsche Stationen und Kurzschlüsse: {zahl}."
+      }
+    },
+    "aktenkeller": {
+      "name": "Aktenkeller",
+      "aufgabe": "Alte Akten sortieren",
+      "uhrStart": "23:15",
+      "hinweis": "Hier unten ist es stockdunkel, nur deine Augen leuchten. Lies jede Akte: Behandlungsunterlagen bleiben 10 Jahre nach Abschluss der Behandlung im Archiv, danach dürfen sie in den Aktenvernichter. Der rollt frei herum, riecht Papier und fragt nicht, ob die Akte noch gebraucht wird.",
+      "auftrag": "Auf dem gelben Knopf geht das Licht an, aber nur kurz. Vor dem Aktenvernichter bist du auf Möbeln sicher.",
+      "titel": "Akten: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Der Keller ist sortiert, und der Aktenvernichter schläft satt in seiner Ecke.",
+      "treffer": {
+        "null": "Falsch einsortiert oder geschnappt: keine Akte. Vorbildlich!",
+        "einer": "Falsch einsortiert oder geschnappt: eine Akte.",
+        "viele": "Falsch einsortiert oder geschnappt: {zahl}."
+      }
+    },
+    "abrechnung": {
+      "name": "Abrechnung",
+      "aufgabe": "Fehlerteufel besiegen",
+      "uhrStart": "23:30",
+      "hinweis": "Zum Schluss die Quartalsabrechnung, und in der sitzt der Fehlerteufel. Lies jede Fehlermeldung und bring sie zur passenden Korrektur, das schwächt ihn. Weich seinen Stempeln aus: Wo ein Ring am Boden erscheint, kracht gleich einer herunter. Ist alles behoben, hüpf auf den Sendeknopf.",
+      "auftrag": "Hol dir eine Fehlermeldung und lies sie. Und bleib in Bewegung!",
+      "titel": "Fehlerteufel: besiegt!",
+      "text": "Es ist {uhr} Uhr. Die Abrechnung ist verschickt, pünktlich vor Mitternacht. Den Fehlerteufel hat seitdem niemand mehr gesehen. Bis zum nächsten Quartal.",
+      "treffer": {
+        "null": "Stempel, Tinte und falsche Korrekturen: kein einziges Mal. Vorbildlich!",
+        "einer": "Stempel, Tinte und falsche Korrekturen: einmal.",
+        "viele": "Stempel, Tinte und falsche Korrekturen: {zahl}."
+      }
     },
     "serverraum": {
       "name": "Serverraum",

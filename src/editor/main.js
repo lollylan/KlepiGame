@@ -7,8 +7,10 @@ import { crateKind, crateKindIds, loadCrateKinds } from '../crate-kinds.js';
 import { diagnosisKind, diagnosisKindIds, loadDiagnosisKinds } from '../diagnosis-kinds.js';
 import { formKind, formKindIds, loadFormKinds } from '../form-kinds.js';
 import { faxSettings } from '../enemies.js';
+import { beltSpeed } from '../belts.js';
 import { fishSettings } from '../machines.js';
 import { DAYS, loadRoster, staffIds, staffKind } from '../roster.js';
+import { leadKinds, loadRoomKinds, recordKinds, repairKinds, stationKinds, vaccineKinds } from '../room-kinds.js';
 import { loadTubeKinds, tubeKind, tubeKindIds } from '../tube-kinds.js';
 import { BLOCKS, BUTTON_ACTIONS, FACINGS, KIND_FILES, THEMES, TURNS, WALL_HEIGHT } from '../block-types.js';
 import {
@@ -38,7 +40,7 @@ const VIEW_HINT = ' Mausrad zoomt, mit Leertaste verschieben.';
 
 async function main() {
   const canvas = $('#board');
-  const [settings] = await Promise.all([loadGameSettings(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(), loadDiagnosisKinds(), loadRoster()]);
+  const [settings] = await Promise.all([loadGameSettings(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(), loadDiagnosisKinds(), loadRoster(), loadRoomKinds()]);
   const robot = await createRobotView(settings.figur);
   let board;
   try {
@@ -328,11 +330,12 @@ async function main() {
     }
     if (BLOCKS[type].kinds) {
       const family = BLOCKS[type].kinds;
-      const [ids, kind] = { tube: [tubeKindIds(), tubeKind], cable: [cableKindIds(), cableKind], form: [formKindIds(), formKind], crate: [crateKindIds(), crateKind], diagnosis: [diagnosisKindIds(), diagnosisKind], staff: [staffIds(), staffKind] }[family];
+      const [ids, kind] = { tube: [tubeKindIds(), tubeKind], cable: [cableKindIds(), cableKind], form: [formKindIds(), formKind], crate: [crateKindIds(), crateKind], diagnosis: [diagnosisKindIds(), diagnosisKind], staff: [staffIds(), staffKind],
+        ...Object.fromEntries(Object.entries({ lead: leadKinds, vaccine: vaccineKinds, record: recordKinds, station: stationKinds, repair: repairKinds }).map(([name, k]) => [name, [k.ids(), k.get]])) }[family];
       const file = KIND_FILES[family];
-      const options = [...new Set([params.kind, ...ids])].filter(Boolean).map((id) => [id, ids.includes(id) ? kind(id).name : `${id} (fehlt in ${file})`]);
+      const options = [...new Set([params.kind, ...ids])].filter(Boolean).map((id) => [id, ids.includes(id) ? kind(id).name.replace(/\u00ad/g, '') : `${id} (fehlt in ${file})`]);
       if (BLOCKS[type].kindOptional) options.unshift(['', 'kein Kabel']);
-      fields.push(select({ powerFloor: 'Schaltet ab', letter: 'Diagnose', diagnosis: 'Diagnose', shiftCard: 'Person' }[type] ?? 'Sorte', 'kind', params.kind, options));
+      fields.push(select({ powerFloor: 'Schaltet ab', letter: 'Diagnose', diagnosis: 'Diagnose', shiftCard: 'Person', electrode: 'Elektrode', station: 'Schritt', claim: 'Fehler', repair: 'Korrektur', record: 'Akte' }[type] ?? 'Sorte', 'kind', params.kind, options));
       const notes = {
         tube: 'Klepi nimmt es im Vorbeigehen mit und steckt es in einen Ständer derselben Sorte.',
         cable: 'Klepi zieht es hinter sich her und steckt es in eine Buchse derselben Sorte.',
@@ -341,6 +344,12 @@ async function main() {
         letter: 'Klepi trägt immer einen und liest ihn dabei. Den Text dazu nimmt das Spiel aus content/diagnosen.json. Er gehört in den Schrank mit dieser Diagnose.',
         diagnosis: 'Name, Bild und Briefe stehen in content/diagnosen.json. Ein Schrank ohne passenden Brief ist eine falsche Fährte. Das Schild ist zwei Felder breit, also Platz daneben lassen.',
         shiftCard: 'Klepi trägt immer eins und hängt es an einen Tag der Dienstplan-Tafel. Im Raum braucht es alle fünf Personen, jede einmal. Namen und Wünsche stehen in content/dienstplan.json.',
+        electrode: 'Klepi trägt immer eine und stellt sich damit auf ihren Ring auf der Übungspuppe. Jede gibt es nur einmal. Texte stehen in content/elektroden.json.',
+        vaccine: 'Wird wärmer, solange Klepi ihn trägt. Jede Sorte passt in jeden Impfstoff-Kühlschrank. Temperaturen stehen in content/impfstoffe.json.',
+        record: 'Ob die Akte ins Archiv oder in den Aktenvernichter gehört, steht in content/akten.json.',
+        station: 'Jedes Instrument muss durch alle fünf Stationen, in der Reihenfolge aus content/aufbereitung.json. Das Schild ist zwei Felder breit, also Platz daneben lassen.',
+        claim: 'Klepi liest die Meldung und bringt sie zur passenden Korrektur. Jede behobene schwächt den Fehlerteufel. Texte stehen in content/korrekturen.json.',
+        repair: 'Das Schild ist zwei Felder breit, also Platz daneben lassen.',
         powerFloor: 'Steckt dieses Kabel, ist die Platte für immer aus.',
       };
       fields.push(el('p', { className: 'note', textContent: notes[type] ?? `Farben und Namen stehen in content/${file}.` }));
@@ -404,6 +413,26 @@ async function main() {
       fields.push(range('Ganze Strecke in', 'seconds', seconds, [2, 20, 0.5], 's'));
       fields.push(el('p', { className: 'note', textContent: 'Schwimmt in Blickrichtung los, um die Ecken und zurück. Klepi nimmt er mit. Die weiße Linie zeigt den Weg.' }));
     }
+    if (type === 'heartPad') {
+      fields.push(select('Zacke', 'wave', params.wave ?? 'p', [['p', 'P: hebt sich sanft'], ['q', 'Q: zuckt kurz'], ['r', 'R: schleudert Klepi hoch'], ['s', 'S: zuckt kurz'], ['t', 'T: hebt sich breit']]));
+      fields.push(el('p', { className: 'note', textContent: 'Alle Platten im Raum bewegen sich im selben Herzschlag, eine nach der anderen von P bis T.' }));
+    }
+    if (type === 'instrument') fields.push(select('Aussehen', 'look', String(params.look ?? 1), [['1', 'Schere'], ['2', 'Pinzette'], ['3', 'Nadelhalter']]));
+    if (type === 'belt') {
+      const input = el('input', { type: 'text', value: params.id ?? '', maxLength: 24, spellcheck: false, autocomplete: 'off' });
+      input.addEventListener('change', () => change({ id: input.value.trim() || undefined }, true));
+      fields.push(el('label', { className: 'field' }, el('span', { textContent: 'Name' }), input));
+      fields.push(range('Tempo', 'speed', beltSpeed(params), [1, 6, 0.2], 'Felder/s'));
+      fields.push(el('p', { className: 'note', textContent: 'Läuft in Blickrichtung. Bänder mit gleichem Namen dreht ein Weichenknopf gemeinsam um.' }));
+    }
+    const plain = {
+      dummy: 'Braucht viel Platz: 17 Felder breit, 8 nach hinten und 11 nach vorn. Gesetzt wird die Mitte des Brustbeins.',
+      vaccineFridge: 'Das Schild ist zwei Felder breit, also Platz daneben lassen.', archiveShelf: 'Hier gehören Akten hin, die noch aufbewahrt werden müssen. Das Schild ist zwei Felder breit.',
+      heater: 'Im orangen Kreis wird der Impfstoff viel schneller warm.', coolPack: 'Kühlt den getragenen Impfstoff und liegt nach einer Weile wieder da.',
+      shredder: 'Rollt herum und jagt Klepi, wenn er eine Akte trägt. Er fährt nur auf freiem Boden, auf Möbeln ist Klepi sicher.',
+      boss: 'Drei Felder breit, am besten an der Rückwand in der Mitte. Es darf nur einen geben. Ein Sendeknopf besiegt ihn zum Schluss.',
+    }[type];
+    if (plain) fields.push(el('p', { className: 'note', textContent: plain }));
     if (type === 'plunger') fields.push(el('p', { className: 'note', textContent: 'Klepi trägt immer einen, egal zu welchem verstopften Klo. Sind alle frei, läuft das Wasser im ganzen Raum ab.' }));
     if (type === 'rollStool') fields.push(el('p', { className: 'note', textContent: 'Klepi schiebt ihn vor hohe Regale und steigt darauf. Er gehört auf keinen bestimmten Platz.' }));
     if (type === 'looseMagazine') fields.push(el('p', { className: 'note', textContent: 'Klepi sammelt sie im Vorbeigehen ein und legt sie ins Lesezirkel-Regal. Abhaken geht erst, wenn alle dort liegen.' }));
@@ -431,18 +460,20 @@ async function main() {
       const slow = params.action === 'slow';
       const gate = params.action === 'open';
       const recall = params.action === 'recall';
+      const free = { belt: 'Dreht alle Förderbänder im Raum um.', light: 'Macht im dunklen Keller eine Weile Licht.', send: 'Besiegt den Fehlerteufel, sobald alle Fehlermeldungen behoben sind.' }[params.action]; // brauchen kein Ziel
       const what = select('Wirkung', 'action', params.action ?? 'ventilate', Object.entries(BUTTON_ACTIONS));
       what.querySelector('select').addEventListener('change', (event) => {
         // Zum Lüften braucht der Knopf ein Fenster, zum Bremsen nicht
         event.stopImmediatePropagation();
-        change({ action: event.target.value, target: ['slow', 'recall'].includes(event.target.value) ? undefined : targetIds(event.target.value)[0] ?? (event.target.value === 'open' ? 'schleuse' : 'fenster') }, true);
+        change({ action: event.target.value, target: ['slow', 'recall', 'belt', 'light', 'send'].includes(event.target.value) ? undefined : targetIds(event.target.value)[0] ?? (event.target.value === 'open' ? 'schleuse' : 'fenster') }, true);
       }, { capture: true });
       fields.push(what);
       if (slow) fields.push(el('p', { className: 'note', textContent: 'Bremst alle Zentrifugen im Raum.' }));
       else if (recall) fields.push(el('p', { className: 'note', textContent: 'Holt alle Kartons, die noch nicht am Platz sind, und den Rollhocker an den Anfang zurück.' }));
+      else if (free) fields.push(el('p', { className: 'note', textContent: free }));
       else if (!ids.length) fields.push(el('p', { className: 'note', textContent: gate ? 'Noch keine Schleusentür im Raum. Setze eine, der Knopf öffnet sie dann.' : 'Noch kein Fenster im Raum. Setze eins, der Knopf öffnet es dann.' }));
       else fields.push(select('Öffnet', 'target', params.target, [...new Set(ids.includes(params.target) || !selected ? ids : [params.target, ...ids])].map((id) => [id, ids.includes(id) ? id : `${id} (fehlt)`])));
-      if (!gate && !recall) fields.push(range(slow ? 'Bremst' : 'Lüften', 'duration', params.duration ?? 12, [3, 30, 1], 's'));
+      if (!gate && !recall && !['belt', 'send'].includes(params.action)) fields.push(range(slow ? 'Bremst' : params.action === 'light' ? 'Licht brennt' : 'Lüften', 'duration', params.duration ?? 12, [3, 30, 1], 's'));
     }
     if (canTurn(spec)) {
       const auto = !selected && facesInward(spec) && autoFacing;

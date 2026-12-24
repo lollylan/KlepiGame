@@ -45,6 +45,8 @@ export function createPlayer(physics, start) {
   function leave(dt) {
     if (!ride) return;
     drift = { x: ride.dx / dt, z: ride.dz / dt };
+    // Hebt sich die Platte gerade, trägt ihr Schwung nach oben mit
+    vel.y += Math.max(0, Math.min(4, (ride.dy ?? 0) / dt)) * 0.5;
     ride = null;
   }
 
@@ -53,6 +55,7 @@ export function createPlayer(physics, start) {
     heading: Math.PI, // Blickrichtung, 0 = zur Kamera
     grounded: false,
     groundedTime: 0,
+    flow: { x: 0, z: 0 }, // Tempo des Förderbands unter den Füßen, siehe belts.js
     events: { jumped: false, landed: 0 }, // nur für den aktuellen Schritt gültig
     get feetY() { return pos.y - CENTER - SKIN; },
 
@@ -89,7 +92,18 @@ export function createPlayer(physics, start) {
         jumping = true;
         player.grounded = false;
         player.events.jumped = true;
+        if (!ride) drift = { ...player.flow };
         leave(dt);
+      }
+      if (ride?.fling) {
+        // Die R-Zacke schleudert ihn hoch, auch ohne Sprungtaste
+        vel.y = ride.fling;
+        ride = null;
+        drift = { x: 0, z: 0 };
+        coyote = 0;
+        jumping = false;
+        player.grounded = false;
+        player.events.jumped = true;
       }
 
       let moveY;
@@ -107,7 +121,8 @@ export function createPlayer(physics, start) {
       }
 
       const fallSpeed = vel.y;
-      const carry = ride ? { x: ride.dx, z: ride.dz } : { x: drift.x * dt, z: drift.z * dt };
+      const flow = player.grounded ? player.flow : drift;
+      const carry = ride ? { x: ride.dx, z: ride.dz } : { x: flow.x * dt, z: flow.z * dt };
       const want = { x: vel.x * dt + carry.x, y: moveY, z: vel.z * dt + carry.z };
       let got = character.move(want);
       const wantLength = Math.hypot(want.x, want.z);
@@ -136,6 +151,8 @@ export function createPlayer(physics, start) {
         const before = prev.y - CENTER - SKIN;
         ride = platforms.find((p) => before >= p.top - 0.06 && feet <= p.top && over(p, 0.12)) ?? null;
       }
+      // Platten im EKG-Raum heben ihn auch dann an, wenn sie unter seinen Füßen hochkommen
+      if (!ride && vel.y <= 0.01) ride = platforms.find((p) => p.rises && player.feetY <= p.top + 0.01 && player.feetY >= p.top - 0.42 && over(p, 0)) ?? null;
       if (ride) {
         pos.y = ride.top + CENTER + SKIN;
         character.setNext(pos);
@@ -148,6 +165,7 @@ export function createPlayer(physics, start) {
         drift = { x: 0, z: 0 };
         player.groundedTime += dt;
       } else {
+        if (wasGrounded && !player.events.jumped && (player.flow.x || player.flow.z)) drift = { ...player.flow }; // vom Band gerollt
         coyote = Math.max(0, coyote - dt);
         player.groundedTime = 0;
       }

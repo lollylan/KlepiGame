@@ -7,13 +7,13 @@
 
 export const FACINGS = { south: 0, east: 1, north: 2, west: 3 };
 export const WALL_HEIGHT = 3;
-export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer', toilette: 'Salbei', lager: 'Sand', arztzimmer: 'Lavendel', buero: 'Oliv', digital: 'Trainingsprogramm' }; // Wandfarben, Werte in shapes.js
-export const BUTTON_ACTIONS = { ventilate: 'Fenster öffnen', slow: 'Zentrifugen bremsen', open: 'Schleusentür öffnen', recall: 'Kartons zurückholen' }; // was ein Knopf auslöst, siehe tasks.js
+export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer', toilette: 'Salbei', lager: 'Sand', arztzimmer: 'Lavendel', buero: 'Oliv', ekg: 'Rosé', impfzimmer: 'Eisblau', aufbereitung: 'Minze', keller: 'Keller, dunkel', abrechnung: 'Nachtblau', digital: 'Trainingsprogramm' }; // Wandfarben, Werte in shapes.js
+export const BUTTON_ACTIONS = { ventilate: 'Fenster öffnen', slow: 'Zentrifugen bremsen', open: 'Schleusentür öffnen', recall: 'Kartons zurückholen', light: 'Licht einschalten', belt: 'Förderbänder umdrehen', send: 'Abrechnung senden' }; // was ein Knopf auslöst, siehe tasks.js
 /** Ecken einer Fischstrecke, z. B. "right 3, left 2": abbiegen, dann so viele Felder weiter. */
 export const CORNERS = /^(left|right) [1-9]\d?(, (left|right) [1-9]\d?)*$/;
 export const TURNS = { left: 'linksherum', right: 'rechtsherum' };
 /** Wo Farben und Namen der Sorten stehen. */
-export const KIND_FILES = { tube: 'roehrchen.json', cable: 'kabel.json', form: 'formulare.json', crate: 'waren.json', diagnosis: 'diagnosen.json', staff: 'dienstplan.json' };
+export const KIND_FILES = { tube: 'roehrchen.json', cable: 'kabel.json', form: 'formulare.json', crate: 'waren.json', diagnosis: 'diagnosen.json', staff: 'dienstplan.json', lead: 'elektroden.json', vaccine: 'impfstoffe.json', record: 'akten.json', station: 'aufbereitung.json', repair: 'korrekturen.json' };
 const COLLISION_HEIGHT = 8; // unsichtbar höher, damit niemand über die Wand hüpft
 
 // Höhenstufen: Klepi springt 1 Feld hoch. Stufe 1 (bis 0,6) geht vom Boden aus, Stufe 2 (1,25) erst
@@ -134,6 +134,29 @@ export const BLOCKS = {
     numbers: ['duration'], needsId: true, needsTarget: true, noSafePoint: true,
     height: () => 0.2, boxes: () => column(0.9, 0.2),
   },
+  // EKG-Raum: Platten heben sich im Herztakt (siehe heart.js), die Puppe liegt flach am Boden und bringt ihre zehn Plätze selbst mit
+  heartPad: { marker: true, shown: 0.4 },
+  dummy: { marker: true, once: true, shown: 0.05 },
+  electrode: { marker: true, kinds: 'lead', shown: 0.9 },
+  ecgScreen: { marker: true, shown: 2.7 },
+  // Impfzimmer: Der Impfstoff wird beim Tragen wärmer (siehe cold-chain.js)
+  vaccine: { marker: true, kinds: 'vaccine', shown: 0.8 },
+  coolBox: fixed(0.5),
+  vaccineFridge: obstacle(0.96, 2.4, 0.8),
+  coolPack: { marker: true, shown: 0.7 },
+  heater: obstacle(0.6, 0.95),
+  // Aktenkeller: Der Aktenvernichter fährt selbst (siehe shredder.js)
+  record: { marker: true, kinds: 'record', shown: 0.95 },
+  archiveShelf: obstacle(0.96, 2.4, 0.8),
+  shredder: { marker: true, shown: 1.1 },
+  // Aufbereitungsraum: Förderbänder (siehe belts.js) und Stationen in fester Reihenfolge
+  belt: { numbers: ['speed'], noSafePoint: true, height: () => 0.5, boxes: () => column(1, 0.5) },
+  instrument: { marker: true, numbers: ['look'], shown: 0.9 },
+  station: { ...obstacle(0.94, 2.15, 0.7), kinds: 'station' },
+  // Abrechnung: Fehlerteufel (siehe boss.js), Fehlermeldungen und die Stationen zum Beheben
+  boss: { ...obstacle(3, 3.4, 1.6), wide: () => 1.6 },
+  claim: { marker: true, kinds: 'repair', shown: 0.95 },
+  repair: { ...obstacle(0.94, 2.15, 0.7), kinds: 'repair' },
   robotStart: { marker: true, once: true },
   goal: { marker: true, once: true },
 };

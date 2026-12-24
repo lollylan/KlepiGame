@@ -3,6 +3,7 @@ import { cableKind } from './cable-kinds.js';
 import { crateKind } from './crate-kinds.js';
 import { formKind } from './form-kinds.js';
 import { staffKind } from './roster.js';
+import { leadKinds, recordKinds, vaccineKinds } from './room-kinds.js';
 import { SHAPES, signColor, tubeKind } from './tube-kinds.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -25,6 +26,9 @@ const FINE_SLIDERS = {
 
 /** Röhrchenkappe oder Kabelstecker als kleines Bild: Farbe, Zeichen und Zustand. */
 const PICTURES = {
+  instrument: ['#dce6e6', '<path d="m9 6 8 12M19 6l-8 12" stroke="#3f5a76" stroke-width="2" stroke-linecap="round"/><circle cx="9.500" cy="20" r="2.300" fill="none" stroke="#3f5a76" stroke-width="1.800"/><circle cx="18.500" cy="20" r="2.300" fill="none" stroke="#3f5a76" stroke-width="1.800"/>'],
+  claim: ['#f6c9c9', '<path d="M8.500 6h11v16h-11z" fill="#fffdf4" stroke="#16324f" stroke-width="1.600" stroke-linejoin="round"/><path d="M14 9.500v5.500M14 18.300v.2" stroke="#b5202e" stroke-width="2.400" stroke-linecap="round"/>'],
+  send: ['#ffe9a3', '<path d="M7 9.500h14v9.500H7z" fill="#fffdf4" stroke="#16324f" stroke-width="1.600" stroke-linejoin="round"/><path d="m7.500 10 6.500 5 6.500-5" fill="none" stroke="#16324f" stroke-width="1.600" stroke-linejoin="round"/>'],
   letter: ['#cdebc9', '<path d="M8.5 6h11v16h-11z" fill="#fffdf4" stroke="#16324f" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 14h6M11 16.500h6M11 19h4" stroke="#16324f" stroke-width="1.3"/><path d="M14 8v4M12 10h4" stroke="#d8433b" stroke-width="1.7"/>'],
   magazine: ['#e2574c', '<path d="M9 7h10v14H9z" fill="#fffdf4"/><path d="M11 10h6M11 13h6M11 16h4" stroke="#16324f" stroke-width="1.4"/>'],
   powerCell: ['#cdebc9', '<path d="M10.5 8.5h7v13h-7zM12.5 6.5h3v2h-3z" fill="#3f9a58"/><path d="m14.8 10.5-3 5h2.2l-.8 4 3-5H14z" fill="#ffc531"/>'],
@@ -43,7 +47,17 @@ function capIcon({ kind, state, family }) {
     const [color, picture] = PICTURES[family];
     return el('i', { className: state === 'lying' ? 'open' : state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12.5" fill="${color}"/>${picture}${tick}</svg>`));
   }
-  const { farbe, zeichen } = ({ cable: cableKind, form: formKind, crate: crateKind }[family] ?? tubeKind)(kind);
+  if (family === 'electrode') {
+    // V1 bis V6 mit Namen, die Extremitäten nur in ihrer Farbe
+    const { farbe, kurz } = leadKinds.get(kind);
+    const label = kurz ? `<text x="14" y="18.500" text-anchor="middle" font-size="12.500" font-weight="800" fill="${state === 'lying' ? '#16324f' : signColor(farbe)}">${kurz}</text>` : `<circle cx="14" cy="14" r="5" fill="${state === 'lying' ? farbe : signColor(farbe)}"/>`;
+    return el('i', { className: state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12" fill="${farbe}"/>${label}${tick}</svg>`));
+  }
+  if (family === 'record') {
+    const { farbe } = recordKinds.get(kind);
+    return el('i', { className: state === 'lying' ? 'open' : state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12.5" fill="#efe6d2"/><path d="M6.500 8.500h5.500l1.500 2h8v10h-15z" fill="${farbe}" stroke="#16324f" stroke-width="1.500" stroke-linejoin="round"/>${tick}</svg>`));
+  }
+  const { farbe, zeichen } = ({ cable: cableKind, form: formKind, crate: crateKind, vaccine: vaccineKinds.get }[family] ?? tubeKind)(kind);
   const n = SHAPES[zeichen];
   const start = zeichen === 'quadrat' ? Math.PI / 4 : -Math.PI / 2;
   const points = Array.from({ length: n }, (_, i) => [14 + Math.cos(start + (i / n) * Math.PI * 2) * 6.5, 14 + Math.sin(start + (i / n) * Math.PI * 2) * 6.5].map((v) => v.toFixed(1)).join()).join(' ');
@@ -80,7 +94,8 @@ export function createUi(texts, learning, tuning) {
   $('#clear').textContent = texts.start.loeschen;
   $('#parts-label').textContent = texts.anzeige.teile;
   $('#tuning-toggle span').textContent = texts.anzeige.regler;
-  $('#brief-open').textContent = texts.anzeige.diagnose;
+  $('#temp-label').textContent = texts.anzeige.temperatur;
+  $('#boss-label').textContent = texts.anzeige.gegner;
   $('#roster-title').textContent = texts.anzeige.wunschzettel;
   $('#again').textContent = texts.abschluss.nochmal;
 
@@ -143,10 +158,11 @@ export function createUi(texts, learning, tuning) {
 
   /** Zeilen der Aufgabenliste: Kästchen, Aufgabe, Raum. fresh ist der Eintrag, der gerade abgehakt wurde. */
   function taskRows(tasks, current, choose, fresh = null) {
-    return tasks.map(({ id, name, aufgabe, done, locked }) => {
+    return tasks.map(({ id, name, aufgabe, done, locked, last }) => {
       const button = el('button', { type: 'button', className: done ? 'done' : '', disabled: !!locked },
         svg('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="17" height="17" rx="3"/><path pathLength="1" d="m6 11.5 5 5.5L22 3"/></svg>'),
-        el('span', { className: 'task', textContent: aufgabe ?? name }), el('span', { className: 'place', textContent: name }));
+        el('span', { className: 'task', textContent: aufgabe ?? name }), el('span', { className: 'place', textContent: last ? texts.start.finale : name }));
+      if (last) button.title = texts.start.finaleZu;
       if (done) button.append(el('span', { className: 'sr-only', textContent: ', erledigt' }));
       if (id === current) button.setAttribute('aria-current', 'true');
       button.addEventListener('click', () => choose(id));
@@ -169,8 +185,8 @@ export function createUi(texts, learning, tuning) {
       $('#scene').setAttribute('aria-label', `Spielfeld: ${text.name}`);
     },
     /** tasks: [{ id, name, aufgabe, done }], choose(id) wählt einen Raum. */
-    setTaskList(tasks, current, choose) {
-      $('#skip').hidden = !tasks.some((t) => t.locked);
+    setTaskList(tasks, current, choose, skippable) {
+      $('#skip').hidden = !skippable;
       const list = $('#task-list');
       const focused = [...list.children].findIndex((li) => li.contains(document.activeElement));
       list.replaceChildren(...taskRows(tasks, current, choose));
@@ -223,7 +239,7 @@ export function createUi(texts, learning, tuning) {
       $('#coach-keys').replaceChildren(...(pad ? (gamepad ? [keycap(gamepad)] : []) : tasten.map(keycap)));
       $('#coach-text').textContent = text;
     },
-    /** Arztbrief zum Lesen: { von, text, tipp }, null klappt ihn zu. */
+    /** Karte zum Lesen, etwa der Arztbrief: { von, text, tipp, offen }, null klappt sie zu. */
     letter(brief) {
       $('#brief').hidden = !brief;
       if (!brief) return;
@@ -231,6 +247,7 @@ export function createUi(texts, learning, tuning) {
       $('#brief-text').textContent = brief.text;
       $('#brief-tip').hidden = !brief.tipp;
       $('#brief-tip').textContent = brief.tipp;
+      $('#brief-open').textContent = brief.offen;
     },
     /** Wunschzettel zum Dienstplan: [{ name, farbe, wunsch, seen, carried, tag, mood }], null blendet ihn aus. */
     roster(people) {
@@ -264,7 +281,7 @@ export function createUi(texts, learning, tuning) {
     setTubes(tubes) {
       $('#tubes').hidden = !tubes.length;
       const families = new Set(tubes.map((t) => t.family));
-      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel, families.has('plunger') && texts.anzeige.poempel, families.has('form') && texts.anzeige.formulare, families.has('letter') && texts.anzeige.briefe, families.has('shift') && texts.anzeige.dienstplan, families.has('crate') && texts.anzeige.kartons, families.has('powerCell') && texts.anzeige.akku, families.has('magazine') && texts.anzeige.zeitschriften].filter(Boolean).join(', ');
+      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel, families.has('plunger') && texts.anzeige.poempel, families.has('form') && texts.anzeige.formulare, families.has('letter') && texts.anzeige.briefe, families.has('shift') && texts.anzeige.dienstplan, families.has('crate') && texts.anzeige.kartons, families.has('electrode') && texts.anzeige.elektroden, families.has('vaccine') && texts.anzeige.impfstoffe, families.has('record') && texts.anzeige.akten, families.has('instrument') && texts.anzeige.instrumente, families.has('claim') && texts.anzeige.fehler, families.has('powerCell') && texts.anzeige.akku, families.has('magazine') && texts.anzeige.zeitschriften].filter(Boolean).join(', ');
       const magazines = tubes.filter((t) => t.family === 'magazine');
       const got = magazines.filter((t) => t.state !== 'lying').length;
       const shelved = magazines.every((t) => t.state === 'sorted');
@@ -324,6 +341,27 @@ export function createUi(texts, learning, tuning) {
       if ($('#airing-label').textContent !== label) $('#airing-label').textContent = label;
       $('#airing').classList.toggle('warn', warn);
       $('#airing-bar').style.transform = `scaleX(${left / total})`;
+    },
+    /** Thermometer für den getragenen Impfstoff, die Skala reicht von 0 bis 10 Grad. null blendet es aus. */
+    setTemperature(value, { min, max }, heated) {
+      $('#temp').hidden = value === null;
+      if (value === null) return;
+      const box = $('#temp');
+      box.classList.toggle('warn', value > max - 1 || value < min + 0.4);
+      box.classList.toggle('heated', heated);
+      box.style.setProperty('--at', `${Math.min(100, value * 10)}%`);
+      box.style.setProperty('--from', `${min * 10}%`);
+      box.style.setProperty('--to', `${100 - max * 10}%`);
+      const text = `${value.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} °C`;
+      if ($('#temp-value').textContent !== text) $('#temp-value').textContent = text;
+    },
+    /** Lebensbalken des Endgegners: { left, total }, null blendet ihn aus. */
+    setBoss(boss) {
+      $('#boss').hidden = !boss;
+      if (!boss) return;
+      if ($('#boss-row').childElementCount !== boss.total) $('#boss-row').replaceChildren(...Array.from({ length: boss.total }, () => el('i')));
+      [...$('#boss-row').children].forEach((n, i) => n.classList.toggle('gone', i >= boss.left));
+      $('#boss-row').setAttribute('aria-label', `noch ${boss.left} von ${boss.total} Fehlern`);
     },
     toast(text, seconds = 4, values = {}) {
       $('#toast').textContent = fill(text, values);

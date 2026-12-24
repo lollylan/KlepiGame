@@ -1,0 +1,25 @@
+{
+  "_hinweis": "Fehlermeldungen des Fehlerteufels und die Stationen, an denen man sie behebt. Aufbau wie diagnosen.json: Schild (name, farbe, bild), dazu Meldungen (briefe) mit von und text und ein tipp nach einem Fehlgriff. bild: karte, befund, doppelt oder kalender. Erfundene Personen, Texte fachlich noch zu prüfen.",
+  "sorten": {
+    "a": { "name": "Karte einlesen", "farbe": "#3f9a58", "bild": "karte", "wofuer": "", "tipp": "Hier fehlt etwas aus Plastik mit Chip.",
+      "briefe": [
+        { "von": "Fehler bei Frau Blitz", "text": "War im Quartal dreimal da, aber die Gesundheitskarte lag jedes Mal zu Hause." },
+        { "von": "Fehler bei Herrn Schussel", "text": "Kein Versichertennachweis für dieses Quartal vorhanden." }
+      ] },
+    "b": { "name": "Diagnose ergänzen", "farbe": "#7a55c7", "bild": "befund", "wofuer": "", "tipp": "Was gemacht wurde, steht da. Warum, steht nirgends.",
+      "briefe": [
+        { "von": "Fehler bei Herrn Rätsel", "text": "Eine Leistung ist eingetragen, aber niemand weiß, welche Krankheit dahintersteckt." },
+        { "von": "Fehler bei Frau Nebel", "text": "Untersucht, beraten, behandelt. Das Feld für den ICD-Code ist leer." }
+      ] },
+    "c": { "name": "Doppeltes streichen", "farbe": "#d8433b", "bild": "doppelt", "wofuer": "", "tipp": "Einmal reicht. Das zweite Mal muss weg.",
+      "briefe": [
+        { "von": "Fehler bei Frau Echo", "text": "Ein einziger Besuch, aber dieselbe Ziffer steht zweimal da. Steht zweimal da." },
+        { "von": "Fehler bei Herrn Zwilling", "text": "Ein Belastungs-EKG um 9 Uhr und noch eins um 9 Uhr. So schnell tritt niemand." }
+      ] },
+    "d": { "name": "Datum berichtigen", "farbe": "#e8833a", "bild": "kalender", "wofuer": "", "tipp": "Schau, wann das gewesen sein soll.",
+      "briefe": [
+        { "von": "Fehler bei Herrn Morgen", "text": "Der Hausbesuch war laut Eintrag am 31. Februar." },
+        { "von": "Fehler bei Frau Zukunft", "text": "Die Behandlung findet erst in drei Jahren statt, soll aber heute schon abgerechnet werden." }
+      ] }
+  }
+}

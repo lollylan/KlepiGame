@@ -1,0 +1,15 @@
+{
+  "_hinweis": "Die zehn Elektroden im EKG-Raum. Die Kürzel stehen in den Level-Dateien und legen den Platz auf der Puppe fest (src/heart.js), also nicht umbenennen. kurz steht auf der Elektrode, ort liest man beim Tragen, tipp nach einem Fehlgriff, wofuer beim richtigen Anlegen. Farben nach der in Europa üblichen IEC-Kennzeichnung. Texte sind Entwürfe, fachlich noch zu prüfen.",
+  "sorten": {
+    "ra": { "name": "Rote Elektrode", "kurz": "", "farbe": "#d8433b", "ort": "Gehört an den rechten Arm.", "tipp": "Die Puppe schaut dich an: Ihr rechter Arm liegt auf deiner linken Seite.", "wofuer": "Rot, rechter Arm." },
+    "la": { "name": "Gelbe Elektrode", "kurz": "", "farbe": "#f2d04a", "ort": "Gehört an den linken Arm.", "tipp": "Merkhilfe Ampel: Rot am rechten Arm, dann im Uhrzeigersinn Gelb und Grün.", "wofuer": "Gelb, linker Arm." },
+    "ll": { "name": "Grüne Elektrode", "kurz": "", "farbe": "#3f9a58", "ort": "Gehört an das linke Bein.", "tipp": "Merkhilfe Ampel: Rot, Gelb, Grün im Uhrzeigersinn. Grün ist das Bein auf deiner rechten Seite.", "wofuer": "Grün, linkes Bein. Die Ampel ist komplett." },
+    "rl": { "name": "Schwarze Elektrode", "kurz": "", "farbe": "#2b3440", "ort": "Gehört an das rechte Bein.", "tipp": "Nach der Ampel bleibt nur ein Bein übrig: das auf deiner linken Seite.", "wofuer": "Schwarz, rechtes Bein: Das ist die Erdung." },
+    "v1": { "name": "Brustwand V1", "kurz": "V1", "farbe": "#d8433b", "ort": "4. Zwischenrippenraum, rechts neben dem Brustbein.", "tipp": "Der 4. Zwischenrippenraum liegt zwischen der Rippe 4 und der Rippe 5. Rechts heißt: auf deiner linken Seite.", "wofuer": "V1, 4. Zwischenrippenraum rechts vom Brustbein." },
+    "v2": { "name": "Brustwand V2", "kurz": "V2", "farbe": "#f2d04a", "ort": "4. Zwischenrippenraum, links neben dem Brustbein.", "tipp": "Auf gleicher Höhe wie V1, nur auf der anderen Seite des Brustbeins.", "wofuer": "V2, 4. Zwischenrippenraum links vom Brustbein." },
+    "v3": { "name": "Brustwand V3", "kurz": "V3", "farbe": "#3f9a58", "ort": "Genau in der Mitte zwischen V2 und V4.", "tipp": "Erst V2 und V4 suchen, dann die Mitte. Deshalb klebt man V4 meistens vor V3.", "wofuer": "V3, zwischen V2 und V4." },
+    "v4": { "name": "Brustwand V4", "kurz": "V4", "farbe": "#8a5a35", "ort": "5. Zwischenrippenraum, unter der Mitte des linken Schlüsselbeins.", "tipp": "Folge der ersten gestrichelten Linie vom linken Schlüsselbein nach unten, bis zwischen die Rippen 5 und 6.", "wofuer": "V4, 5. Zwischenrippenraum in der Medioklavikularlinie." },
+    "v5": { "name": "Brustwand V5", "kurz": "V5", "farbe": "#2b3440", "ort": "Gleiche Höhe wie V4, vordere Achsellinie links.", "tipp": "Von V4 aus waagerecht weiter zur mittleren gestrichelten Linie.", "wofuer": "V5, auf Höhe von V4 in der vorderen Axillarlinie." },
+    "v6": { "name": "Brustwand V6", "kurz": "V6", "farbe": "#7a55c7", "ort": "Gleiche Höhe wie V4, mittlere Achsellinie links.", "tipp": "Von V4 aus waagerecht weiter, ganz außen an der linken Seite.", "wofuer": "V6, auf Höhe von V4 in der mittleren Axillarlinie." }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "_hinweis": "Stationen der Instrumentenaufbereitung. Die Reihenfolge hier ist die richtige Reihenfolge im Spiel. bild: tropfen, schild, lupe, paket oder dampf. Vereinfacht, fachlich noch zu prüfen.",
+  "instrumente": ["Schere", "Pinzette", "Nadelhalter"],
+  "sorten": {
+    "a": { "name": "Reinigen", "farbe": "#e8833a", "bild": "tropfen", "tipp": "Zuerst muss der grobe Schmutz herunter: Reinigen.", "wofuer": "Sauber! Unter Schmutz wirkt kein Desinfektionsmittel richtig." },
+    "b": { "name": "Des\u00adinfizieren", "farbe": "#7a55c7", "bild": "schild", "tipp": "Nach dem Reinigen kommt das Desinfizieren.", "wofuer": "Desinfiziert! Jetzt darf man es gefahrlos anschauen." },
+    "c": { "name": "Prüfen", "farbe": "#d9b23a", "bild": "lupe", "tipp": "Vor dem Verpacken wird geprüft: sauber, heil, beweglich?", "wofuer": "Geprüft: sauber, heil und beweglich." },
+    "d": { "name": "Ver\u00adpacken", "farbe": "#d8433b", "bild": "paket", "tipp": "Erst verpacken, dann sterilisieren. Sonst ist nach dem Auspacken alles wieder dahin.", "wofuer": "Verpackt und beschriftet." },
+    "e": { "name": "Sterili\u00adsieren", "farbe": "#3f9a58", "bild": "dampf", "tipp": "Ganz zuletzt kommt der Dampf.", "wofuer": "" }
+  }
+}
