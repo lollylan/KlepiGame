@@ -1,0 +1,8 @@
+{
+  "_hinweis": "Je Kabelsorte Name, Farbe (#rrggbb), Zeichen (kreis, dreieck, quadrat oder sechseck) und Fachtext eintragen. Die Kürzel a, b, c stehen in den Level-Dateien. Solange wofuer mit [PLATZHALTER beginnt, zeigt das Spiel den Text nicht an.",
+  "sorten": {
+    "a": { "name": "Netzwerkkabel", "farbe": "#e8833a", "zeichen": "kreis", "wofuer": "[PLATZHALTER: Was läuft bei uns lokal, was in der Cloud? Von Florian auszufüllen]" },
+    "b": { "name": "Telefonkabel", "farbe": "#3f9a58", "zeichen": "dreieck", "wofuer": "[PLATZHALTER: Was läuft bei uns lokal, was in der Cloud? Von Florian auszufüllen]" },
+    "c": { "name": "Serverkabel", "farbe": "#7a55c7", "zeichen": "quadrat", "wofuer": "[PLATZHALTER: Was läuft bei uns lokal, was in der Cloud? Von Florian auszufüllen]" }
+  }
+}

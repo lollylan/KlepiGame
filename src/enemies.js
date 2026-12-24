@@ -1,5 +1,4 @@
-// Gegner: bisher nur der Virenboden. Spätere Gegner (Faxgerät …) bekommen hier eigene Funktionen
-// mit derselben Form: update(dt), touches(player) und restart().
+// Gegner: Virenboden, Stromplatten und Faxgeräte. Jeder hat dieselbe Form: update(dt), touches(player) und restart().
 const RETURN_TIME = 0.5;   // so lange wachsen die Viren sichtbar nach, bevor sie wieder wirken
 export const WARN_TIME = 3; // so früh vor der Rückkehr wird gewarnt
 const EDGE = 0.1;          // kleine Kulanz am Feldrand
@@ -36,4 +35,125 @@ export function createVirusField(level) {
     },
   };
   return field;
+}
+
+/**
+ * Stromplatten. Mit kind schaltet das passende Kabel sie dauerhaft ab, mit pulse gehen sie im Takt an und aus.
+ * isDead(kind) sagt, ob das Kabel schon steckt.
+ */
+export function createPowerField(level, isDead) {
+  const half = level.cellSize / 2 - EDGE;
+  const groups = new Map();
+  for (const cell of level.blocks.filter((b) => b.type === 'powerFloor')) {
+    const { kind, pulse, phase } = cell.params;
+    const key = `${kind}|${pulse}|${phase}`;
+    if (!groups.has(key)) groups.set(key, { kind, pulse, phase: phase ?? 0, cells: [], live: true, warn: false });
+    groups.get(key).cells.push(cell);
+  }
+  let time = 0;
+  const field = {
+    groups: [...groups.values()], // live: Strom an, warn: geht gleich an
+    update(dt) {
+      time += dt;
+      for (const g of field.groups) {
+        const dead = !!g.kind && isDead(g.kind);
+        const beat = g.pulse ? (time / (2 * g.pulse) + g.phase) % 1 : 0; // erste Hälfte an, zweite aus
+        g.live = !dead && beat < 0.5;
+        g.warn = !dead && !g.live && (1 - beat) * 2 * g.pulse < 0.5;
+      }
+    },
+    /** Für immer aus: Hier darf man wieder anfangen. */
+    isSafe: (cell) => !!cell.params.kind && isDead(cell.params.kind),
+    touches: ({ pos, feetY }) => field.groups.some((g) => g.live && g.cells.some((c) => Math.abs(c.x - pos.x) < half && Math.abs(c.z - pos.z) < half
+      && feetY < c.y1 + 0.12 && feetY > c.y1 - 0.5)),
+    restart() { time = 0; field.update(0); },
+  };
+  field.restart();
+  return field;
+}
+
+const RING = 0.8;         // so lange klingelt das Fax, bevor es spuckt
+const AIM_LOCK = 0.25;    // so kurz vor dem Schuss steht die Richtung fest
+const SHEET_SPEED = 4.4;
+const SHEET_TOP = 0.42;   // so hoch fliegt das Papier, darüber hüpft man hinweg
+const GRACE = 1.2;        // Schonzeit nach einem Treffer
+export const faxSettings = (p) => ({ aim: p.aim === true, pause: p.seconds ?? 2.6, jam: p.duration ?? 10, range: p.range ?? 6 });
+
+/** Faxgeräte: klingeln, spucken Papier, und wer obendrauf springt, löst einen Papierstau aus. */
+export function createFaxes(level) {
+  const cs = level.cellSize;
+  const faxes = level.blocks.filter((b) => b.type === 'fax').map((block) => {
+    const turn = (block.facing * Math.PI) / 2;
+    return { block, ...faxSettings(block.params), home: turn, turn, timer: 0, jamLeft: 0, ringing: false, pressed: false, sheets: [] };
+  });
+  const blockedAt = (f, x, z) => level.isSolidAt(x, f.block.y0 + 0.25 * cs, z);
+  // Felder in der Schussbahn sind keine sicheren Punkte, sonst stünde man nach einem Treffer wieder mittendrin
+  for (const f of faxes) {
+    f.lane = new Set();
+    for (let d = 0.8; !f.aim; d += 0.5) {
+      const x = f.block.x + Math.sin(f.home) * d * cs;
+      const z = f.block.z + Math.cos(f.home) * d * cs;
+      if (blockedAt(f, x, z)) break;
+      f.lane.add(`${Math.round(x / cs * 2)},${Math.round(z / cs * 2)}`);
+    }
+  }
+  let grace = 0;
+  const api = {
+    list: faxes,
+    get jamLeft() { return Math.max(0, ...faxes.map((f) => f.jamLeft)); },
+    get jamTotal() { return faxes.find((f) => f.jamLeft === api.jamLeft)?.jam ?? 1; },
+    /** Kann ein Fax dieses Feld treffen? */
+    exposes: (b) => faxes.some((f) => b.y1 < f.block.y0 + SHEET_TOP * cs && b.y1 > f.block.y0 - cs && (f.aim
+      ? Math.hypot(b.x - f.block.x, b.z - f.block.z) < f.range * cs
+      : f.lane.has(`${Math.round(b.x / cs * 2)},${Math.round(b.z / cs * 2)}`))),
+    /** Liefert 'jam', wenn gerade jemand auf ein Fax gesprungen ist. */
+    update(dt, player) {
+      const events = [];
+      grace = Math.max(0, grace - dt);
+      for (const f of faxes) {
+        const { block } = f;
+        for (const s of f.sheets) { s.x += s.dx * dt; s.z += s.dz * dt; s.age += dt; }
+        f.sheets = f.sheets.filter((s) => s.age < 6 && !blockedAt(f, s.x, s.z));
+        const dx = player.pos.x - block.x;
+        const dz = player.pos.z - block.z;
+        const on = player.grounded && Math.abs(dx) < 0.62 * cs && Math.abs(dz) < 0.62 * cs && Math.abs(player.feetY - block.y1) < 0.12;
+        if (on && !f.pressed) {
+          f.jamLeft = f.jam;
+          f.timer = 0;
+          f.ringing = false;
+          events.push('jam');
+        }
+        f.pressed = on;
+        if (f.jamLeft > 0) { f.jamLeft = Math.max(0, f.jamLeft - dt); continue; }
+        const sees = !f.aim || (Math.hypot(dx, dz) < f.range * cs && Math.abs(player.feetY - block.y0) < 1.5 * cs);
+        if (!sees && !f.ringing) { f.timer = 0; continue; }
+        f.timer += dt;
+        f.ringing = f.timer > f.pause - RING;
+        if (f.aim && f.timer < f.pause - AIM_LOCK) f.turn = Math.atan2(dx, dz);
+        if (f.timer < f.pause) continue;
+        f.timer = 0;
+        f.ringing = false;
+        const [sin, cos] = [Math.sin(f.turn), Math.cos(f.turn)];
+        f.sheets.push({ x: block.x + sin * 0.75 * cs, z: block.z + cos * 0.75 * cs, y: block.y0, dx: sin * SHEET_SPEED * cs, dz: cos * SHEET_SPEED * cs, age: 0 });
+      }
+      return events;
+    },
+    /** Getroffen? Das Papier ist dann weg und es gibt eine kurze Schonzeit. */
+    touches(player) {
+      if (grace > 0) return false;
+      for (const f of faxes) {
+        const hit = f.sheets.find((s) => Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < 0.5 * cs && player.feetY < s.y + SHEET_TOP * cs && player.feetY > s.y - 0.6 * cs);
+        if (!hit) continue;
+        f.sheets.splice(f.sheets.indexOf(hit), 1);
+        grace = GRACE;
+        return true;
+      }
+      return false;
+    },
+    restart() {
+      grace = 0;
+      for (const f of faxes) Object.assign(f, { turn: f.home, timer: 0, jamLeft: 0, ringing: false, pressed: false, sheets: [] });
+    },
+  };
+  return api;
 }

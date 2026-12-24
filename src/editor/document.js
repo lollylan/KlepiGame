@@ -183,17 +183,21 @@ export function adviseLevel(level) {
     if (!marker) continue;
     const ground = under(marker);
     if (!ground || ground.y1 < marker.y0 - 0.01) tips.push(`${label} hat keinen Boden unter sich.`);
+    else if (type === 'robotStart' && ground.def.live) tips.push('Der Startplatz liegt auf einer Stromplatte. Klepi würde sofort zurückgesetzt.');
     else if (type === 'robotStart' && ground.def.hazard) tips.push('Der Startplatz liegt auf Virenboden. Klepi würde sofort zurückgesetzt.');
   }
   const airing = level.buttons.filter((b) => b.params.action !== 'slow');
   const targets = new Set(airing.map((b) => b.params.target));
   if (level.windows.some((w) => !targets.has(w.id))) tips.push('Ein Fenster lässt sich mit keinem Knopf öffnen.');
-  if (level.hazards.length && !airing.length && !level.tubes.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
+  if (level.hazards.length && !airing.length && !level.tubes.length && !level.cables.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
   const floating = level.blocks.filter((b) => b.layer > 0 && !b.def.marker && !b.def.merge
     && !level.blocks.some((o) => o.row === b.row && o.col === b.col && o.layer < b.layer && !o.def.marker && Math.abs(o.y1 - b.y0) < 0.01));
   if (floating.length) tips.push(floating.length === 1 ? 'Ein Baustein schwebt in der Luft.' : `${floating.length} Bausteine schweben in der Luft.`);
   const tubeKinds = new Set(level.tubes.map((t) => t.params.kind));
   if (level.racks.some((r) => !tubeKinds.has(r.params.kind))) tips.push('Ein Ständer bleibt leer: Zu seiner Sorte gibt es kein Röhrchen.');
+  const cableKinds = new Set(level.cables.map((c) => c.params.kind));
+  if (level.sockets.some((s) => !cableKinds.has(s.params.kind))) tips.push('Eine Buchse bleibt leer: Zu ihrer Sorte gibt es kein Kabel.');
+  if (level.blocks.some((b) => b.def.live && b.params.kind && !cableKinds.has(b.params.kind))) tips.push('Eine Stromplatte geht nie aus: Zu ihrer Sorte gibt es kein Kabel.');
   for (const c of level.blocks.filter((b) => b.type === 'centrifuge')) {
     // Becher gehen durch Möbel hindurch, das sieht falsch aus
     const { radius, height } = centrifugeSize(c.params);

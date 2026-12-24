@@ -10,7 +10,7 @@ const SLOTS = 4;   // Plätze je Ständer
 const TURN_FOR = { 3: 0, 4: Math.PI / 4 };
 
 /** Flaches Zeichen der Sorte, zusätzlich zur Farbe: hilft bei Farbschwäche. Liegt waagerecht, upright stellt es auf. */
-function sign(b, shape, size, color, x, y, z, upright = false) {
+export function sign(b, shape, size, color, x, y, z, upright = false) {
   const sides = SHAPES[shape];
   const geo = new THREE.CylinderGeometry(size, size, 0.02, sides).rotateY((TURN_FOR[sides] ?? 0) + (sides === 3 ? Math.PI : 0));
   if (upright) geo.rotateX(HALF);

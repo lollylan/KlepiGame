@@ -7,7 +7,7 @@
 
 export const FACINGS = { south: 0, east: 1, north: 2, west: 3 };
 export const WALL_HEIGHT = 3;
-export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich' }; // Wandfarben, Werte in shapes.js
+export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer' }; // Wandfarben, Werte in shapes.js
 export const BUTTON_ACTIONS = { ventilate: 'Fenster öffnen', slow: 'Zentrifugen bremsen' }; // was ein Knopf auslöst, siehe tasks.js
 export const TURNS = { left: 'linksherum', right: 'rechtsherum' };
 const COLLISION_HEIGHT = 8; // unsichtbar höher, damit niemand über die Wand hüpft
@@ -66,8 +66,19 @@ export const BLOCKS = {
   fridge: fixed(2),
   microscope: obstacle(0.5, 0.75),
   wasteBin: obstacle(0.6, 0.85),
-  tube: { marker: true, needsKind: true, shown: 0.75 },
-  rack: { ...obstacle(0.9, 1.75, 0.7), needsKind: true },
+  tube: { marker: true, kinds: 'tube', shown: 0.75 },
+  rack: { ...obstacle(0.9, 1.75, 0.7), kinds: 'tube' },
+  cable: { marker: true, kinds: 'cable', shown: 0.8 },
+  socket: { ...obstacle(0.9, 1.9, 0.42), kinds: 'cable' },
+  // kind: dieses Kabel schaltet den Strom ab. pulse: im Takt an und aus, phase 0.5 läuft gegengleich (siehe enemies.js)
+  powerFloor: { merge: true, fillsCell: true, live: true, kinds: 'cable', kindOptional: true, numbers: ['pulse', 'phase'], height: () => 1, boxes: () => column(1, 1) },
+  fax: { numbers: ['seconds', 'duration', 'range'], noSafePoint: true, height: () => 0.75, boxes: () => column(0.94, 0.75) },
+  paperBox: fixed(0.5),
+  switchCabinet: fixed(1.25),
+  serverRack: fixed(2),
+  battery: obstacle(0.94, 0.85),
+  serverTower: obstacle(0.96, 2.3),
+  acUnit: obstacle(0.9, 1.6),
   // Nabe in der Mitte, die Becher kreisen im Abstand radius (siehe machines.js)
   centrifuge: { ...obstacle(0.8, 0.8), numbers: ['radius', 'seconds', 'height'], heightRange: [0.3, 2, 0.05, 0.75], wide: (p) => (p.radius ?? 2.5) + 0.6 },
   brochures: obstacle(0.6, 1.5),

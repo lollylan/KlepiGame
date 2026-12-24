@@ -2,6 +2,8 @@
 import { inspectLevel } from '../level-loader.js';
 import { createRobotView } from '../robot-view.js';
 import { editorDraft } from '../storage.js';
+import { cableKind, cableKindIds, loadCableKinds } from '../cable-kinds.js';
+import { faxSettings } from '../enemies.js';
 import { loadTubeKinds, tubeKind, tubeKindIds } from '../tube-kinds.js';
 import { BLOCKS, BUTTON_ACTIONS, FACINGS, THEMES, TURNS, WALL_HEIGHT } from '../block-types.js';
 import {
@@ -30,7 +32,7 @@ const VIEW_HINT = ' Mausrad zoomt, mit Leertaste verschieben.';
 
 async function main() {
   const canvas = $('#board');
-  const [settings] = await Promise.all([loadGameSettings(), loadTubeKinds()]);
+  const [settings] = await Promise.all([loadGameSettings(), loadTubeKinds(), loadCableKinds()]);
   const robot = await createRobotView(settings.figur);
   let board;
   try {
@@ -317,10 +319,43 @@ async function main() {
       fields.push(range('Höhe', 'height', params.height ?? heightRange[3], heightRange, 'Felder'));
       fields.push(el('p', { className: 'note', textContent: 'Klepi springt 1 Feld hoch. Höheres braucht eine Stufe davor.' }));
     }
-    if (BLOCKS[type].needsKind) {
-      const ids = tubeKindIds();
-      fields.push(select('Sorte', 'kind', params.kind, [...new Set([params.kind, ...ids])].map((id) => [id, ids.includes(id) ? tubeKind(id).name : `${id} (fehlt in roehrchen.json)`])));
-      fields.push(el('p', { className: 'note', textContent: type === 'tube' ? 'Klepi nimmt es im Vorbeigehen mit und steckt es in einen Ständer derselben Sorte.' : 'Farben und Namen stehen in content/roehrchen.json.' }));
+    if (BLOCKS[type].kinds) {
+      const [ids, kind, file] = BLOCKS[type].kinds === 'cable' ? [cableKindIds(), cableKind, 'kabel.json'] : [tubeKindIds(), tubeKind, 'roehrchen.json'];
+      const options = [...new Set([params.kind, ...ids])].filter(Boolean).map((id) => [id, ids.includes(id) ? kind(id).name : `${id} (fehlt in ${file})`]);
+      if (BLOCKS[type].kindOptional) options.unshift(['', 'kein Kabel']);
+      fields.push(select(type === 'powerFloor' ? 'Schaltet ab' : 'Sorte', 'kind', params.kind, options));
+      const notes = {
+        tube: 'Klepi nimmt es im Vorbeigehen mit und steckt es in einen Ständer derselben Sorte.',
+        cable: 'Klepi zieht es hinter sich her und steckt es in eine Buchse derselben Sorte.',
+        powerFloor: 'Steckt dieses Kabel, ist die Platte für immer aus.',
+      };
+      fields.push(el('p', { className: 'note', textContent: notes[type] ?? `Farben und Namen stehen in content/${file}.` }));
+    }
+    if (type === 'powerFloor') {
+      const beat = select('Strom', 'pulse', params.pulse ? 'takt' : '', [['', 'dauerhaft'], ['takt', 'im Takt']]);
+      beat.querySelector('select').addEventListener('change', (event) => {
+        event.stopImmediatePropagation();
+        change(event.target.value ? { pulse: 1.6 } : { pulse: undefined, phase: undefined }, true);
+      }, { capture: true });
+      fields.push(beat);
+      if (params.pulse) {
+        fields.push(range('An und aus je', 'pulse', params.pulse, [0.8, 4, 0.1], 's'));
+        const shift = select('Beginnt', 'phase', params.phase ? '0.5' : '', [['', 'an'], ['0.5', 'aus (gegengleich)']]);
+        shift.querySelector('select').addEventListener('change', (event) => {
+          event.stopImmediatePropagation();
+          change({ phase: event.target.value ? 0.5 : undefined }, true);
+        }, { capture: true });
+        fields.push(shift);
+      }
+    }
+    if (type === 'fax') {
+      const { aim, pause, jam, range: reach } = faxSettings(params);
+      const input = el('input', { type: 'checkbox', checked: aim });
+      input.addEventListener('change', () => change({ aim: input.checked || undefined, range: undefined }, true));
+      fields.push(el('label', { className: 'field check' }, input, el('span', { textContent: 'zielt auf Klepi' })));
+      if (aim) fields.push(range('Reichweite', 'range', reach, [3, 12, 0.5], 'Felder'));
+      fields.push(range('Alle', 'seconds', pause, [1.5, 6, 0.1], 's'));
+      fields.push(range('Papierstau', 'duration', jam, [4, 30, 1], 's'));
     }
     if (type === 'centrifuge') {
       fields.push(select('Drehung', 'turn', params.turn ?? 'left', Object.entries(TURNS)));

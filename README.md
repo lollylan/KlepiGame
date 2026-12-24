@@ -1,6 +1,6 @@
 # Roboter rettet das Quartal (Arbeitstitel)
 
-Kleines 3D-Hüpfspiel im Browser. Stand: Etappe 3, Wartezimmer, Labor und ein Level-Editor.
+Kleines 3D-Hüpfspiel im Browser. Stand: Etappe 4, Wartezimmer, Labor, Serverraum und ein Level-Editor.
 Reine statische Seite ohne Server, ohne Build-Schritt, ohne Tracking und Cookies. Der Spielstand bleibt im Browser.
 
 ## Lokal starten
@@ -66,6 +66,11 @@ Alles steht in `content/roehrchen.json`, je Sorte ein Eintrag. Eine Änderung gi
 Eingetragen sind Rot für EDTA, Grün für Citrat und Braun für Serum. Nutzt eine Praxis andere Röhrchen, hier Farbe und Name ändern.
 Neue Sorten bekommen ein eigenes Kürzel, z. B. `"d"`. Die Kürzel stehen in den Level-Dateien, vorhandene also nicht umbenennen.
 
+## Kabel
+
+`content/kabel.json` ist genauso aufgebaut wie die Datei für die Röhrchen und gilt für Kabel, Buchsen, Stromplatten, Anzeige und Editor.
+Namen und Farben sind Vorschläge ohne fachliche Bedeutung. Die Texte unter `wofuer` sind noch Platzhalter.
+
 ## Level-Editor
 
 Webserver starten (siehe oben) und <http://localhost:8000/editor.html> öffnen.
@@ -127,6 +132,11 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 | `tube` (Röhrchen), `rack` (Ständer) | `kind`: Kürzel aus `content/roehrchen.json`; das Ziel geht erst auf, wenn alle Röhrchen stecken |
 | `centrifuge` | `turn`: `left` (normal) oder `right`, `radius` (normal 2.5), `seconds` je Runde (11), `height` der Becher (0.75). Zum Umsteigen zwei gegenläufige mit gleicher Rundenzeit aufstellen, Naben 7 Felder auseinander. Im Schwenkbereich nichts Hohes aufstellen, die Becher gehen hindurch. |
 | `button` | `id`, `duration` in Sekunden, `action`: `ventilate` (normal, dazu `target` mit dem Fenster) oder `slow` (bremst alle Zentrifugen im Raum) |
+| `paperBox` (Papierkarton), `switchCabinet` (Netzwerkschrank), `serverRack` (Serverschrank) | Höhe 0.5, 1.25 und 2, dazu `facing` |
+| `battery` (Notstrom-Batterie), `serverTower` (hoher Server), `acUnit` (Klimagerät) | nicht erklimmbar, dazu `facing` |
+| `cable` (Kabel), `socket` (Buchse) | `kind`: Kürzel aus `content/kabel.json`; das Ziel geht erst auf, wenn alle Kabel stecken |
+| `powerFloor` (Stromplatte) | `kind`: Stecken alle Kabel dieser Sorte, ist die Platte aus. `pulse`: Strom im Takt, so viele Sekunden an und aus; `phase: 0.5` läuft gegengleich. Ohne Angaben ist der Strom immer an. |
+| `fax` (Faxgerät) | spuckt alle `seconds` (2.6) ein Blatt in Richtung `facing`; `aim: true` zielt auf Klepi, wenn er näher als `range` (6 Felder) ist. Ein Sprung aufs Dach gibt `duration` Sekunden (10) Papierstau. Ein Treffer lässt ein getragenes Kabel zurückschnurren. |
 | `robotStart`, `goal` | je genau einmal |
 
 ### Höhenstufen
@@ -154,11 +164,11 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `simulation.js` | ein Raum ohne Grafik: Physik, Spieler, Gegner, Aufgaben |
 | `physics.js`, `player.js` | Kollisionen; Laufen und Springen |
 | `level-loader.js`, `block-types.js` | Level prüfen; Katalog der Bausteine |
-| `enemies.js`, `tasks.js` | Gegner; Knöpfe, Röhrchen und Ziel |
-| `machines.js`, `tube-kinds.js` | Zentrifuge; Röhrchensorten |
+| `enemies.js`, `tasks.js` | Virenboden, Stromplatten und Faxgeräte; Knöpfe, Röhrchen, Kabel und Ziel |
+| `machines.js`, `tube-kinds.js`, `cable-kinds.js` | Zentrifuge; Röhrchensorten; Kabelsorten |
 | `input.js`, `camera.js` | Eingabe; Kamera |
 | `ui.js`, `style.css` | Oberfläche |
-| `level-view.js`, `furniture.js`, `lab-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
+| `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |

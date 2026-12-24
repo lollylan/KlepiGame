@@ -82,9 +82,11 @@ export function inspectLevel(json, file = 'unbenannt') {
       problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so ein Fenster gibt es im Raum nicht.`);
     }
   }
-  const rackKinds = new Set(blocks.filter((b) => b.type === 'rack').map((b) => b.params.kind));
-  for (const b of blocks) {
-    if (b.type === 'tube' && b.params.kind && !rackKinds.has(b.params.kind)) problems.push(`Für Röhrchen der Sorte „${b.params.kind}“ fehlt ein Ständer.`);
+  for (const [type, target, label, place] of [['tube', 'rack', 'Röhrchen', 'ein Ständer'], ['cable', 'socket', 'Kabel', 'eine Buchse']]) {
+    const targets = new Set(blocks.filter((b) => b.type === target).map((b) => b.params.kind));
+    for (const b of blocks) {
+      if (b.type === type && b.params.kind && !targets.has(b.params.kind)) problems.push(`Für ${label} der Sorte „${b.params.kind}“ fehlt ${place}.`);
+    }
   }
   return { level: broken ? null : buildLevel(json, file, cellSize, width, depth, blocks), problems: [...new Set(problems)] };
 }
@@ -111,7 +113,7 @@ function readLegend(source, problems) {
     if (type === 'button' && params.action !== undefined && !Object.hasOwn(BUTTON_ACTIONS, params.action)) problems.push(`${at}: „action“ muss eines davon sein: ${Object.keys(BUTTON_ACTIONS).join(', ')}.`);
     if (type === 'centrifuge' && params.turn !== undefined && !Object.hasOwn(TURNS, params.turn)) problems.push(`${at}: „turn“ muss left oder right sein.`);
     if (def.needsTarget && params.action !== 'slow' && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters).`);
-    if (def.needsKind && !(typeof params.kind === 'string' && params.kind)) problems.push(`${at}: „${type}“ braucht eine Sorte, z. B. "kind": "a" (siehe content/roehrchen.json).`);
+    if (def.kinds && !(def.kindOptional && params.kind === undefined) && !(typeof params.kind === 'string' && params.kind)) problems.push(`${at}: „${type}“ braucht eine Sorte, z. B. "kind": "a" (siehe content/${def.kinds === 'cable' ? 'kabel' : 'roehrchen'}.json).`);
     for (const key of def.numbers ?? []) {
       if (params[key] !== undefined && !(typeof params[key] === 'number' && params[key] > 0)) problems.push(`${at}: „${key}“ muss eine Zahl größer als 0 sein.`);
     }
@@ -175,12 +177,19 @@ function buildLevel(json, file, cs, width, depth, blocks) {
     buttons: blocks.filter((b) => b.type === 'button'),
     tubes: blocks.filter((b) => b.type === 'tube'),
     racks: blocks.filter((b) => b.type === 'rack'),
+    cables: blocks.filter((b) => b.type === 'cable'),
+    sockets: blocks.filter((b) => b.type === 'socket'),
     windows: groupWindows(blocks.filter((b) => b.type === 'window')),
     /** Baustein, auf dessen Oberkante die Füße an dieser Stelle stehen, sonst null. */
     blockUnder(x, feetY, z) {
       const col = Math.round(x / cs + (width - 1) / 2);
       const row = Math.round(z / cs + (depth - 1) / 2);
       return columns.get(`${row},${col}`)?.find((b) => Math.abs(b.y1 - feetY) < 0.12) ?? null;
+    },
+    /** Steckt dieser Punkt in einem Baustein oder außerhalb des Raums? */
+    isSolidAt(x, y, z) {
+      const column = columns.get(`${Math.round(z / cs + (depth - 1) / 2)},${Math.round(x / cs + (width - 1) / 2)}`);
+      return !column || column.some((b) => b.y0 < y && b.y1 > y);
     },
     /** true, wenn über dem Baustein nichts weiter steht. */
     isTop: (b) => columns.get(`${b.row},${b.col}`).every((o) => o.y1 <= b.y1),

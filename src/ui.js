@@ -1,4 +1,5 @@
 // Oberfläche: Zettel, Uhr, Meldungen und Einstellfeld. Alle Texte kommen aus content/.
+import { cableKind } from './cable-kinds.js';
 import { SHAPES, signColor, tubeKind } from './tube-kinds.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -19,9 +20,9 @@ const FINE_SLIDERS = {
   kamerawinkel: [15, 65, 1], griffigkeit: [8, 90, 1], kulanzzeit: [0, 0.3, 0.01], vormerkzeit: [0, 0.3, 0.01],
 };
 
-/** Kappe eines Röhrchens als kleines Bild: Farbe, Zeichen und Zustand. */
-function capIcon({ kind, state }) {
-  const { farbe, zeichen } = tubeKind(kind);
+/** Röhrchenkappe oder Kabelstecker als kleines Bild: Farbe, Zeichen und Zustand. */
+function capIcon({ kind, state, family }) {
+  const { farbe, zeichen } = (family === 'cable' ? cableKind : tubeKind)(kind);
   const n = SHAPES[zeichen];
   const start = n === 4 ? Math.PI / 4 : -Math.PI / 2;
   const points = Array.from({ length: n }, (_, i) => [14 + Math.cos(start + (i / n) * Math.PI * 2) * 6.5, 14 + Math.sin(start + (i / n) * Math.PI * 2) * 6.5].map((v) => v.toFixed(1)).join()).join(' ');
@@ -48,7 +49,6 @@ export function createUi(texts, learning, game, tuning) {
   }
   $('#play').textContent = texts.start.knopf;
   $('#rooms-label').textContent = texts.start.raumwahl;
-  $('#tubes-label').textContent = texts.anzeige.roehrchen;
   $('#clear').textContent = texts.start.loeschen;
   $('#parts-label').textContent = texts.anzeige.teile;
   $('#tuning-toggle span').textContent = texts.anzeige.regler;
@@ -163,25 +163,28 @@ export function createUi(texts, learning, game, tuning) {
       $('#parts').setAttribute('aria-label', `${count} von ${game.teileGesamt} Teilen`);
       $('#parts').setAttribute('role', 'img');
     },
-    /** tubes: [{ kind, state }], leer blendet die Anzeige aus. */
+    /** Röhrchen und Kabel: [{ kind, state, family }], leer blendet die Anzeige aus. */
     setTubes(tubes) {
       $('#tubes').hidden = !tubes.length;
+      const families = new Set(tubes.map((t) => t.family));
+      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel].filter(Boolean).join(', ');
       $('#tubes-row').replaceChildren(...tubes.map(capIcon));
       $('#tubes-row').setAttribute('role', 'img');
-      $('#tubes-row').setAttribute('aria-label', `${tubes.filter((t) => t.state === 'sorted').length} von ${tubes.length} einsortiert`);
+      $('#tubes-row').setAttribute('aria-label', `${tubes.filter((t) => t.state === 'sorted').length} von ${tubes.length} eingesteckt`);
     },
     showEnd({ roomId, room, next, minutes, virusHits, parts }) {
       const t = texts.abschluss;
+      const hits = room.treffer ?? t.viren;
       ui.hideToast();
       $('#hud').hidden = true;
       drawDocument(parts);
       $('#end-title').textContent = room.titel;
       $('#end-text').textContent = fill(room.text, { uhr: formatTime(minutes) });
-      $('#end-virus').textContent = fill(virusHits === 0 ? t.viren.null : virusHits === 1 ? t.viren.einer : t.viren.viele, { zahl: virusHits });
+      $('#end-virus').textContent = fill(virusHits === 0 ? hits.null : virusHits === 1 ? hits.einer : hits.viele, { zahl: virusHits });
       $('#next').hidden = !next;
       $('#next').textContent = next ? fill(t.weiter, { raum: next.name }) : '';
       $('#end-next').hidden = !!next;
-      $('#end-next').textContent = t.ende;
+      $('#end-next').textContent = parts >= game.teileGesamt ? t.ende : t.endeUnvollstaendig;
       const lesson = learning[roomId];
       $('#learn').hidden = !lesson?.text;
       $('#learn').classList.toggle('draft', !!lesson?.text?.startsWith('[PLATZHALTER'));
@@ -198,14 +201,13 @@ export function createUi(texts, learning, game, tuning) {
       $('#hour').style.transform = `rotate(${minutes / 2}deg)`;
       $('#minute').style.transform = `rotate(${Math.floor(minutes) * 6}deg)`;
     },
-    /** Balken oben: offene Fenster gehen vor, sonst zeigt er die gebremsten Zentrifugen. */
-    setTimer({ airing, airingTotal, slowLeft, slowTotal }, warnTime) {
-      const windows = airing > 0;
-      const [left, total] = windows ? [airing, airingTotal] : [slowLeft, slowTotal];
+    /** Balken oben: timers sind [{ left, total, label, ending, danger }], der erste laufende gilt. */
+    setTimer(timers, warnTime) {
+      const { left, total, label: running, ending, danger } = timers.find((t) => t.left > 0) ?? { left: 0 };
       $('#airing').hidden = left <= 0;
       if (left <= 0) return;
-      const warn = windows && left < warnTime;
-      const label = windows ? texts.anzeige[warn ? 'virenKommen' : 'fensterOffen'] : texts.anzeige[left < warnTime ? 'gleichSchnell' : 'gebremst'];
+      const warn = !!danger && left < warnTime;
+      const label = texts.anzeige[left < warnTime ? ending : running];
       if ($('#airing-label').textContent !== label) $('#airing-label').textContent = label;
       $('#airing').classList.toggle('warn', warn);
       $('#airing-bar').style.transform = `scaleX(${left / total})`;

@@ -14,6 +14,9 @@
     "teile": "Abrechnung",
     "fensterOffen": "Fenster offen",
     "roehrchen": "Röhrchen",
+    "kabel": "Kabel",
+    "papierstau": "Papierstau im Fax",
+    "faxErwacht": "Das Fax rappelt sich auf!",
     "gebremst": "Zentrifugen gebremst",
     "gleichSchnell": "Gleich drehen sie wieder auf!",
     "virenKommen": "Gleich kommen die Viren zurück!",
@@ -39,13 +42,38 @@
     ],
     "alleEinsortiert": "Alle Röhrchen stecken, die Glashaube geht auf. Schnapp dir den Dateiteil!",
     "verschlossen": "Die Glashaube klemmt, bis alle Röhrchen einsortiert sind. Es fehlen noch: {zahl}.",
+    "kabelGenommen": "{name} im Schlepptau! Jetzt zur Buchse mit derselben Farbe und demselben Zeichen.",
+    "eingesteckt": ["Klick, sitzt! Der Strom auf diesen Platten ist aus.", "Eingesteckt. Es brummt jetzt deutlich zufriedener.", "Passt! Eine Stolperfalle weniger."],
+    "falscheBuchse": [
+      "Passt nicht, auch nicht mit Schmackes. Such dasselbe Zeichen.",
+      "Diese Buchse hat andere Pläne. Farbe und Zeichen müssen passen.",
+      "Dreimal gedreht, immer noch falsch. Vielleicht die andere Buchse?"
+    ],
+    "alleEingesteckt": "Alle Kabel stecken, die Glashaube geht auf. Schnapp dir den Dateiteil!",
+    "kabelFehlen": "Die Glashaube klemmt ohne Strom. Kabel, die noch fehlen: {zahl}.",
+    "papierstau": "Papierstau! Das Fax hat jetzt erst mal mit sich selbst zu tun.",
+    "strom": [
+      "Bzzt! Leuchtet eine Platte pink, ist Strom drauf.",
+      "Kurz elektrisiert, weiter geht’s. Das Zeichen auf der Platte verrät das Kabel dazu.",
+      "Autsch. Spannend war es ja, aber bitte ohne Spannung."
+    ],
+    "fax": [
+      "Volltreffer! 14 Seiten Werbung, bitte zurückrufen.",
+      "Das Fax hat dich erwischt. Wenn es klingelt: ausweichen oder drüberhüpfen.",
+      "Schon wieder ein Fax. Spring dem Gerät aufs Dach, dann hat es Papierstau."
+    ],
+    "faxKabel": [
+      "Fax im Gesicht, Kabel weg! Es ist zurück auf seine Trommel geschnurrt.",
+      "Das Fax hat dich erwischt, das Kabel liegt wieder am Anfang. Erst Papierstau, dann tragen."
+    ],
     "gefallen": "Hoppla, das war außerhalb der Sprechzeiten. Weiter geht’s."
   },
   "abschluss": {
     "viren": { "null": "Virenkontakte: keiner. Vorbildlich!", "einer": "Virenkontakte: einer.", "viele": "Virenkontakte: {zahl}." },
     "weiter": "Weiter: {raum}",
     "nochmal": "Nochmal spielen",
-    "ende": "Der Serverraum ist noch abgeschlossen. Er kommt in einer späteren Etappe."
+    "ende": "Alle drei Teile sind zusammen, die Abrechnung ist gerettet. Feierabend, Klepi!",
+    "endeUnvollstaendig": "Zur ganzen Abrechnung fehlt noch etwas. Die übrigen Räume findest du nach dem Neuladen auf dem Startzettel."
   },
   "raeume": {
     "wartezimmer": {
@@ -73,6 +101,20 @@
       "auftrag": "Nimm das erste Röhrchen gleich neben dir und bring es zum passenden Ständer.",
       "titel": "Teil 2 ist gerettet!",
       "text": "Es ist {uhr} Uhr. Alles steckt, wo es hingehört, und die Zentrifugen haben endlich mal jemanden mitgenommen."
+    },
+    "serverraum": {
+      "name": "Serverraum",
+      "uhrStart": "21:00",
+      "zettel": [
+        "Lieber Klepi,",
+        "der Putzwagen ist im Serverraum hängen geblieben, jetzt sind drei Kabel draußen. Teil 3 liegt hinten rechts unter der Glashaube. Sie geht erst auf, wenn alle Kabel stecken.",
+        "Zieh jedes Kabel zur Buchse mit derselben Farbe und demselben Zeichen, dann geht der Strom auf den passenden Platten aus. Und Vorsicht, das Fax lebt noch! Ein Sprung auf sein Dach hilft eine Weile.",
+        "Danke! Dein Praxisteam"
+      ],
+      "auftrag": "Nimm das Kabel neben dir und zieh es zur Buchse mit demselben Zeichen.",
+      "titel": "Teil 3 ist gerettet!",
+      "text": "Es ist {uhr} Uhr. Alle Kabel stecken, und das Fax überlegt, ob es in Rente geht.",
+      "treffer": { "null": "Stromschläge und Faxtreffer: keiner. Vorbildlich!", "einer": "Stromschläge und Faxtreffer: einer.", "viele": "Stromschläge und Faxtreffer: {zahl}." }
     }
   },
   "regler": {

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { COLORS } from './shapes.js';
 import { drawRack } from './lab-view.js';
+import { drawSocket } from './server-view.js';
 
 const BOOKS = ['#e2574c', '#f2f0e6', '#2f6fc4', '#ffc531', '#3f9a58'];
 const TOYS = ['#e2574c', '#ffc531', '#3f9a58', '#f2f0e6'];
@@ -24,6 +25,18 @@ function compartments(height, wish) {
   const count = Math.max(1, Math.round((height - 0.2) / wish));
   const size = (height - 0.2) / count;
   return Array.from({ length: count }, (_, i) => ({ y: 0.1 + i * size, size }));
+}
+
+/** Serverschrank ohne Deckel: Einschübe mit Lämpchen. */
+function server(b, height, seed) {
+  b.box(0.94, height, 0.9, '#38495c', 0, height / 2, -0.02);
+  const rows = Math.floor((height - 0.2) / 0.24);
+  for (let i = 0; i < rows; i++) {
+    const y = 0.22 + i * 0.24;
+    b.box(0.8, 0.19, 0.03, COLORS.screen, 0, y, 0.44);
+    b.box(0.34, 0.03, 0.02, COLORS.robotDark, -0.16, y, 0.46);
+    for (let k = 0; k < 3; k++) b.box(0.05, 0.05, 0.02, (seed * 3 + i * 5 + k) % 4 ? '#5fd38a' : COLORS.metal, 0.14 + k * 0.1, y, 0.46);
+  }
 }
 
 export const FURNITURE = {
@@ -227,4 +240,39 @@ export const FURNITURE = {
     b.box(0.2, 0.05, 0.12, COLORS.ink, 0, 0.05, 0.24);
   },
   rack: (b, p) => drawRack(b, p),
+  socket: (b, p) => drawSocket(b, p),
+  paperBox(b) {
+    b.box(0.92, 0.4, 0.92, '#c79a63', 0, 0.2, 0).box(0.3, 0.41, 0.93, '#e0c79b', 0, 0.2, 0);
+    b.box(0.34, 0.18, 0.02, COLORS.paper, 0.24, 0.2, 0.47);
+    pad(b, 0.5);
+  },
+  switchCabinet(b, p, seed) {
+    b.box(0.94, 1.14, 0.88, COLORS.robotDark, 0, 0.6, -0.02);
+    for (let i = 0; i < 4; i++) {
+      b.box(0.8, 0.2, 0.03, COLORS.screen, 0, 0.24 + i * 0.25, 0.43);
+      for (let k = 0; k < 6; k++) b.box(0.07, 0.08, 0.02, (seed + i + k) % 3 ? COLORS.robot : COLORS.leaf, -0.3 + k * 0.12, 0.24 + i * 0.25, 0.45);
+    }
+    pad(b, 1.25);
+  },
+  serverRack(b, p, seed) {
+    server(b, 1.9, seed);
+    pad(b, 2);
+  },
+  // Schmaler Kopf mit Lüftern: hier kommt niemand hinauf, also keine blaue Fläche
+  serverTower(b, p, seed) {
+    server(b, 2.1, seed);
+    for (const x of [-0.22, 0.22]) cylinder(b, 0.17, 0.2, 0.2, COLORS.metal, x, 2.18, 0, 12);
+  },
+  battery(b) {
+    b.soft(0.9, 0.72, 0.8, '#6d7a70', 0, 0.36, 0, null, 0.06).box(0.6, 0.3, 0.03, COLORS.ink, 0, 0.44, 0.4);
+    for (let i = 0; i < 4; i++) b.box(0.09, 0.2, 0.02, i < 3 ? COLORS.leaf : COLORS.robotDark, -0.19 + i * 0.13, 0.44, 0.42);
+    for (const x of [-0.25, 0.25]) cylinder(b, 0.07, 0.09, 0.14, COLORS.metal, x, 0.78, 0);
+  },
+  acUnit(b) {
+    b.soft(0.86, 1.4, 0.6, COLORS.robot, 0, 0.74, 0, null, 0.07);
+    for (let i = 0; i < 5; i++) b.box(0.66, 0.05, 0.03, COLORS.metal, 0, 0.3 + i * 0.11, 0.3);
+    cylinder(b, 0.2, 0.2, 0.04, COLORS.robotDark, 0, 1.1, 0.3, 16, [HALF, 0, 0]);
+    b.box(0.3, 0.05, 0.02, COLORS.metal, 0, 1.1, 0.33).box(0.05, 0.3, 0.02, COLORS.metal, 0, 1.1, 0.33);
+    cylinder(b, 0.08, 0.12, 0.2, COLORS.metal, 0, 1.52, 0);
+  },
 };

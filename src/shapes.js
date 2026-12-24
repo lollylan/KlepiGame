@@ -17,6 +17,7 @@ export const COLORS = {
 export const LOOKS = {
   wartezimmer: { wall: COLORS.wall, wallTop: COLORS.wallTop, wallLow: '#8fcabd', floorA: COLORS.floorA, floorB: COLORS.floorB },
   labor: { wall: '#e0b094', wallTop: '#b57a5c', wallLow: '#e8c4ae', floorA: '#eef1f0', floorB: '#dbe3e6' },
+  serverraum: { wall: '#93a3ae', wallTop: '#5f7280', wallLow: '#b9c4cb', floorA: '#eceae2', floorB: '#dcdad0' },
 };
 
 export class ShapeBuilder {

@@ -13,6 +13,7 @@ import { createTuning, progress } from './storage.js';
 import { startLoop } from './loop.js';
 import { robotShadow } from './shapes.js';
 import { WARN_TIME } from './enemies.js';
+import { cableKind, loadCableKinds } from './cable-kinds.js';
 import { loadTubeKinds, tubeKind } from './tube-kinds.js';
 
 const NO_INTENT = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
@@ -67,7 +68,7 @@ async function main() {
   const renderer = createRenderer(canvas);
   const [game, texts, learning, defaults, index] = await Promise.all([
     loadJson('content/spiel.json'), loadJson('content/texte.json'), loadJson('content/lernen.json'),
-    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(), loadTubeKinds(),
+    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(), loadTubeKinds(), loadCableKinds(),
   ]);
   const robot = await createRobotView(game.figur);
   const tuning = createTuning(defaults);
@@ -144,13 +145,15 @@ async function main() {
   let wrongRacks = 0;
   let sortedCount = 0;
   let wasAiring = false;
+  let groundY = 0; // Höhe der letzten Standfläche, dort liegt das Kabel
   let controls = null;
   let intent = NO_INTENT;
   const shown = new THREE.Vector3(); // Position zwischen zwei Rechenschritten, für ruckelfreie Anzeige
   const minutes = () => Math.min(clockEnd, clockStart + played * game.spielminutenProSekunde);
 
   const partsBefore = () => finishedRooms().filter((r) => r.id !== room.id).length;
-  const showTubes = () => ui.setTubes(room.sim.tasks.tubes);
+  const showTubes = () => ui.setTubes(room.sim.tasks.items);
+  const kindOf = (item) => (item.family === 'cable' ? cableKind : tubeKind)(item.kind);
 
   function play() {
     const { sim } = room;
@@ -191,23 +194,31 @@ async function main() {
     if (event === 'ventilate') ui.toast(texts.meldungen.lueften);
     const say = texts.meldungen;
     if (event === 'slow') ui.toast(say.bremsen);
-    if (event === 'pickup') ui.toast(say.mitgenommen, 4, { name: tubeKind(room.sim.tasks.carried.kind).name });
-    if (event === 'wrongRack') ui.toast(say.falscherStaender[wrongRacks++ % say.falscherStaender.length]);
-    if (event === 'sorted') {
-      const { wofuer } = tubeKind(room.sim.tasks.lastSorted.kind);
-      const fact = wofuer && !wofuer.startsWith('[PLATZHALTER') ? ` ${wofuer}` : '';
-      ui.toast(say.einsortiert[sortedCount++ % say.einsortiert.length] + fact, fact ? 7 : 3);
+    const { tasks } = room.sim;
+    if (event === 'pickup') ui.toast(tasks.carried.family === 'cable' ? say.kabelGenommen : say.mitgenommen, 4, { name: kindOf(tasks.carried).name });
+    if (event === 'wrongRack') {
+      const list = tasks.carried?.family === 'cable' ? say.falscheBuchse : say.falscherStaender;
+      ui.toast(list[wrongRacks++ % list.length]);
     }
-    if (event === 'allSorted') ui.toast(say.alleEinsortiert, 5);
-    if (event === 'locked') ui.toast(say.verschlossen, 4, { zahl: room.sim.tasks.tubes.filter((t) => t.state !== 'sorted').length });
-    if (['pickup', 'sorted', 'allSorted'].includes(event)) showTubes();
+    if (event === 'sorted') {
+      const { wofuer } = kindOf(tasks.lastSorted);
+      const list = tasks.lastSorted.family === 'cable' ? say.eingesteckt : say.einsortiert;
+      const fact = wofuer && !wofuer.startsWith('[PLATZHALTER') ? ` ${wofuer}` : '';
+      ui.toast(list[sortedCount++ % list.length] + fact, fact ? 7 : 3);
+    }
+    const hasCables = tasks.items.some((t) => t.family === 'cable');
+    if (event === 'allSorted') ui.toast(hasCables ? say.alleEingesteckt : say.alleEinsortiert, 5);
+    if (event === 'locked') ui.toast(hasCables ? say.kabelFehlen : say.verschlossen, 4, { zahl: tasks.items.filter((t) => t.state !== 'sorted').length });
+    if (event === 'jam') ui.toast(say.papierstau, 3.5);
+    if (['pickup', 'sorted', 'allSorted', 'faxCable'].includes(event)) showTubes();
     if (event === 'fell') ui.toast(texts.meldungen.gefallen);
     if (event === 'goal') finish();
-    if (event === 'virus') {
-      ui.toast(texts.meldungen.virus[virusHits % texts.meldungen.virus.length], 3.5);
+    const hit = { virus: say.virus, shock: say.strom, fax: say.fax, faxCable: say.faxKabel }[event];
+    if (hit) {
+      ui.toast(hit[virusHits % hit.length], 3.5);
       virusHits++;
     }
-    if (event === 'virus' || event === 'fell') robot.reset();
+    if (hit || event === 'fell') robot.reset();
   }
 
   ui.onPlay(play);
@@ -261,7 +272,7 @@ async function main() {
       wasAiring = airing;
     },
     render(dt, alpha) {
-      const { player, virusField, tasks, machines } = room.sim;
+      const { player, virusField, tasks, machines, power, faxes } = room.sim;
       shown.set(
         THREE.MathUtils.lerp(player.prev.x, player.pos.x, alpha),
         THREE.MathUtils.lerp(player.prev.y, player.pos.y, alpha),
@@ -276,15 +287,20 @@ async function main() {
         follow.update(dt, shown, player, controls, tuning.values);
       }
       shown.y -= player.pos.y - player.feetY;
+      if (player.grounded) groundY = shown.y;
       robotShadow.value.set(shown.x, shown.y, shown.z, 0.36);
       robot.update(dt, shown, player, tuning.values.tempo);
       robot.root.visible = state === 'menu' || follow.distance > 1; // sonst steckt die Kamera im Roboter
-      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, robot: shown });
+      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, robot: shown, groundY });
       room.virusView.update(time, shown);
       shown.y = center;
       if (state === 'playing') {
         ui.setTime(minutes());
-        ui.setTimer({ airing: virusField.airing, airingTotal: virusField.airingTotal, slowLeft: machines.slowLeft, slowTotal: machines.slowTotal }, WARN_TIME);
+        ui.setTimer([
+          { left: virusField.airing, total: virusField.airingTotal, label: 'fensterOffen', ending: 'virenKommen', danger: true },
+          { left: machines.slowLeft, total: machines.slowTotal, label: 'gebremst', ending: 'gleichSchnell' },
+          { left: faxes.jamLeft, total: faxes.jamTotal, label: 'papierstau', ending: 'faxErwacht', danger: true },
+        ], WARN_TIME);
       }
       renderer.render(scene, follow.camera);
       quality(dt);

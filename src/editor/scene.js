@@ -5,6 +5,7 @@ import { createLevelView } from '../level-view.js';
 import { createVirusView } from '../enemies-view.js';
 import { createVirusField } from '../enemies.js';
 import { inspectLevel } from '../level-loader.js';
+import { cableKind } from '../cable-kinds.js';
 import { SHAPES, signColor, tubeKind } from '../tube-kinds.js';
 import { isClimbable } from '../block-types.js';
 import { robotShadow, COLORS, LOOKS, ShapeBuilder } from '../shapes.js';
@@ -20,6 +21,7 @@ function slice(level, keep) {
   const has = (type) => [...cells].some((b) => b.type === type);
   return {
     ...level, blocks: [...cells], tubes: level.tubes.filter((b) => cells.has(b)), racks: level.racks.filter((b) => cells.has(b)),
+    cables: level.cables.filter((b) => cells.has(b)), sockets: level.sockets.filter((b) => cells.has(b)),
     hazards: level.hazards.filter((b) => cells.has(b)),
     buttons: level.buttons.filter((b) => cells.has(b)),
     windows: level.windows.filter((w) => cells.has(w.cells[0])),
@@ -61,8 +63,13 @@ function planSymbols(level, layer) {
       for (const dz of [-0.03, 0.09, 0.21]) b.box(0.38, 0.02, 0.04, COLORS.robotDark, 0, 0.04, dz);
     }
     if (type === 'chair' && params.back !== false) b.place(x, y0 + 1.2, z, facing * turn).box(0.94, 0.02, 0.2, COLORS.chairDark, 0, 0, -0.38);
-    if (type === 'rack') {
-      const kind = tubeKind(params.kind);
+    if (type === 'cable') {
+      const kind = cableKind(params.kind);
+      const shape = new THREE.CylinderGeometry(0.15, 0.15, 0.02, SHAPES[kind.zeichen]).rotateY(kind.zeichen === 'dreieck' ? Math.PI : Math.PI / 4);
+      b.place(x, y0 + 1.1, z).add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24), kind.farbe, 0, 0, 0).add(shape, signColor(kind.farbe), 0, 0.02, 0);
+    }
+    if (type === 'rack' || type === 'socket') {
+      const kind = (type === 'rack' ? tubeKind : cableKind)(params.kind);
       const round = new THREE.CylinderGeometry(0.2, 0.2, 0.02, SHAPES[kind.zeichen]).rotateY(kind.zeichen === 'dreieck' ? Math.PI : Math.PI / 4);
       b.place(x, y0 + 2.1, z).box(0.8, 0.02, 0.6, kind.farbe, 0, 0, 0).add(round, signColor(kind.farbe), 0, 0.02, 0);
     } else if (o.layer && o.def.blocked) {
@@ -74,6 +81,12 @@ function planSymbols(level, layer) {
       // Punkte: ab wann man eine oder zwei Stufen davor braucht
       const dots = o.y1 >= 1.6 * cs ? 3 : 2;
       for (let i = 0; i < dots; i++) b.place(x + (i - (dots - 1) / 2) * 0.25, o.y1 + 0.02, z).box(0.17, 0.02, 0.17, COLORS.ink, 0, 0, 0).box(0.11, 0.02, 0.11, COLORS.paper, 0, 0.02, 0);
+    }
+    if (type === 'fax') {
+      // Pfeil in Schussrichtung, ein Ring heißt: zielt auf Klepi
+      b.place(x, o.y1 + 0.3, z, facing * turn);
+      if (params.aim) b.add(new THREE.TorusGeometry(0.3, 0.05, 4, 24).rotateX(turn), COLORS.virus);
+      else b.box(0.12, 0.02, 0.5, COLORS.virus, 0, 0, 0.3).add(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 3), COLORS.virus, 0, 0, 0.6);
     }
     if (type === 'window') b.place(x, y0 + 3.1, z, facing * turn).box(cs, 0.02, 0.4, COLORS.paper, 0, 0, 0.1).box(cs, 0.02, 0.24, '#8fd3e8', 0, 0.02, 0.1);
     if (type !== 'wall') continue;

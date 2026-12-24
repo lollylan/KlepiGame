@@ -4,6 +4,7 @@ import { ShapeBuilder, COLORS, LOOKS, worldMaterial } from './shapes.js';
 import { mergeCells } from './level-loader.js';
 import { FURNITURE } from './furniture.js';
 import { createCentrifugeView, createDome, createTubeViews } from './lab-view.js';
+import { createCableViews, createFaxViews, createPowerView, drawPowerFloor } from './server-view.js';
 
 const TURN = Math.PI / 2;
 
@@ -22,6 +23,8 @@ export function createLevelView(level) {
       // Vom untersten Boden sieht man nur die Oberseite, Seitenflächen gäben sichtbare Fugen
       if (block.layer) b.place(x, 0, z).box(cs, y1 - y0, cs, tile, 0, (y0 + y1) / 2, 0);
       else b.place(x, y1, z).add(new THREE.PlaneGeometry(cs, cs).rotateX(-TURN), tile);
+    } else if (type === 'powerFloor') {
+      drawPowerFloor(b.place(x, y1, z), cs, params);
     } else if (type === 'wall') {
       if (params.decor === 'poster') addPoster(b.place(x, y0, z, facing * TURN), cs);
       if (params.decor === 'clock') clocks.push(createClock(group, block, cs));
@@ -51,7 +54,8 @@ export function createLevelView(level) {
 
   const windows = level.windows.map((w) => ({ id: w.id, view: createWindow(w, cs, group, material, look) }));
   const buttons = new Map(level.buttons.map((btn) => [btn, createButton(btn, group, material)]));
-  const file = level.goal && createFilePart(level.goal, group, level.blocks.some((o) => o.type === 'tube'));
+  const file = level.goal && createFilePart(level.goal, group, level.blocks.some((o) => o.type === 'tube' || o.type === 'cable'));
+  const updates = [createCableViews(level, group, material), createPowerView(level, group), createFaxViews(level, group, material)];
   const tubes = createTubeViews(level, group, material);
   const centrifuges = level.blocks.filter((o) => o.type === 'centrifuge').map((o) => createCentrifugeView(o, cs, group, material));
   for (const child of group.children) child.matrixAutoUpdate = child.userData.moves === true;
@@ -59,7 +63,7 @@ export function createLevelView(level) {
 
   return {
     group,
-    /** state: { time, minutes, tasks, machines, robot }. machines und robot (Fußpunkt) fehlen im Editor. */
+    /** state: { time, minutes, tasks, machines, power, faxes, robot, groundY }. Im Editor gibt es nur time, minutes und tasks. */
     update(dt, state) {
       for (const { id, view } of windows) view.update(dt, state.tasks.isOpen(id));
       for (const t of state.tasks.buttons) buttons.get(t.block)?.update(dt, t.pressed, state.tasks.isBusy(t), state.time);
@@ -67,6 +71,7 @@ export function createLevelView(level) {
       file?.update(dt, state.time, state.tasks.done, state.tasks.goalOpen);
       tubes.update(dt, state);
       for (const c of centrifuges) c(state.machines);
+      for (const update of updates) update(dt, state);
     },
     dispose() {
       group.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });

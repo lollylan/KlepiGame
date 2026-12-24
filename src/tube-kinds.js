@@ -1,35 +1,42 @@
-// Röhrchensorten aus content/roehrchen.json: Kappenfarbe, Zeichen, Name. Spiel und Editor laden sie beim Start.
+// Sorten mit Farbe, Zeichen und Name aus content/. Hier: die Röhrchen; cable-kinds.js nutzt dasselbe für Kabel.
 export const SHAPES = { kreis: 24, dreieck: 3, quadrat: 4, sechseck: 6 }; // Eckenzahl
 const UNKNOWN = { name: 'Unbekannte Sorte', farbe: '#8b98a5', zeichen: 'sechseck', wofuer: '' };
-const kinds = new Map();
 
-export async function loadTubeKinds() {
-  const file = 'content/roehrchen.json';
-  const response = await fetch(new URL(`../${file}`, import.meta.url), { cache: 'no-cache' });
-  if (!response.ok) throw new Error(`Datei ${file} nicht gefunden (HTTP ${response.status}).`);
-  let json;
-  try {
-    json = JSON.parse(await response.text());
-  } catch (error) {
-    throw new Error(`Die Datei ${file} ist kein gültiges JSON. Oft fehlt ein Komma oder ein Anführungszeichen.\nMeldung: ${error.message}`);
+export function createKinds(file, label) {
+  const kinds = new Map();
+  function set(json) {
+    const entries = Object.entries(json?.sorten ?? {});
+    if (!entries.length) throw new Error(`${file}: Unter „sorten“ steht keine ${label}.`);
+    for (const [id, k] of entries) {
+      if (!/^#[0-9a-f]{6}$/i.test(k?.farbe ?? '')) throw new Error(`${file}, Sorte „${id}“: „farbe“ muss so aussehen: "#d8433b".`);
+      if (!Object.hasOwn(SHAPES, k.zeichen)) throw new Error(`${file}, Sorte „${id}“: „zeichen“ muss eines davon sein: ${Object.keys(SHAPES).join(', ')}.`);
+    }
+    kinds.clear();
+    for (const [id, k] of entries) kinds.set(id, { ...UNKNOWN, ...k, name: k.name || `Sorte ${id}` });
   }
-  setTubeKinds(json);
+  return {
+    set,
+    async load() {
+      const response = await fetch(new URL(`../${file}`, import.meta.url), { cache: 'no-cache' });
+      if (!response.ok) throw new Error(`Datei ${file} nicht gefunden (HTTP ${response.status}).`);
+      let json;
+      try {
+        json = JSON.parse(await response.text());
+      } catch (error) {
+        throw new Error(`Die Datei ${file} ist kein gültiges JSON. Oft fehlt ein Komma oder ein Anführungszeichen.\nMeldung: ${error.message}`);
+      }
+      set(json);
+    },
+    ids: () => [...kinds.keys()],
+    get: (id) => kinds.get(id) ?? UNKNOWN,
+  };
 }
 
-export function setTubeKinds(json) {
-  const file = 'content/roehrchen.json';
-  const entries = Object.entries(json?.sorten ?? {});
-  if (!entries.length) throw new Error(`${file}: Unter „sorten“ steht keine Röhrchensorte.`);
-  for (const [id, k] of entries) {
-    if (!/^#[0-9a-f]{6}$/i.test(k?.farbe ?? '')) throw new Error(`${file}, Sorte „${id}“: „farbe“ muss so aussehen: "#d8433b".`);
-    if (!Object.hasOwn(SHAPES, k.zeichen)) throw new Error(`${file}, Sorte „${id}“: „zeichen“ muss eines davon sein: ${Object.keys(SHAPES).join(', ')}.`);
-  }
-  kinds.clear();
-  for (const [id, k] of entries) kinds.set(id, { ...UNKNOWN, ...k, name: k.name || `Sorte ${id}` });
-}
-
-export const tubeKindIds = () => [...kinds.keys()];
-export const tubeKind = (id) => kinds.get(id) ?? UNKNOWN;
+const tubes = createKinds('content/roehrchen.json', 'Röhrchensorte');
+export const loadTubeKinds = tubes.load;
+export const setTubeKinds = tubes.set;
+export const tubeKindIds = tubes.ids;
+export const tubeKind = tubes.get;
 
 /** Farbe des Zeichens, die auf der Kappenfarbe gut lesbar ist. */
 export function signColor(farbe) {
