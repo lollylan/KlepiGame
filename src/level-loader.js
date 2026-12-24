@@ -1,6 +1,6 @@
 // Level-Lader: macht aus einem Level-JSON geprüfte Spieldaten.
 // Reine Datenverarbeitung ohne Grafik. Spiel und Editor nutzen dieselbe Prüfung.
-import { BLOCKS, FACINGS } from './block-types.js';
+import { BLOCKS, BUTTON_ACTIONS, FACINGS, THEMES, TURNS } from './block-types.js';
 
 export class LevelError extends Error {
   constructor(name, problems) {
@@ -42,6 +42,8 @@ export function inspectLevel(json, file = 'unbenannt') {
   const cellSize = json.cellSize ?? 1;
   if (!(typeof cellSize === 'number' && cellSize > 0)) problems.push('„cellSize“ muss eine Zahl größer als 0 sein.');
 
+  if (json.theme !== undefined && !Object.hasOwn(THEMES, json.theme)) problems.push(`„theme“ muss eines davon sein: ${Object.keys(THEMES).join(', ')}.`);
+
   const legend = readLegend(json.legend, problems);
   const layers = json.layers;
   if (!Array.isArray(layers) || !layers.length || !layers.every((l) => Array.isArray(l) && l.length && l.every((r) => typeof r === 'string'))) {
@@ -73,9 +75,16 @@ export function inspectLevel(json, file = 'unbenannt') {
   }
   const windowIds = new Set(blocks.filter((b) => b.type === 'window').map((b) => b.params.id));
   for (const b of blocks) {
-    if (b.type === 'button' && b.params.target && !windowIds.has(b.params.target)) {
+    if (b.type !== 'button') continue;
+    if (b.params.action === 'slow') {
+      if (!blocks.some((o) => o.type === 'centrifuge')) problems.push(`Knopf „${b.params.id}“ soll Zentrifugen bremsen, aber im Raum steht keine.`);
+    } else if (b.params.target && !windowIds.has(b.params.target)) {
       problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so ein Fenster gibt es im Raum nicht.`);
     }
+  }
+  const rackKinds = new Set(blocks.filter((b) => b.type === 'rack').map((b) => b.params.kind));
+  for (const b of blocks) {
+    if (b.type === 'tube' && b.params.kind && !rackKinds.has(b.params.kind)) problems.push(`Für Röhrchen der Sorte „${b.params.kind}“ fehlt ein Ständer.`);
   }
   return { level: broken ? null : buildLevel(json, file, cellSize, width, depth, blocks), problems: [...new Set(problems)] };
 }
@@ -99,7 +108,10 @@ function readLegend(source, problems) {
     }
     if (params.facing !== undefined && !Object.hasOwn(FACINGS, params.facing)) problems.push(`${at}: „facing“ muss north, east, south oder west sein.`);
     if (def.needsId && !params.id) problems.push(`${at}: „${type}“ braucht eine „id“.`);
-    if (def.needsTarget && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters).`);
+    if (type === 'button' && params.action !== undefined && !Object.hasOwn(BUTTON_ACTIONS, params.action)) problems.push(`${at}: „action“ muss eines davon sein: ${Object.keys(BUTTON_ACTIONS).join(', ')}.`);
+    if (type === 'centrifuge' && params.turn !== undefined && !Object.hasOwn(TURNS, params.turn)) problems.push(`${at}: „turn“ muss left oder right sein.`);
+    if (def.needsTarget && params.action !== 'slow' && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters).`);
+    if (def.needsKind && !(typeof params.kind === 'string' && params.kind)) problems.push(`${at}: „${type}“ braucht eine Sorte, z. B. "kind": "a" (siehe content/roehrchen.json).`);
     for (const key of def.numbers ?? []) {
       if (params[key] !== undefined && !(typeof params[key] === 'number' && params[key] > 0)) problems.push(`${at}: „${key}“ muss eine Zahl größer als 0 sein.`);
     }
@@ -156,11 +168,13 @@ function buildLevel(json, file, cs, width, depth, blocks) {
   }
 
   return {
-    id: file.replace(/\.json$/, ''), name: json.name, cellSize: cs, width, depth, blocks, solids, cameraWalls,
+    id: file.replace(/\.json$/, ''), name: json.name, theme: json.theme ?? 'wartezimmer', cellSize: cs, width, depth, blocks, solids, cameraWalls,
     start: start ? { x: start.x, y: start.y0, z: start.z } : null, // null nur im Editor
     goal: goal ? { x: goal.x, y: goal.y0, z: goal.z } : null,
     hazards: blocks.filter((b) => b.def.hazard),
     buttons: blocks.filter((b) => b.type === 'button'),
+    tubes: blocks.filter((b) => b.type === 'tube'),
+    racks: blocks.filter((b) => b.type === 'rack'),
     windows: groupWindows(blocks.filter((b) => b.type === 'window')),
     /** Baustein, auf dessen Oberkante die Füße an dieser Stelle stehen, sonst null. */
     blockUnder(x, feetY, z) {

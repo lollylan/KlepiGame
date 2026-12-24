@@ -1,30 +1,27 @@
 {
   "start": {
     "titel": "Roboter rettet das Quartal",
-    "zettel": [
-      "Lieber Klepi,",
-      "wir sind dann mal weg. Um Mitternacht muss die Abrechnung raus, aber die Datei liegt in drei Teilen in der Praxis herum.",
-      "Teil 1 ist im Wartezimmer, hinten rechts. Auf dem Boden sitzen Viren! Möbel mit blauer Fläche, Tische und Zeitschriften sind sicher. Der gelbe Knopf oben auf dem Regal öffnet das Fenster.",
-      "Danke! Dein Praxisteam"
-    ],
     "laufen": "Laufen",
     "springen": "Springen (halten: höher)",
     "kamera": "Kamera drehen, geht auch mit der Maus",
     "gamepad": "Gamepad: linker Stick und unterste Taste (A oder Kreuz)",
     "knopf": "Schicht beginnen",
-    "schonGeschafft": "Teil 1 hast du schon einmal gerettet.",
+    "raumwahl": "Raum wählen",
     "loeschen": "Spielstand löschen",
     "touch": "Dieses Spiel braucht zurzeit eine Tastatur oder ein Gamepad."
   },
   "anzeige": {
     "teile": "Abrechnung",
     "fensterOffen": "Fenster offen",
+    "roehrchen": "Röhrchen",
+    "gebremst": "Zentrifugen gebremst",
+    "gleichSchnell": "Gleich drehen sie wieder auf!",
     "virenKommen": "Gleich kommen die Viren zurück!",
     "regler": "Einstellfeld"
   },
   "meldungen": {
-    "auftrag": "Der gelbe Knopf ist hinten links auf dem hohen Regal. Klettere Stufe für Stufe hinauf.",
-    "lueften": "Fenster auf, Viren raus! Jetzt schnell über den Boden zu Teil 1.",
+    "lueften": "Fenster auf, Viren raus! Jetzt schnell über den Boden zum Dateiteil.",
+    "bremsen": "Zentrifugen gedrosselt! Jetzt steigt es sich gemütlicher ein.",
     "vorbei": "Fenster zu, Viren wieder da. Der Knopf geht beliebig oft.",
     "virus": [
       "Hatschi! Der Boden war besetzt. Bleib auf den Möbeln.",
@@ -33,14 +30,50 @@
       "Kurz desinfiziert, weiter geht’s.",
       "Die waren zuerst da. Stühle sind frei!"
     ],
+    "mitgenommen": "{name} eingepackt! Jetzt zum Ständer mit derselben Farbe und demselben Zeichen.",
+    "einsortiert": ["Sitzt! Kappe und Schild sind sich einig.", "Klick. Das Labor nickt anerkennend.", "Perfekt einsortiert, ganz ohne Etikettendrucker."],
+    "falscherStaender": [
+      "Knapp daneben. Kappe und Schild kennen sich gar nicht.",
+      "Der Ständer schüttelt den Kopf. Farbe und Zeichen müssen passen.",
+      "Hier wohnt eine andere Sorte. Probier den Ständer mit demselben Zeichen."
+    ],
+    "alleEinsortiert": "Alle Röhrchen stecken, die Glashaube geht auf. Schnapp dir den Dateiteil!",
+    "verschlossen": "Die Glashaube klemmt, bis alle Röhrchen einsortiert sind. Es fehlen noch: {zahl}.",
     "gefallen": "Hoppla, das war außerhalb der Sprechzeiten. Weiter geht’s."
   },
   "abschluss": {
-    "titel": "Teil 1 ist gerettet!",
-    "text": "Es ist {uhr} Uhr. Fehlen noch zwei Teile, ein Kaffee und jemand, der das Fenster wieder zumacht.",
     "viren": { "null": "Virenkontakte: keiner. Vorbildlich!", "einer": "Virenkontakte: einer.", "viele": "Virenkontakte: {zahl}." },
-    "weiter": "Das Labor ist noch abgeschlossen. Es kommt in einer späteren Etappe.",
-    "knopf": "Nochmal spielen"
+    "weiter": "Weiter: {raum}",
+    "nochmal": "Nochmal spielen",
+    "ende": "Der Serverraum ist noch abgeschlossen. Er kommt in einer späteren Etappe."
+  },
+  "raeume": {
+    "wartezimmer": {
+      "name": "Wartezimmer",
+      "uhrStart": "18:00",
+      "zettel": [
+        "Lieber Klepi,",
+        "wir sind dann mal weg. Um Mitternacht muss die Abrechnung raus, aber die Datei liegt in drei Teilen in der Praxis herum.",
+        "Teil 1 ist im Wartezimmer, hinten rechts. Auf dem Boden sitzen Viren! Möbel mit blauer Fläche, Tische und Zeitschriften sind sicher. Der gelbe Knopf oben auf dem Regal öffnet das Fenster.",
+        "Danke! Dein Praxisteam"
+      ],
+      "auftrag": "Der gelbe Knopf ist hinten links auf dem hohen Regal. Klettere Stufe für Stufe hinauf.",
+      "titel": "Teil 1 ist gerettet!",
+      "text": "Es ist {uhr} Uhr. Fehlen noch zwei Teile, ein Kaffee und jemand, der das Fenster wieder zumacht."
+    },
+    "labor": {
+      "name": "Labor",
+      "uhrStart": "19:30",
+      "zettel": [
+        "Lieber Klepi,",
+        "im Labor hat jemand die Röhrchen verlegt. Teil 2 liegt vorn rechts unter der Glashaube. Sie geht erst auf, wenn alle Röhrchen einsortiert sind.",
+        "Lauf an ein Röhrchen heran, dann nimmst du es mit. Bring es zum Ständer mit derselben Farbe und demselben Zeichen. Auf den blauen Bechern der Zentrifugen kannst du mitfahren und umsteigen. Zu schnell? Der gelbe Knopf bremst sie eine Weile.",
+        "Danke! Dein Praxisteam"
+      ],
+      "auftrag": "Nimm das erste Röhrchen gleich neben dir und bring es zum passenden Ständer.",
+      "titel": "Teil 2 ist gerettet!",
+      "text": "Es ist {uhr} Uhr. Alles steckt, wo es hingehört, und die Zentrifugen haben endlich mal jemanden mitgenommen."
+    }
   },
   "regler": {
     "titel": "Einstellfeld",

@@ -65,6 +65,15 @@ kbd svg { width: .8rem; height: .8rem; }
 .link { padding: 0; background: none; border: 0; text-decoration: underline; text-underline-offset: .2em; }
 .link:hover { color: var(--ink); }
 
+#saved { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+.rooms { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#rooms { display: flex; gap: .35rem; }
+#rooms button { padding: .2rem .7rem; font-weight: 700; color: var(--ink); background: var(--paper); border: 2px solid transparent; border-radius: 8px; }
+#rooms button:hover { border-color: var(--ink-soft); }
+#rooms button[aria-pressed='true'] { color: var(--paper); background: var(--ink); }
+#next:not([hidden]) + #again { margin-top: .6rem; padding: .45rem 1.4rem .4rem; font-size: 1.05rem; color: var(--ink); background: none; box-shadow: inset 0 0 0 2px var(--ink); }
+#next:not([hidden]) + #again:hover { background: var(--paper); }
+
 #document { float: right; width: 6.4rem; margin: -.3rem -.4rem .4rem 1rem; transform: rotate(5deg); }
 #document svg { display: block; width: 100%; overflow: visible; }
 #document .missing { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; stroke-dasharray: 4 4; }
@@ -91,7 +100,18 @@ kbd svg { width: .8rem; height: .8rem; }
 .parts-row { display: flex; gap: .25rem; }
 .parts-row i { width: 1.05rem; height: 1.35rem; border: 2px dashed var(--ink-soft); border-radius: 3px; }
 .parts-row i.found { background: var(--action); border: 2px solid var(--ink); }
+/* Je Röhrchen eine Kappe mit Zeichen: blass = fehlt noch, umrandet = trägt Klepi, Haken = einsortiert */
+#tubes-row { gap: .35rem; }
+#tubes-row i { position: relative; width: 1.7rem; height: 1.7rem; border: 0; border-radius: 50%; }
+#tubes-row svg { display: block; width: 100%; height: 100%; overflow: visible; }
+#tubes-row .lying .cap { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-dasharray: 3.5 3; }
+#tubes-row .carried .cap { stroke: var(--ink); stroke-width: 3; }
+#tubes-row .carried svg { animation: grab .35s var(--ease); }
+#tubes-row .tick { fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; paint-order: stroke; }
+#tubes-row .tick-back { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+@keyframes grab { from { transform: scale(1.35); } }
 #airing { position: absolute; left: 50%; top: 0; width: 17rem; transform: translateX(-50%); padding: .45rem 1rem .75rem; font-weight: 700; text-align: center; }
+#tubes:not([hidden]) ~ #airing { top: 4rem; }
 .airing-track { height: .7rem; margin-top: .2rem; background: #d5dfe2; border-radius: 9px; overflow: hidden; }
 #airing-bar { height: 100%; background: #2f6fc4; border-radius: inherit; transform-origin: left; }
 #airing.warn { color: var(--virus); }
@@ -140,7 +160,7 @@ kbd svg { width: .8rem; height: .8rem; }
 #error { position: fixed; inset: 0; padding: 12vh max(1.5rem, 12vw); overflow: auto; color: var(--paper); background: #1f3d57; }
 #error pre { margin-top: 1rem; font: 1.05rem/1.5 'Baloo 2', sans-serif; white-space: pre-wrap; }
 
-@media (max-height: 760px) {
+@media (max-height: 840px) {
   .sheet { padding: 1.2rem 1.6rem 1.1rem; }
   .sheet h1 { font-size: 2.1rem; }
   .letter { font-size: 1.1rem; margin: .6rem 0 .8rem; }
@@ -149,6 +169,8 @@ kbd svg { width: .8rem; height: .8rem; }
 }
 @media (max-width: 760px) {
   #airing { top: 4rem; }
+  #tubes:not([hidden]) ~ #airing { top: 8rem; }
+  #hud { flex-wrap: wrap; right: 5rem; }
   .parts > span:first-child, #tuning-toggle span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

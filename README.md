@@ -1,6 +1,6 @@
 # Roboter rettet das Quartal (Arbeitstitel)
 
-Kleines 3D-Hüpfspiel im Browser. Stand: Etappe 2, das Wartezimmer und ein Level-Editor.
+Kleines 3D-Hüpfspiel im Browser. Stand: Etappe 3, Wartezimmer, Labor und ein Level-Editor.
 Reine statische Seite ohne Server, ohne Build-Schritt, ohne Tracking und Cookies. Der Spielstand bleibt im Browser.
 
 ## Lokal starten
@@ -48,9 +48,23 @@ Ohne Animationen bewegt das Spiel die Figur selbst; Teile namens `kopf`, `fuehle
 
 ## Texte ändern
 
-- `content/texte.json`: alle Spieltexte. Wörter in geschweiften Klammern wie `{uhr}` stehen lassen.
+- `content/texte.json`: alle Spieltexte. Wörter in geschweiften Klammern wie `{uhr}` stehen lassen. Zettel, Startzeit und Abschluss je Raum stehen unter `raeume`.
 - `content/lernen.json`: Fachtexte. Einträge mit `[PLATZHALTER` erscheinen im Spiel rot gestrichelt als Entwurf.
-- `content/spiel.json`: Uhrzeit, Tempo der Uhr, Anzahl der Teile, Figur.
+- `content/spiel.json`: Uhrzeit am Ende, Tempo der Uhr, Anzahl der Teile, Figur.
+
+## Röhrchen und Kappenfarben
+
+Alles steht in `content/roehrchen.json`, je Sorte ein Eintrag. Eine Änderung gilt für Röhrchen, Ständer, Anzeige und Editor zugleich.
+
+| Feld | |
+|---|---|
+| `name` | erscheint in den Meldungen und im Editor |
+| `farbe` | Kappenfarbe als `#rrggbb` |
+| `zeichen` | `kreis`, `dreieck`, `quadrat` oder `sechseck`, damit es auch ohne Farbensehen geht |
+| `wofuer` | kurzer Fachtext, erscheint beim Einsortieren. Solange er mit `[PLATZHALTER` beginnt, zeigt ihn das Spiel nicht. |
+
+Eingetragen sind Rot für EDTA, Grün für Citrat und Braun für Serum. Nutzt eine Praxis andere Röhrchen, hier Farbe und Name ändern.
+Neue Sorten bekommen ein eigenes Kürzel, z. B. `"d"`. Die Kürzel stehen in den Level-Dateien, vorhandene also nicht umbenennen.
 
 ## Level-Editor
 
@@ -81,7 +95,10 @@ Der Arbeitsstand bleibt im Browser erhalten. Nach dem Neuladen fragt Speichern w
 ## Neues Level anlegen
 
 1. Im Editor bauen und in `levels/` speichern, z. B. als `levels/labor.json`. Von Hand geht es auch: `levels/wartezimmer.json` kopieren und bearbeiten.
-2. In `levels/index.json` eintragen. Das Spiel startet zurzeit immer den **ersten** Eintrag; der Wechsel zwischen Räumen kommt mit dem zweiten Raum.
+2. In `levels/index.json` eintragen. Die Reihenfolge dort ist die Reihenfolge im Spiel; der nächste Raum öffnet sich, wenn der vorige geschafft ist.
+3. In `content/texte.json` unter `raeume` und in `content/lernen.json` einen Eintrag mit dem Dateinamen ohne `.json` anlegen.
+
+Zum Testen startet `index.html?raum=labor` direkt in einem Raum. `"theme": "labor"` im Level (im Editor: Wandfarbe) färbt die Wände.
 
 Ein Level besteht aus Ebenen, jede Ebene aus gleich langen Textzeilen. Oben in der Karte ist hinten im Raum.
 Ebene 1 ist der Boden, Ebene 2 steht darauf, Ebene 3 darüber. Leerzeichen heißt leer.
@@ -105,7 +122,11 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 | `shelf` (Regal), `showcase` (Bausteinvitrine) | `height`, normal 1.25 und 2, dazu `facing` |
 | `vending` (Snackautomat) | Höhe 2, dazu `facing` |
 | `plant`, `waterDispenser`, `coatRack`, `floorLamp`, `brochures`, `divider` | nicht erklimmbar; Wasserspender, Prospektständer und Raumteiler mit `facing` |
-| `button` | `id`, `target` (Fenster), `duration` in Sekunden |
+| `transportBox`, `labBench` (Labortisch), `fridge` (Laborkühlschrank) | Höhe 0.5, 1.25 und 2, dazu `facing` |
+| `microscope`, `wasteBin` (Abwurfeimer) | nicht erklimmbar, dazu `facing` |
+| `tube` (Röhrchen), `rack` (Ständer) | `kind`: Kürzel aus `content/roehrchen.json`; das Ziel geht erst auf, wenn alle Röhrchen stecken |
+| `centrifuge` | `turn`: `left` (normal) oder `right`, `radius` (normal 2.5), `seconds` je Runde (11), `height` der Becher (0.75). Zum Umsteigen zwei gegenläufige mit gleicher Rundenzeit aufstellen, Naben 7 Felder auseinander. Im Schwenkbereich nichts Hohes aufstellen, die Becher gehen hindurch. |
+| `button` | `id`, `duration` in Sekunden, `action`: `ventilate` (normal, dazu `target` mit dem Fenster) oder `slow` (bremst alle Zentrifugen im Raum) |
 | `robotStart`, `goal` | je genau einmal |
 
 ### Höhenstufen
@@ -133,10 +154,11 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `simulation.js` | ein Raum ohne Grafik: Physik, Spieler, Gegner, Aufgaben |
 | `physics.js`, `player.js` | Kollisionen; Laufen und Springen |
 | `level-loader.js`, `block-types.js` | Level prüfen; Katalog der Bausteine |
-| `enemies.js`, `tasks.js` | Gegner; Knöpfe und Ziel |
+| `enemies.js`, `tasks.js` | Gegner; Knöpfe, Röhrchen und Ziel |
+| `machines.js`, `tube-kinds.js` | Zentrifuge; Röhrchensorten |
 | `input.js`, `camera.js` | Eingabe; Kamera |
 | `ui.js`, `style.css` | Oberfläche |
-| `level-view.js`, `furniture.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
+| `level-view.js`, `furniture.js`, `lab-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |

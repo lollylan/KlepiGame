@@ -13,6 +13,12 @@ export const COLORS = {
   robot: '#f3f6f8', robotDark: '#55708a', screen: '#122a42', glow: '#6ff0e0',
 };
 
+// Wände und Boden je Raum. „theme“ im Level wählt aus.
+export const LOOKS = {
+  wartezimmer: { wall: COLORS.wall, wallTop: COLORS.wallTop, wallLow: '#8fcabd', floorA: COLORS.floorA, floorB: COLORS.floorB },
+  labor: { wall: '#e0b094', wallTop: '#b57a5c', wallLow: '#e8c4ae', floorA: '#eef1f0', floorB: '#dbe3e6' },
+};
+
 export class ShapeBuilder {
   constructor() {
     this.parts = [];

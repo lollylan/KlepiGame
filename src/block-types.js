@@ -7,6 +7,9 @@
 
 export const FACINGS = { south: 0, east: 1, north: 2, west: 3 };
 export const WALL_HEIGHT = 3;
+export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich' }; // Wandfarben, Werte in shapes.js
+export const BUTTON_ACTIONS = { ventilate: 'Fenster öffnen', slow: 'Zentrifugen bremsen' }; // was ein Knopf auslöst, siehe tasks.js
+export const TURNS = { left: 'linksherum', right: 'rechtsherum' };
 const COLLISION_HEIGHT = 8; // unsichtbar höher, damit niemand über die Wand hüpft
 
 // Höhenstufen: Klepi springt 1 Feld hoch. Stufe 1 (bis 0,6) geht vom Boden aus, Stufe 2 (1,25) erst
@@ -58,6 +61,15 @@ export const BLOCKS = {
   waterDispenser: obstacle(0.66, 1.6),
   coatRack: obstacle(0.4, 1.8),
   floorLamp: obstacle(0.4, 1.8),
+  transportBox: fixed(0.5),
+  labBench: fixed(1.25),
+  fridge: fixed(2),
+  microscope: obstacle(0.5, 0.75),
+  wasteBin: obstacle(0.6, 0.85),
+  tube: { marker: true, needsKind: true, shown: 0.75 },
+  rack: { ...obstacle(0.9, 1.75, 0.7), needsKind: true },
+  // Nabe in der Mitte, die Becher kreisen im Abstand radius (siehe machines.js)
+  centrifuge: { ...obstacle(0.8, 0.8), numbers: ['radius', 'seconds', 'height'], heightRange: [0.3, 2, 0.05, 0.75], wide: (p) => (p.radius ?? 2.5) + 0.6 },
   brochures: obstacle(0.6, 1.5),
   divider: obstacle(1, 1.7, 0.2),
   button: {

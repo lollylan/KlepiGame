@@ -3,6 +3,7 @@
 // stehen (dazu Holztisch und Papierstapel). Hindernisse sind oben spitz, rund oder schmal und nie blau.
 import * as THREE from 'three';
 import { COLORS } from './shapes.js';
+import { drawRack } from './lab-view.js';
 
 const BOOKS = ['#e2574c', '#f2f0e6', '#2f6fc4', '#ffc531', '#3f9a58'];
 const TOYS = ['#e2574c', '#ffc531', '#3f9a58', '#f2f0e6'];
@@ -187,4 +188,43 @@ export const FURNITURE = {
       b.box(0.36, 1.1, 0.1, '#f0c39a', x, 0.74, 0);
     }
   },
+
+  transportBox(b) {
+    b.box(0.92, 0.38, 0.92, COLORS.robot, 0, 0.19, 0).box(0.95, 0.05, 0.95, COLORS.robotDark, 0, 0.36, 0);
+    b.box(0.3, 0.05, 0.05, COLORS.robotDark, 0, 0.23, 0.47);
+    pad(b, 0.5);
+  },
+  labBench(b, p, seed) {
+    b.box(0.94, 1.06, 0.84, COLORS.robot, 0, 0.63, -0.02).box(0.94, 0.12, 0.74, COLORS.ink, 0, 0.06, -0.02);
+    const drawers = seed % 2 ? 3 : 1;
+    for (let i = 0; i < drawers; i++) {
+      const h = 0.96 / drawers;
+      const y = 0.16 + h * (i + 0.5);
+      b.box(0.82, h - 0.05, 0.03, '#d3dee3', 0, y, 0.405).box(0.26, 0.035, 0.04, COLORS.robotDark, 0, y + h / 2 - 0.1, 0.43);
+    }
+    pad(b, 1.25);
+  },
+  fridge(b) {
+    b.box(0.94, 1.86, 0.88, COLORS.robot, 0, 0.97, -0.02).box(0.9, 0.08, 0.8, COLORS.ink, 0, 0.04, -0.02);
+    b.box(0.76, 1.3, 0.03, WATER, 0, 1.05, 0.425);
+    for (const [y, n] of [[0.5, 4], [0.9, 3], [1.3, 4]]) {
+      b.box(0.7, 0.025, 0.02, COLORS.metal, 0, y, 0.45);
+      for (let i = 0; i < n; i++) b.box(0.11, 0.17, 0.02, i % 2 ? COLORS.paper : COLORS.robotDark, -0.24 + i * 0.16, y + 0.1, 0.45);
+    }
+    b.box(0.05, 0.6, 0.06, COLORS.robotDark, 0.42, 1.05, 0.46).box(0.24, 0.1, 0.02, COLORS.screen, 0, 1.8, 0.43);
+    pad(b, 2);
+  },
+  microscope(b) {
+    b.box(0.36, 0.06, 0.46, COLORS.ink, 0, 0.03, 0).box(0.1, 0.5, 0.1, COLORS.robot, 0, 0.3, -0.16);
+    b.box(0.26, 0.04, 0.26, COLORS.robotDark, 0, 0.24, 0.04).box(0.12, 0.1, 0.3, COLORS.robot, 0, 0.55, -0.04);
+    cylinder(b, 0.05, 0.035, 0.22, COLORS.metal, 0, 0.42, 0.06);
+    cylinder(b, 0.055, 0.055, 0.28, COLORS.ink, 0, 0.66, 0.02, 10, [-0.5, 0, 0]);
+    cylinder(b, 0.07, 0.07, 0.12, COLORS.metal, 0, 0.24, -0.16, 10, [0, 0, HALF]);
+  },
+  wasteBin(b) {
+    cylinder(b, 0.26, 0.2, 0.66, COLORS.robotDark, 0, 0.33, 0, 14);
+    b.add(new THREE.SphereGeometry(0.28, 14, 5, 0, Math.PI * 2, 0, HALF), '#e2574c', 0, 0.66, 0, null, [1, 0.6, 1]);
+    b.box(0.2, 0.05, 0.12, COLORS.ink, 0, 0.05, 0.24);
+  },
+  rack: (b, p) => drawRack(b, p),
 };

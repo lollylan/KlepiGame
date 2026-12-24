@@ -1,4 +1,6 @@
 // Oberfläche: Zettel, Uhr, Meldungen und Einstellfeld. Alle Texte kommen aus content/.
+import { SHAPES, signColor, tubeKind } from './tube-kinds.js';
+
 const $ = (selector) => document.querySelector(selector);
 const el = (tag, props = {}, ...children) => {
   const node = Object.assign(document.createElement(tag), props);
@@ -17,6 +19,17 @@ const FINE_SLIDERS = {
   kamerawinkel: [15, 65, 1], griffigkeit: [8, 90, 1], kulanzzeit: [0, 0.3, 0.01], vormerkzeit: [0, 0.3, 0.01],
 };
 
+/** Kappe eines Röhrchens als kleines Bild: Farbe, Zeichen und Zustand. */
+function capIcon({ kind, state }) {
+  const { farbe, zeichen } = tubeKind(kind);
+  const n = SHAPES[zeichen];
+  const start = n === 4 ? Math.PI / 4 : -Math.PI / 2;
+  const points = Array.from({ length: n }, (_, i) => [14 + Math.cos(start + (i / n) * Math.PI * 2) * 6.5, 14 + Math.sin(start + (i / n) * Math.PI * 2) * 6.5].map((v) => v.toFixed(1)).join()).join(' ');
+  const symbol = `<polygon points="${points}" fill="${state === 'lying' ? farbe : signColor(farbe)}"/>`;
+  const tick = state === 'sorted' ? '<circle class="tick-back" cx="23" cy="23" r="6.5"/><path class="tick" d="m20 23 2.2 2.3 4-4.6" style="stroke-width:2.2"/>' : '';
+  return el('i', { className: state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12" fill="${farbe}"/>${symbol}${tick}</svg>`));
+}
+
 export function showError(error) {
   $('#loading').hidden = true;
   $('#error').hidden = false;
@@ -29,17 +42,17 @@ export function createUi(texts, learning, game, tuning) {
 
   // Startzettel
   $('#start h1').textContent = texts.start.titel;
-  $('.letter').append(...texts.start.zettel.map((t) => el('p', { textContent: t })));
   document.querySelectorAll('[data-text]').forEach((n) => { n.textContent = texts.start[n.dataset.text]; });
   for (const turn of [0, 270, 180, 90]) {
     $('.arrows').append(el('kbd', {}, svg(`<svg viewBox="0 0 12 12" aria-hidden="true"><path transform="rotate(${turn} 6 6)" d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`)));
   }
   $('#play').textContent = texts.start.knopf;
-  $('#saved span').textContent = texts.start.schonGeschafft;
+  $('#rooms-label').textContent = texts.start.raumwahl;
+  $('#tubes-label').textContent = texts.anzeige.roehrchen;
   $('#clear').textContent = texts.start.loeschen;
   $('#parts-label').textContent = texts.anzeige.teile;
   $('#tuning-toggle span').textContent = texts.anzeige.regler;
-  $('#again').textContent = texts.abschluss.knopf;
+  $('#again').textContent = texts.abschluss.nochmal;
 
   buildTuning();
 
@@ -113,15 +126,30 @@ export function createUi(texts, learning, game, tuning) {
 
   const ui = {
     onPlay: (fn) => $('#play').addEventListener('click', fn),
+    onNext: (fn) => $('#next').addEventListener('click', fn),
     onAgain: (fn) => $('#again').addEventListener('click', fn),
-    onClear: (fn) => $('#clear').addEventListener('click', () => { fn(); $('#saved').hidden = true; $('#play').focus(); }),
+    onClear: (fn) => $('#clear').addEventListener('click', () => { fn(); $('#play').focus(); }),
     onToggle: (fn) => $('#tuning-toggle').addEventListener('click', (e) => { e.currentTarget.blur(); fn(); }),
 
-    showStart(alreadyDone) {
+    /** Nach dem Raumwechsel: Zettel und Texte des Raums. */
+    setRoom(text) {
+      $('.letter').replaceChildren(...(text.zettel ?? []).map((t) => el('p', { textContent: t })));
+      $('#scene').setAttribute('aria-label', `Spielfeld: ${text.name}`);
+      for (const b of $('#rooms').children) b.setAttribute('aria-pressed', String(b.textContent === text.name));
+    },
+    /** rooms: [{ name, choose }], leer ohne Spielstand. */
+    setRoomChoice(rooms) {
+      $('#rooms').replaceChildren(...rooms.map(({ name, choose }) => {
+        const button = el('button', { type: 'button', textContent: name });
+        button.addEventListener('click', choose);
+        return button;
+      }));
+      $('#saved').hidden = !rooms.length;
+    },
+    showStart() {
       $('#loading').hidden = true;
       $('#start').hidden = false;
       $('#tuning-toggle').hidden = false;
-      $('#saved').hidden = !alreadyDone;
       $('#play').focus({ preventScroll: true });
     },
     showGame(parts) {
@@ -135,22 +163,32 @@ export function createUi(texts, learning, game, tuning) {
       $('#parts').setAttribute('aria-label', `${count} von ${game.teileGesamt} Teilen`);
       $('#parts').setAttribute('role', 'img');
     },
-    showEnd({ roomId, minutes, virusHits, parts }) {
+    /** tubes: [{ kind, state }], leer blendet die Anzeige aus. */
+    setTubes(tubes) {
+      $('#tubes').hidden = !tubes.length;
+      $('#tubes-row').replaceChildren(...tubes.map(capIcon));
+      $('#tubes-row').setAttribute('role', 'img');
+      $('#tubes-row').setAttribute('aria-label', `${tubes.filter((t) => t.state === 'sorted').length} von ${tubes.length} einsortiert`);
+    },
+    showEnd({ roomId, room, next, minutes, virusHits, parts }) {
       const t = texts.abschluss;
       ui.hideToast();
       $('#hud').hidden = true;
       drawDocument(parts);
-      $('#end-title').textContent = t.titel;
-      $('#end-text').textContent = fill(t.text, { uhr: formatTime(minutes) });
+      $('#end-title').textContent = room.titel;
+      $('#end-text').textContent = fill(room.text, { uhr: formatTime(minutes) });
       $('#end-virus').textContent = fill(virusHits === 0 ? t.viren.null : virusHits === 1 ? t.viren.einer : t.viren.viele, { zahl: virusHits });
-      $('#end-next').textContent = t.weiter;
+      $('#next').hidden = !next;
+      $('#next').textContent = next ? fill(t.weiter, { raum: next.name }) : '';
+      $('#end-next').hidden = !!next;
+      $('#end-next').textContent = t.ende;
       const lesson = learning[roomId];
       $('#learn').hidden = !lesson?.text;
       $('#learn').classList.toggle('draft', !!lesson?.text?.startsWith('[PLATZHALTER'));
       $('#learn h3').textContent = lesson?.thema ?? '';
       $('#learn p').textContent = lesson?.text ?? '';
       $('#end').hidden = false;
-      $('#again').focus({ preventScroll: true });
+      (next ? $('#next') : $('#again')).focus({ preventScroll: true });
     },
     setTime(minutes) {
       const text = formatTime(minutes);
@@ -160,17 +198,20 @@ export function createUi(texts, learning, game, tuning) {
       $('#hour').style.transform = `rotate(${minutes / 2}deg)`;
       $('#minute').style.transform = `rotate(${Math.floor(minutes) * 6}deg)`;
     },
-    setAiring(left, total, warnTime) {
+    /** Balken oben: offene Fenster gehen vor, sonst zeigt er die gebremsten Zentrifugen. */
+    setTimer({ airing, airingTotal, slowLeft, slowTotal }, warnTime) {
+      const windows = airing > 0;
+      const [left, total] = windows ? [airing, airingTotal] : [slowLeft, slowTotal];
       $('#airing').hidden = left <= 0;
       if (left <= 0) return;
-      const warn = left < warnTime;
-      const label = warn ? texts.anzeige.virenKommen : texts.anzeige.fensterOffen;
+      const warn = windows && left < warnTime;
+      const label = windows ? texts.anzeige[warn ? 'virenKommen' : 'fensterOffen'] : texts.anzeige[left < warnTime ? 'gleichSchnell' : 'gebremst'];
       if ($('#airing-label').textContent !== label) $('#airing-label').textContent = label;
       $('#airing').classList.toggle('warn', warn);
       $('#airing-bar').style.transform = `scaleX(${left / total})`;
     },
-    toast(text, seconds = 4) {
-      $('#toast').textContent = text;
+    toast(text, seconds = 4, values = {}) {
+      $('#toast').textContent = fill(text, values);
       $('#toast').classList.add('show');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(ui.hideToast, seconds * 1000);

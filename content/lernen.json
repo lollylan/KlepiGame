@@ -3,5 +3,9 @@
   "wartezimmer": {
     "thema": "Lüften und Hygiene",
     "text": "[PLATZHALTER: Fachtext zu Lüften und Hygiene im Wartezimmer, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
+  "labor": {
+    "thema": "Welche Röhre wofür",
+    "text": "[PLATZHALTER: Fachtext zu Röhrchen und Kappenfarben im Labor, 1 bis 2 Sätze, von Florian auszufüllen]"
   }
 }

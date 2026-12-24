@@ -16,6 +16,8 @@ export function createPlayer(physics, start) {
   let coyote = 0;
   let buffer = 0;
   let jumping = false;
+  let ride = null;             // Plattform, auf der er gerade mitfährt
+  let drift = { x: 0, z: 0 };  // Schwung der Plattform, bleibt bis zur Landung
   let blocked = null; // nach dem Zurücksetzen gehaltene Richtung, siehe respawn()
 
   /** Tritthilfe: knapp auf einer Kante gelandet? Dann anheben, vorwärts, wieder absetzen. */
@@ -39,6 +41,13 @@ export function createPlayer(physics, start) {
     return null;
   }
 
+  /** Plattform verlassen: Ihr Schwung wirkt weiter, sonst rutschte sie beim Hochspringen unter ihm weg. */
+  function leave(dt) {
+    if (!ride) return;
+    drift = { x: ride.dx / dt, z: ride.dz / dt };
+    ride = null;
+  }
+
   const player = {
     pos, prev, vel,
     heading: Math.PI, // Blickrichtung, 0 = zur Kamera
@@ -47,7 +56,8 @@ export function createPlayer(physics, start) {
     events: { jumped: false, landed: 0 }, // nur für den aktuellen Schritt gültig
     get feetY() { return pos.y - CENTER - SKIN; },
 
-    step(dt, intent, tuning) {
+    /** platforms: bewegte Plattformen aus machines.js, auf denen man von oben landet. */
+    step(dt, intent, tuning, platforms = []) {
       Object.assign(prev, pos);
       player.events.jumped = false;
       player.events.landed = 0;
@@ -79,10 +89,14 @@ export function createPlayer(physics, start) {
         jumping = true;
         player.grounded = false;
         player.events.jumped = true;
+        leave(dt);
       }
 
       let moveY;
-      if (player.grounded) {
+      if (ride) {
+        vel.y = 0;
+        moveY = 0; // die Höhe gibt die Plattform vor
+      } else if (player.grounded) {
         vel.y = 0;
         moveY = -0.03; // leicht andrücken, damit Boden erkannt wird
       } else {
@@ -93,10 +107,11 @@ export function createPlayer(physics, start) {
       }
 
       const fallSpeed = vel.y;
-      const want = { x: vel.x * dt, y: moveY, z: vel.z * dt };
+      const carry = ride ? { x: ride.dx, z: ride.dz } : { x: drift.x * dt, z: drift.z * dt };
+      const want = { x: vel.x * dt + carry.x, y: moveY, z: vel.z * dt + carry.z };
       let got = character.move(want);
       const wantLength = Math.hypot(want.x, want.z);
-      const stuck = player.grounded && Math.hypot(wishX, wishZ) > 0.2 && wantLength > 0.001
+      const stuck = player.grounded && !ride && Math.hypot(wishX, wishZ) > 0.2 && wantLength > 0.001
         && Math.hypot(got.x, got.z) < wantLength * 0.4;
       const stepped = stuck ? stepUp(want) : null;
       if (stepped) {
@@ -109,16 +124,28 @@ export function createPlayer(physics, start) {
       character.setNext(pos);
 
       // Wand oder Decke getroffen: Tempo auf das tatsächlich Mögliche kürzen
-      if (Math.abs(got.x) < Math.abs(want.x) * 0.5) vel.x = got.x / dt;
-      if (Math.abs(got.z) < Math.abs(want.z) * 0.5) vel.z = got.z / dt;
+      if (Math.abs(got.x) < Math.abs(want.x) * 0.5) vel.x = carry.x ? 0 : got.x / dt;
+      if (Math.abs(got.z) < Math.abs(want.z) * 0.5) vel.z = carry.z ? 0 : got.z / dt;
       if (moveY > 0 && got.y < moveY * 0.5) vel.y = Math.min(vel.y, 0);
 
       const wasGrounded = player.grounded;
-      player.grounded = got.grounded && vel.y <= 0.01;
+      const over = (p, extra) => Math.hypot(pos.x - p.x, pos.z - p.z) <= p.reach + extra;
+      if (ride && !over(ride, 0.16)) leave(dt);
+      if (!ride && !got.grounded && vel.y <= 0.01) {
+        const feet = player.feetY;
+        const before = prev.y - CENTER - SKIN;
+        ride = platforms.find((p) => before >= p.top - 0.06 && feet <= p.top && over(p, 0.12)) ?? null;
+      }
+      if (ride) {
+        pos.y = ride.top + CENTER + SKIN;
+        character.setNext(pos);
+      }
+      player.grounded = !!ride || (got.grounded && vel.y <= 0.01);
       if (player.grounded) {
         if (!wasGrounded) player.events.landed = Math.max(0.01, -fallSpeed);
         vel.y = 0;
         jumping = false;
+        drift = { x: 0, z: 0 };
         player.groundedTime += dt;
       } else {
         coyote = Math.max(0, coyote - dt);
@@ -137,6 +164,8 @@ export function createPlayer(physics, start) {
       vel.x = vel.y = vel.z = 0;
       coyote = buffer = 0;
       jumping = false;
+      ride = null;
+      drift = { x: 0, z: 0 };
       player.grounded = false;
       character.teleport(pos);
       // Wer die Richtungstaste noch hält, liefe sonst sofort wieder in die Viren.

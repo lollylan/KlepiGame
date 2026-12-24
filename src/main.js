@@ -13,6 +13,7 @@ import { createTuning, progress } from './storage.js';
 import { startLoop } from './loop.js';
 import { robotShadow } from './shapes.js';
 import { WARN_TIME } from './enemies.js';
+import { loadTubeKinds, tubeKind } from './tube-kinds.js';
 
 const NO_INTENT = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
 
@@ -66,27 +67,64 @@ async function main() {
   const renderer = createRenderer(canvas);
   const [game, texts, learning, defaults, index] = await Promise.all([
     loadJson('content/spiel.json'), loadJson('content/texte.json'), loadJson('content/lernen.json'),
-    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(),
+    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(), loadTubeKinds(),
   ]);
-  const [level, robot] = await Promise.all([probe ? parseLevel(probe.json, probe.file) : loadLevel(index.rooms[0]), createRobotView(game.figur)]);
-
+  const robot = await createRobotView(game.figur);
   const tuning = createTuning(defaults);
   const ui = createUi(texts, learning, game, tuning);
   const input = createInput(canvas);
-  const sim = createSimulation(level);
-  const { player, virusField, tasks } = sim;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#1f3d57');
   scene.add(new THREE.HemisphereLight('#fff6e6', '#8fa9bd', 2.1));
   const lamp = new THREE.DirectionalLight('#fff1d8', 1.7);
   lamp.position.set(-4, 9, 6);
-  scene.add(lamp);
-  const levelView = createLevelView(level);
-  const virusView = createVirusView(level, virusField);
-  scene.add(levelView.group, virusView.group, robot.root);
+  scene.add(lamp, robot.root);
 
-  const follow = createFollowCamera(sim.physics.cameraClearance);
+  // ---------- Räume ----------
+  const rooms = index.rooms.map((file) => ({ file, id: file.replace(/\.json$/, '') }));
+  const textOf = (id) => ({ name: id, ...texts.raeume[id] });
+  const finishedRooms = () => rooms.filter((r) => progress.parts().includes(r.id));
+  let room = null; // { id, sim, levelView, virusView }
+
+  function enter(level) {
+    if (room) {
+      scene.remove(room.levelView.group, room.virusView.group);
+      room.levelView.dispose();
+      room.virusView.dispose();
+      room.sim.dispose();
+    }
+    const sim = createSimulation(level);
+    room = { id: level.id, sim, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
+    scene.add(room.levelView.group, room.virusView.group);
+    ui.setRoom(textOf(level.id));
+    clockStart = toMinutes(textOf(level.id).uhrStart ?? '18:00');
+    played = 0;
+  }
+  let loading = false;
+  /** Lädt einen Raum; done läuft danach. Ein zweiter Klick währenddessen zählt nicht. */
+  async function open(target, done) {
+    if (loading) return;
+    loading = true;
+    try {
+      if (room?.id !== target.id) enter(await loadLevel(target.file));
+      done?.();
+    } catch (error) {
+      showError(error);
+      console.error(error);
+    } finally {
+      loading = false;
+    }
+  }
+  /** Wer schon etwas gerettet hat, darf alle fertigen Räume und den nächsten wählen. */
+  function offerRooms() {
+    const count = finishedRooms().length;
+    const unlocked = rooms.filter((r, i) => finishedRooms().includes(r) || i === 0 || finishedRooms().includes(rooms[i - 1]));
+    ui.setRoomChoice(count ? unlocked.map((r) => ({ name: textOf(r.id).name, choose: () => open(r) })) : []);
+    if (room) ui.setRoom(textOf(room.id));
+  }
+
+  const follow = createFollowCamera((...args) => room.sim.physics.cameraClearance(...args));
   const quality = createQuality(renderer);
   const resize = () => {
     renderer.setSize(innerWidth, innerHeight, false);
@@ -96,45 +134,73 @@ async function main() {
   resize();
 
   const toMinutes = (text) => text.split(':').reduce((h, m) => Number(h) * 60 + Number(m), 0);
-  const clockStart = toMinutes(game.uhrStart) || 1080;
   const clockEnd = toMinutes(game.uhrEnde) || 1439;
+  let clockStart = 1080;
 
   let state = 'menu'; // menu, playing, finished
   let played = 0;
   let time = 0;
   let virusHits = 0;
+  let wrongRacks = 0;
+  let sortedCount = 0;
   let wasAiring = false;
   let controls = null;
   let intent = NO_INTENT;
   const shown = new THREE.Vector3(); // Position zwischen zwei Rechenschritten, für ruckelfreie Anzeige
   const minutes = () => Math.min(clockEnd, clockStart + played * game.spielminutenProSekunde);
 
+  const partsBefore = () => finishedRooms().filter((r) => r.id !== room.id).length;
+  const showTubes = () => ui.setTubes(room.sim.tasks.tubes);
+
   function play() {
+    const { sim } = room;
+    const { player } = sim;
     sim.restart();
-    played = virusHits = 0;
+    robot.reset();
+    played = virusHits = wrongRacks = sortedCount = 0;
     wasAiring = false;
     state = 'playing';
     shown.copy(player.pos);
     follow.snap(shown, player, tuning.values);
     input.setEnabled(true);
-    ui.showGame(0);
-    if (!probe) ui.toast(texts.meldungen.auftrag, 6);
+    ui.showGame(probe ? 0 : partsBefore());
+    showTubes();
+    ui.hideToast();
+    if (!probe && textOf(room.id).auftrag) ui.toast(textOf(room.id).auftrag, 6);
   }
 
   function finish() {
     state = 'finished';
     input.setEnabled(false);
     intent = NO_INTENT;
-    ui.setParts(1);
     robot.jumped();
-    if (probe) return probe.finished({ seconds: played, virusHits });
-    progress.add(level.id);
-    const result = { roomId: level.id, minutes: minutes(), virusHits, parts: 1 };
+    if (probe) {
+      ui.setParts(1);
+      return probe.finished({ seconds: played, virusHits });
+    }
+    const parts = partsBefore() + 1;
+    ui.setParts(parts);
+    progress.add(room.id);
+    const next = nextRoom();
+    const result = { roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, parts };
     setTimeout(() => ui.showEnd(result), 900);
   }
+  const nextRoom = () => rooms[rooms.findIndex((r) => r.id === room.id) + 1] ?? null;
 
   function handle(event) {
     if (event === 'ventilate') ui.toast(texts.meldungen.lueften);
+    const say = texts.meldungen;
+    if (event === 'slow') ui.toast(say.bremsen);
+    if (event === 'pickup') ui.toast(say.mitgenommen, 4, { name: tubeKind(room.sim.tasks.carried.kind).name });
+    if (event === 'wrongRack') ui.toast(say.falscherStaender[wrongRacks++ % say.falscherStaender.length]);
+    if (event === 'sorted') {
+      const { wofuer } = tubeKind(room.sim.tasks.lastSorted.kind);
+      const fact = wofuer && !wofuer.startsWith('[PLATZHALTER') ? ` ${wofuer}` : '';
+      ui.toast(say.einsortiert[sortedCount++ % say.einsortiert.length] + fact, fact ? 7 : 3);
+    }
+    if (event === 'allSorted') ui.toast(say.alleEinsortiert, 5);
+    if (event === 'locked') ui.toast(say.verschlossen, 4, { zahl: room.sim.tasks.tubes.filter((t) => t.state !== 'sorted').length });
+    if (['pickup', 'sorted', 'allSorted'].includes(event)) showTubes();
     if (event === 'fell') ui.toast(texts.meldungen.gefallen);
     if (event === 'goal') finish();
     if (event === 'virus') {
@@ -146,10 +212,26 @@ async function main() {
 
   ui.onPlay(play);
   ui.onAgain(play);
-  ui.onClear(() => progress.clear());
+  ui.onNext(() => { const next = nextRoom(); if (next) open(next, play); });
+  ui.onClear(() => { progress.clear(); offerRooms(); open(rooms[0]); });
   ui.onToggle(() => ui.toggleTuning());
   input.onToggleTuning(() => ui.toggleTuning());
-  input.onConfirm(() => { if (state === 'menu' || (probe && state === 'finished') || !document.getElementById('end').hidden) play(); });
+  input.onConfirm(() => {
+    if (state === 'menu' || (probe && state === 'finished')) return play();
+    if (document.getElementById('end').hidden) return;
+    const next = nextRoom();
+    if (next) open(next, play);
+    else play();
+  });
+
+  if (probe) {
+    enter(parseLevel(probe.json, probe.file));
+  } else {
+    const wish = new URLSearchParams(location.search).get('raum'); // z. B. index.html?raum=labor zum Testen
+    const first = rooms.find((r) => r.id === wish) ?? rooms.find((r) => !finishedRooms().includes(r)) ?? rooms[0];
+    enter(await loadLevel(first.file));
+    offerRooms();
+  }
 
   startLoop({
     begin(dt) {
@@ -167,7 +249,8 @@ async function main() {
       if (state === 'playing') played += dt;
     },
     step() {
-      const events = sim.step(intent, tuning.values);
+      const { player, virusField } = room.sim;
+      const events = room.sim.step(intent, tuning.values);
       intent.jumpPressed = false;
       if (state !== 'playing') return;
       if (player.events.jumped) robot.jumped();
@@ -178,6 +261,7 @@ async function main() {
       wasAiring = airing;
     },
     render(dt, alpha) {
+      const { player, virusField, tasks, machines } = room.sim;
       shown.set(
         THREE.MathUtils.lerp(player.prev.x, player.pos.x, alpha),
         THREE.MathUtils.lerp(player.prev.y, player.pos.y, alpha),
@@ -195,25 +279,25 @@ async function main() {
       robotShadow.value.set(shown.x, shown.y, shown.z, 0.36);
       robot.update(dt, shown, player, tuning.values.tempo);
       robot.root.visible = state === 'menu' || follow.distance > 1; // sonst steckt die Kamera im Roboter
-      levelView.update(dt, { time, minutes: minutes(), tasks });
-      virusView.update(time, shown);
+      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, robot: shown });
+      room.virusView.update(time, shown);
       shown.y = center;
       if (state === 'playing') {
         ui.setTime(minutes());
-        ui.setAiring(virusField.airing, virusField.airingTotal, WARN_TIME);
+        ui.setTimer({ airing: virusField.airing, airingTotal: virusField.airingTotal, slowLeft: machines.slowLeft, slowTotal: machines.slowTotal }, WARN_TIME);
       }
       renderer.render(scene, follow.camera);
       quality(dt);
     },
   });
 
-  ui.showStart(progress.parts().includes(level.id));
+  ui.showStart();
   if (probe) {
     addEventListener('keydown', (event) => { if (event.code === 'Escape') probe.exit(); });
     probe.ready(play);
     play();
   }
-  if (new URLSearchParams(location.search).has('test')) window.spiel = { sim, tuning, renderer, follow, scene };
+  if (new URLSearchParams(location.search).has('test')) window.spiel = { get sim() { return room.sim; }, tuning, renderer, follow, scene };
 }
 
 if (location.protocol !== 'file:') {

@@ -1,13 +1,15 @@
 // Zeichnet einen geladenen Raum: Boden, Wände, Möbel, Fenster, Knopf, Dateiteil.
 import * as THREE from 'three';
-import { ShapeBuilder, COLORS, worldMaterial } from './shapes.js';
+import { ShapeBuilder, COLORS, LOOKS, worldMaterial } from './shapes.js';
 import { mergeCells } from './level-loader.js';
 import { FURNITURE } from './furniture.js';
+import { createCentrifugeView, createDome, createTubeViews } from './lab-view.js';
 
 const TURN = Math.PI / 2;
 
 export function createLevelView(level) {
   const cs = level.cellSize;
+  const look = LOOKS[level.theme] ?? LOOKS.wartezimmer;
   const group = new THREE.Group();
   const material = worldMaterial();
   const b = new ShapeBuilder();
@@ -16,7 +18,7 @@ export function createLevelView(level) {
   for (const block of level.blocks) {
     const { type, x, z, y0, y1, facing, params, row, col } = block;
     if (type === 'floor' || type === 'virusFloor') {
-      const tile = (row + col) % 2 ? COLORS.floorA : COLORS.floorB;
+      const tile = (row + col) % 2 ? look.floorA : look.floorB;
       // Vom untersten Boden sieht man nur die Oberseite, Seitenflächen gäben sichtbare Fugen
       if (block.layer) b.place(x, 0, z).box(cs, y1 - y0, cs, tile, 0, (y0 + y1) / 2, 0);
       else b.place(x, y1, z).add(new THREE.PlaneGeometry(cs, cs).rotateX(-TURN), tile);
@@ -40,27 +42,31 @@ export function createLevelView(level) {
     for (const r of mergeCells(cells, cs, () => [y0, y0 + h])) {
       const w = r.hx * 2;
       const d = r.hz * 2;
-      b.place(r.x, y0, r.z).box(w, h, d, COLORS.wall, 0, h / 2, 0);
-      b.box(w + 0.01, 0.08, d + 0.01, COLORS.wallTop, 0, h, 0).box(w + 0.03, 0.16, d + 0.03, COLORS.skirting, 0, 0.08, 0);
+      b.place(r.x, y0, r.z).box(w, h, d, look.wall, 0, h / 2, 0);
+      b.box(w + 0.01, 0.08, d + 0.01, look.wallTop, 0, h, 0).box(w + 0.03, 0.16, d + 0.03, COLORS.skirting, 0, 0.08, 0);
     }
   }
   const room = b.mesh(material);
   group.add(room, createContactShadows(level)); // weiche Schatten, damit Möbel nicht zu schweben scheinen
 
-  const windows = level.windows.map((w) => ({ id: w.id, view: createWindow(w, cs, group, material) }));
+  const windows = level.windows.map((w) => ({ id: w.id, view: createWindow(w, cs, group, material, look) }));
   const buttons = new Map(level.buttons.map((btn) => [btn, createButton(btn, group, material)]));
-  const file = level.goal && createFilePart(level.goal, group);
+  const file = level.goal && createFilePart(level.goal, group, level.blocks.some((o) => o.type === 'tube'));
+  const tubes = createTubeViews(level, group, material);
+  const centrifuges = level.blocks.filter((o) => o.type === 'centrifuge').map((o) => createCentrifugeView(o, cs, group, material));
   for (const child of group.children) child.matrixAutoUpdate = child.userData.moves === true;
   group.children.forEach((c) => c.updateMatrix());
 
   return {
     group,
-    /** state: { time, minutes, tasks } */
+    /** state: { time, minutes, tasks, machines, robot }. machines und robot (Fußpunkt) fehlen im Editor. */
     update(dt, state) {
       for (const { id, view } of windows) view.update(dt, state.tasks.isOpen(id));
-      for (const t of state.tasks.buttons) buttons.get(t.block)?.update(dt, t.pressed, state.tasks.isOpen(t.target), state.time);
+      for (const t of state.tasks.buttons) buttons.get(t.block)?.update(dt, t.pressed, state.tasks.isBusy(t), state.time);
       for (const c of clocks) c(state.minutes);
-      file?.update(dt, state.time, state.tasks.done);
+      file?.update(dt, state.time, state.tasks.done, state.tasks.goalOpen);
+      tubes.update(dt, state);
+      for (const c of centrifuges) c(state.machines);
     },
     dispose() {
       group.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
@@ -126,7 +132,7 @@ function createContactShadows(level) {
   return mesh;
 }
 
-function createWindow(win, cs, group, material) {
+function createWindow(win, cs, group, material, look) {
   const width = win.cells.length * cs;
   const root = new THREE.Group();
   root.position.set(win.x, win.y0, win.z);
@@ -136,9 +142,9 @@ function createWindow(win, cs, group, material) {
   const low = 0.95;
   const high = 2.6;
   const frame = new ShapeBuilder()
-    .box(width, low, cs, COLORS.wall, 0, low / 2, 0)
-    .box(width, 3 - high, cs, COLORS.wall, 0, (3 + high) / 2, 0)
-    .box(width, 0.08, cs * 1.004, COLORS.wallTop, 0, 3, 0)
+    .box(width, low, cs, look.wall, 0, low / 2, 0)
+    .box(width, 3 - high, cs, look.wall, 0, (3 + high) / 2, 0)
+    .box(width, 0.08, cs * 1.004, look.wallTop, 0, 3, 0)
     .box(width, 0.16, cs * 1.03, COLORS.skirting, 0, 0.08, 0)
     .soft(width + 0.1, 0.1, 0.3, COLORS.skirting, 0, low, cs / 2, null, 0.03)
     .box(width, 0.1, 0.14, COLORS.skirting, 0, high - 0.05, cs / 2 - 0.05)
@@ -214,13 +220,20 @@ function createButton(block, group, material) {
   root.add(new ShapeBuilder()
     .add(new THREE.CylinderGeometry(0.47, 0.5, 0.12, 20), COLORS.ink, 0, 0.06, 0)
     .mesh(material));
-  const cap = new ShapeBuilder()
+  const symbol = new ShapeBuilder()
     .add(new THREE.CylinderGeometry(0.36, 0.38, 0.16, 20), COLORS.action, 0, 0, 0)
     .add(new THREE.CylinderGeometry(0.31, 0.36, 0.05, 20), COLORS.action, 0, 0.1, 0)
-    // Fenstersymbol auf dem Knopf
-    .box(0.3, 0.012, 0.3, COLORS.actionDark, 0, 0.128, 0)
-    .box(0.11, 0.012, 0.23, COLORS.paper, -0.07, 0.134, 0).box(0.11, 0.012, 0.23, COLORS.paper, 0.07, 0.134, 0)
-    .mesh(material);
+    .add(new THREE.CylinderGeometry(0.21, 0.21, 0.012, 20), COLORS.actionDark, 0, 0.128, 0);
+  if (block.params.action === 'slow') {
+    // Zentrifuge von oben
+    for (const turn of [0, TURN]) symbol.box(0.3, 0.012, 0.04, COLORS.paper, 0, 0.134, 0, [0, turn, 0]);
+    for (const [x, z] of [[0.14, 0], [-0.14, 0], [0, 0.14], [0, -0.14]]) symbol.add(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 10), COLORS.paper, x, 0.136, z);
+  } else {
+    // Fenster
+    symbol.box(0.3, 0.012, 0.3, COLORS.actionDark, 0, 0.13, 0)
+      .box(0.11, 0.012, 0.23, COLORS.paper, -0.07, 0.136, 0).box(0.11, 0.012, 0.23, COLORS.paper, 0.07, 0.136, 0);
+  }
+  const cap = symbol.mesh(material);
   root.add(cap);
   // Pfeil über dem Knopf, solange er gedrückt werden will
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.34, 4), new THREE.MeshLambertMaterial({ color: COLORS.action, emissive: '#7a5200' }));
@@ -239,7 +252,7 @@ function createButton(block, group, material) {
   };
 }
 
-function createFilePart(goal, group) {
+function createFilePart(goal, group, covered) {
   const root = new THREE.Group();
   root.position.set(goal.x, goal.y, goal.z);
   group.add(root);
@@ -255,9 +268,17 @@ function createFilePart(goal, group) {
   );
   beam.position.y = 1.3;
   root.add(beam);
+  const dome = covered ? createDome() : null;
+  if (dome) root.add(dome);
+  let lift = 0;
   let gone = 0;
   return {
-    update(dt, time, done) {
+    update(dt, time, done, open) {
+      if (dome) {
+        lift = open ? Math.min(1, lift + dt * 0.9) : 0;
+        dome.position.y = (1 - (1 - lift) ** 3) * 3.2;
+        dome.visible = lift < 1;
+      }
       gone = done ? Math.min(1, gone + dt * 2.5) : 0;
       const out = 1 - (1 - gone) ** 3;
       root.visible = gone < 1;

@@ -4,6 +4,7 @@
 // Dokument: { json, added }. json ist genau der Inhalt der Level-Datei, added sind Legendenzeichen,
 // die der Editor selbst vergeben hat. Nur die räumt er wieder weg, wenn sie niemand mehr benutzt.
 import { BLOCKS, CLIMB, isClimbable } from '../block-types.js';
+import { CUP_RADIUS, centrifugeSize } from '../machines.js';
 
 export const MIN_SIZE = 4;
 export const MAX_SIZE = 40;
@@ -12,9 +13,9 @@ export const MAX_LAYERS = 6;
 const FAVORITES = {
   floor: '.', virusFloor: 'V', wall: '#', window: 'W', chair: 'S', table: 'K', magazines: 'M',
   plant: 'T', toyBox: 'k', brick: 'b', aquarium: 'Q', counter: 'E', shelf: 'G', showcase: 'L', vending: 'X',
-  waterDispenser: 'w', coatRack: 'g', floorLamp: 'l', brochures: 'p', divider: 'I', button: 'B', robotStart: 'R', goal: 'Z',
+  waterDispenser: 'w', coatRack: 'g', floorLamp: 'l', brochures: 'p', divider: 'I', transportBox: 'x', labBench: 'L', fridge: 'F', microscope: 'm', wasteBin: 'e', centrifuge: 'O', button: 'B', robotStart: 'R', goal: 'Z',
 };
-const POOL = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz=+*%&@§$!?<>~^|/:;_-'];
+const POOL = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz=+*%&@§$!?<>~^|/:;_-ÄÖÜäöüßÀÁÂÃÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛàáâãåæçèéêëìíîïñòóôõøùúû'];
 
 const toSpec = (value) => {
   const { type, ...params } = typeof value === 'string' ? { type: value } : value;
@@ -97,6 +98,11 @@ export function changeWhere(doc, test, params) {
   return next;
 }
 
+/** Wandfarbe. Der Normalfall steht nicht in der Datei. */
+export function setTheme(doc, theme) {
+  const { theme: _, name, ...rest } = doc.json;
+  return { ...doc, json: { name, ...(theme === 'wartezimmer' ? {} : { theme }), ...rest } };
+}
 export const setName = (doc, name) => ({ ...doc, json: { ...doc.json, name } });
 
 export function addLayer(doc) {
@@ -179,12 +185,26 @@ export function adviseLevel(level) {
     if (!ground || ground.y1 < marker.y0 - 0.01) tips.push(`${label} hat keinen Boden unter sich.`);
     else if (type === 'robotStart' && ground.def.hazard) tips.push('Der Startplatz liegt auf Virenboden. Klepi würde sofort zurückgesetzt.');
   }
-  const targets = new Set(level.buttons.map((b) => b.params.target));
+  const airing = level.buttons.filter((b) => b.params.action !== 'slow');
+  const targets = new Set(airing.map((b) => b.params.target));
   if (level.windows.some((w) => !targets.has(w.id))) tips.push('Ein Fenster lässt sich mit keinem Knopf öffnen.');
-  if (level.hazards.length && !level.buttons.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
+  if (level.hazards.length && !airing.length && !level.tubes.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
   const floating = level.blocks.filter((b) => b.layer > 0 && !b.def.marker && !b.def.merge
     && !level.blocks.some((o) => o.row === b.row && o.col === b.col && o.layer < b.layer && !o.def.marker && Math.abs(o.y1 - b.y0) < 0.01));
   if (floating.length) tips.push(floating.length === 1 ? 'Ein Baustein schwebt in der Luft.' : `${floating.length} Bausteine schweben in der Luft.`);
+  const tubeKinds = new Set(level.tubes.map((t) => t.params.kind));
+  if (level.racks.some((r) => !tubeKinds.has(r.params.kind))) tips.push('Ein Ständer bleibt leer: Zu seiner Sorte gibt es kein Röhrchen.');
+  for (const c of level.blocks.filter((b) => b.type === 'centrifuge')) {
+    // Becher gehen durch Möbel hindurch, das sieht falsch aus
+    const { radius, height } = centrifugeSize(c.params);
+    const inWay = level.blocks.some((b) => b !== c && !b.def.marker && b.layer > 0 && b.y1 > c.y0 + (height - 0.3) * level.cellSize && b.y0 < c.y0 + height * level.cellSize
+      && Math.abs(Math.hypot(b.row - c.row, b.col - c.col) - radius) < CUP_RADIUS + 0.4);
+    if (inWay) tips.push('Im Schwenkbereich der Zentrifuge steht etwas im Weg.');
+  }
+  const spinning = level.blocks.filter((b) => b.type === 'centrifuge').map((c) => ({ ...centrifugeSize(c.params), c }));
+  const clash = spinning.some((a, i) => spinning.slice(i + 1).some((b) => Math.abs((a.c.y0 - b.c.y0) / level.cellSize + a.height - b.height) < 0.3
+    && Math.hypot(a.c.row - b.c.row, a.c.col - b.c.col) < a.radius + b.radius + 2 * CUP_RADIUS));
+  if (clash) tips.push('Zwei Zentrifugen stehen so nah, dass sich ihre Becher berühren können.');
   const high = tooHigh(level);
   if (high.length) tips.push(high.length === 1 ? 'Auf ein Möbelstück kommt Klepi nicht hinauf. Es fehlt eine Stufe davor.' : `Auf ${high.length} Möbel kommt Klepi nicht hinauf. Es fehlt eine Stufe davor.`);
   return tips;

@@ -1,0 +1,8 @@
+{
+  "_hinweis": "Kappenfarben unterscheiden sich je nach Hersteller. Hier je Sorte Name, Farbe (#rrggbb), Zeichen (kreis, dreieck, quadrat oder sechseck) und Fachtext eintragen. Die Kürzel a, b, c stehen in den Level-Dateien. Weitere Sorten einfach ergänzen. Solange wofuer mit [PLATZHALTER beginnt, zeigt das Spiel den Text nicht an.",
+  "sorten": {
+    "a": { "name": "EDTA", "farbe": "#d8433b", "zeichen": "kreis", "wofuer": "[PLATZHALTER: Wofür ist dieses Röhrchen? Von Florian auszufüllen]" },
+    "b": { "name": "Citrat", "farbe": "#3f9a58", "zeichen": "dreieck", "wofuer": "[PLATZHALTER: Wofür ist dieses Röhrchen? Von Florian auszufüllen]" },
+    "c": { "name": "Serum", "farbe": "#8a5a34", "zeichen": "quadrat", "wofuer": "[PLATZHALTER: Wofür ist dieses Röhrchen? Von Florian auszufüllen]" }
+  }
+}

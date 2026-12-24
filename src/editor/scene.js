@@ -5,8 +5,9 @@ import { createLevelView } from '../level-view.js';
 import { createVirusView } from '../enemies-view.js';
 import { createVirusField } from '../enemies.js';
 import { inspectLevel } from '../level-loader.js';
+import { SHAPES, signColor, tubeKind } from '../tube-kinds.js';
 import { isClimbable } from '../block-types.js';
-import { robotShadow, COLORS, ShapeBuilder } from '../shapes.js';
+import { robotShadow, COLORS, LOOKS, ShapeBuilder } from '../shapes.js';
 
 const PITCH = { plan: 89.9, schraeg: 52 };
 const CURSOR_COLORS = { set: COLORS.action, erase: COLORS.virus, select: COLORS.paper, selected: COLORS.action };
@@ -18,7 +19,7 @@ function slice(level, keep) {
   const cells = new Set(level.blocks.filter(keep));
   const has = (type) => [...cells].some((b) => b.type === type);
   return {
-    ...level, blocks: [...cells],
+    ...level, blocks: [...cells], tubes: level.tubes.filter((b) => cells.has(b)), racks: level.racks.filter((b) => cells.has(b)),
     hazards: level.hazards.filter((b) => cells.has(b)),
     buttons: level.buttons.filter((b) => cells.has(b)),
     windows: level.windows.filter((w) => cells.has(w.cells[0])),
@@ -31,7 +32,7 @@ function buildViews(level, ghost) {
   const field = createVirusField(level);
   const viruses = createVirusView(level, field);
   const buttons = level.buttons.map((block) => ({ block, target: block.params.target, pressed: false }));
-  room.update(0, { time: 0.4, minutes: 1080, tasks: { buttons, done: false, isOpen: () => false } });
+  room.update(0, { time: 0.4, minutes: 1080, tasks: { buttons, done: false, isOpen: () => false, isBusy: () => false } });
   viruses.update(0.4, { x: 0, z: 1000 });
   const group = new THREE.Group().add(room.group, viruses.group);
   if (ghost) {
@@ -60,7 +61,11 @@ function planSymbols(level, layer) {
       for (const dz of [-0.03, 0.09, 0.21]) b.box(0.38, 0.02, 0.04, COLORS.robotDark, 0, 0.04, dz);
     }
     if (type === 'chair' && params.back !== false) b.place(x, y0 + 1.2, z, facing * turn).box(0.94, 0.02, 0.2, COLORS.chairDark, 0, 0, -0.38);
-    if (o.layer && o.def.blocked) {
+    if (type === 'rack') {
+      const kind = tubeKind(params.kind);
+      const round = new THREE.CylinderGeometry(0.2, 0.2, 0.02, SHAPES[kind.zeichen]).rotateY(kind.zeichen === 'dreieck' ? Math.PI : Math.PI / 4);
+      b.place(x, y0 + 2.1, z).box(0.8, 0.02, 0.6, kind.farbe, 0, 0, 0).add(round, signColor(kind.farbe), 0, 0.02, 0);
+    } else if (o.layer && o.def.blocked) {
       // Kreuz: Hier kommt niemand hinauf
       b.place(x, y0 + 2.1, z);
       for (const a of [1, -1]) b.box(0.5, 0.02, 0.13, COLORS.ink, 0, 0, 0, [0, (a * turn) / 2, 0]).box(0.46, 0.02, 0.07, COLORS.paper, 0, 0.02, 0, [0, (a * turn) / 2, 0]);
@@ -74,7 +79,7 @@ function planSymbols(level, layer) {
     if (type !== 'wall') continue;
     const top = y0 + o.def.visibleHeight(params) * cs + 0.1;
     b.place(x, top, z, facing * turn);
-    if (o.def.visibleHeight(params) < 2) b.box(cs, 0.02, cs, '#8fcabd', 0, 0, 0);
+    if (o.def.visibleHeight(params) < 2) b.box(cs, 0.02, cs, (LOOKS[level.theme] ?? LOOKS.wartezimmer).wallLow, 0, 0, 0);
     if (params.decor === 'clock') {
       b.add(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 24), COLORS.ink, 0, 0.02, 0.1).add(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 24), COLORS.paper, 0, 0.04, 0.1);
       b.box(0.05, 0.02, 0.2, COLORS.ink, 0, 0.06, 0.02).box(0.16, 0.02, 0.05, COLORS.virus, 0.06, 0.06, 0.1);
@@ -292,7 +297,7 @@ export function createEditorScene(canvas, robot) {
         scene.add(view.group);
         const block = tiny.blocks[0];
         const height = isFloor ? 0 : isRobot ? 1.3 : spec.type === 'goal' ? 1.7 : block.def.visibleHeight?.(block.params) ?? block.def.shown ?? block.y1;
-        const half = isFloor ? 1.35 : spec.type === 'goal' ? 0.72 : Math.max(0.8, height * 0.4 + 0.45);
+        const half = isFloor ? 1.35 : spec.type === 'goal' ? 0.72 : block.def.wide?.(block.params) ?? Math.max(0.8, height * 0.4 + 0.45);
         Object.assign(small, { left: -half, right: half, top: half, bottom: -half });
         small.position.set(3, 4 + height / 2, 6.5);
         small.lookAt(0, height / 2, 0);

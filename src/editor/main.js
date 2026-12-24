@@ -2,9 +2,10 @@
 import { inspectLevel } from '../level-loader.js';
 import { createRobotView } from '../robot-view.js';
 import { editorDraft } from '../storage.js';
-import { BLOCKS, FACINGS, WALL_HEIGHT } from '../block-types.js';
+import { loadTubeKinds, tubeKind, tubeKindIds } from '../tube-kinds.js';
+import { BLOCKS, BUTTON_ACTIONS, FACINGS, THEMES, TURNS, WALL_HEIGHT } from '../block-types.js';
 import {
-  newDocument, docFromJson, setCells, blockAt, moveCell, changeWhere, sameSpec, setName, addLayer, resize,
+  newDocument, docFromJson, setCells, blockAt, moveCell, changeWhere, sameSpec, setName, setTheme, addLayer, resize,
   widthOf, depthOf, formatLevel, adviseLevel, MAX_LAYERS, MIN_SIZE, MAX_SIZE,
 } from './document.js';
 import { PALETTE, LAYER_NAMES, canTurn, facesInward, nameOf } from './catalog.js';
@@ -29,7 +30,7 @@ const VIEW_HINT = ' Mausrad zoomt, mit Leertaste verschieben.';
 
 async function main() {
   const canvas = $('#board');
-  const settings = await loadGameSettings();
+  const [settings] = await Promise.all([loadGameSettings(), loadTubeKinds()]);
   const robot = await createRobotView(settings.figur);
   let board;
   try {
@@ -128,6 +129,7 @@ async function main() {
     if (document.activeElement !== $('#name')) $('#name').value = doc.json.name;
     $('#width').value = widthOf(doc);
     $('#depth').value = depthOf(doc);
+    $('#theme').value = doc.json.theme ?? 'wartezimmer';
     showFileState();
     showLayers();
     showProps();
@@ -176,7 +178,7 @@ async function main() {
       const facing = row === 0 ? 'south' : row === depthOf(doc) - 1 ? 'north' : col === 0 ? 'east' : col === widthOf(doc) - 1 ? 'west' : 'south';
       params = { ...params, facing };
     }
-    if (brush.type === 'button') {
+    if (brush.type === 'button' && params.action !== 'slow') {
       // Der Knopf öffnet ein vorhandenes Fenster, auch wenn es einen anderen Namen hat
       const ids = windowIds();
       if (ids.length && !ids.includes(params.target)) params = { ...params, target: ids[0] };
@@ -315,6 +317,16 @@ async function main() {
       fields.push(range('Höhe', 'height', params.height ?? heightRange[3], heightRange, 'Felder'));
       fields.push(el('p', { className: 'note', textContent: 'Klepi springt 1 Feld hoch. Höheres braucht eine Stufe davor.' }));
     }
+    if (BLOCKS[type].needsKind) {
+      const ids = tubeKindIds();
+      fields.push(select('Sorte', 'kind', params.kind, [...new Set([params.kind, ...ids])].map((id) => [id, ids.includes(id) ? tubeKind(id).name : `${id} (fehlt in roehrchen.json)`])));
+      fields.push(el('p', { className: 'note', textContent: type === 'tube' ? 'Klepi nimmt es im Vorbeigehen mit und steckt es in einen Ständer derselben Sorte.' : 'Farben und Namen stehen in content/roehrchen.json.' }));
+    }
+    if (type === 'centrifuge') {
+      fields.push(select('Drehung', 'turn', params.turn ?? 'left', Object.entries(TURNS)));
+      fields.push(range('Reichweite', 'radius', params.radius ?? 2.5, [1.5, 4, 0.5], 'Felder'));
+      fields.push(range('Eine Runde', 'seconds', params.seconds ?? 11, [6, 24, 1], 's'));
+    }
     if (type === 'chair') {
       const input = el('input', { type: 'checkbox', checked: params.back !== false });
       input.addEventListener('change', () => change({ back: input.checked ? undefined : false }, true));
@@ -331,9 +343,18 @@ async function main() {
     }
     if (type === 'button') {
       const ids = windowIds();
-      if (!ids.length) fields.push(el('p', { className: 'note', textContent: 'Noch kein Fenster im Raum. Setze eins, der Knopf öffnet es dann.' }));
+      const slow = params.action === 'slow';
+      const what = select('Wirkung', 'action', params.action ?? 'ventilate', Object.entries(BUTTON_ACTIONS));
+      what.querySelector('select').addEventListener('change', (event) => {
+        // Zum Lüften braucht der Knopf ein Fenster, zum Bremsen nicht
+        event.stopImmediatePropagation();
+        change({ action: event.target.value, target: event.target.value === 'slow' ? undefined : ids[0] ?? 'fenster' }, true);
+      }, { capture: true });
+      fields.push(what);
+      if (slow) fields.push(el('p', { className: 'note', textContent: 'Bremst alle Zentrifugen im Raum.' }));
+      else if (!ids.length) fields.push(el('p', { className: 'note', textContent: 'Noch kein Fenster im Raum. Setze eins, der Knopf öffnet es dann.' }));
       else fields.push(select('Öffnet', 'target', params.target, [...new Set(ids.includes(params.target) || !selected ? ids : [params.target, ...ids])].map((id) => [id, ids.includes(id) ? id : `${id} (fehlt)`])));
-      fields.push(range('Lüften', 'duration', params.duration ?? 12, [3, 30, 1], 's'));
+      fields.push(range(slow ? 'Bremst' : 'Lüften', 'duration', params.duration ?? 12, [3, 30, 1], 's'));
     }
     if (canTurn(spec)) {
       const auto = !selected && facesInward(spec) && autoFacing;
@@ -367,6 +388,8 @@ async function main() {
   }
   $('#name').addEventListener('input', () => { if ($('#name').value.trim()) edit(setName(doc, $('#name').value.trim())); });
   $('#name').addEventListener('change', () => { commit(); $('#name').value = doc.json.name; });
+  $('#theme').append(...Object.entries(THEMES).map(([value, textContent]) => el('option', { value, textContent })));
+  $('#theme').addEventListener('change', () => apply(setTheme(doc, $('#theme').value)));
   for (const id of ['width', 'depth']) {
     $(`#${id}`).addEventListener('change', () => {
       const read = (key, old) => { const n = Number($(`#${key}`).value); return Number.isFinite(n) && n ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, Math.round(n))) : old; };
