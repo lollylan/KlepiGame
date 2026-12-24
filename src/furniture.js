@@ -39,6 +39,13 @@ function server(b, height, seed) {
   }
 }
 
+/** Kloschüssel mit Spülkasten. */
+function bowl(b) {
+  cylinder(b, 0.24, 0.3, 0.24, COLORS.robot, 0, 0.12, 0.04, 14);
+  cylinder(b, 0.4, 0.24, 0.2, COLORS.robot, 0, 0.32, 0.08, 18);
+  b.soft(0.84, 0.62, 0.24, COLORS.robot, 0, 0.74, -0.37, null, 0.05).soft(0.2, 0.05, 0.1, COLORS.metal, 0, 1.06, -0.37, null, 0.02);
+}
+
 export const FURNITURE = {
   chair(b, p) {
     for (const x of [-0.36, 0.36]) for (const z of [-0.36, 0.36]) b.box(0.07, 0.4, 0.07, COLORS.metal, x, 0.2, z);
@@ -192,6 +199,14 @@ export const FURNITURE = {
       b.box(0.54, 0.12, 0.05, COLORS.metal, 0, y - 0.07, z + 0.045, [-0.16, 0, 0]);
     }
   },
+  // Drei Reihen zu drei Fächern, die Zeitschriften setzt bath-view.js hinein (SHELF_ROWS)
+  magazineShelf(b) {
+    b.box(0.94, 0.12, 0.56, COLORS.tableDark, 0, 0.06, 0).box(0.94, 1.36, 0.05, COLORS.table, 0, 0.78, -0.24);
+    for (const x of [-0.45, 0.45]) b.box(0.05, 1.4, 0.56, COLORS.tableDark, x, 0.78, 0);
+    for (const y of [0.12, 0.55, 0.98]) b.box(0.86, 0.04, 0.46, COLORS.table, 0, y + 0.02, 0).box(0.86, 0.09, 0.03, COLORS.tableDark, 0, y + 0.07, 0.23);
+    b.soft(0.98, 0.22, 0.6, '#e2574c', 0, 1.56, 0, null, 0.04);
+    for (const x of [-0.28, 0, 0.28]) b.box(0.17, 0.13, 0.02, COLORS.paper, x, 1.56, 0.305).box(0.012, 0.13, 0.024, COLORS.ink, x, 1.56, 0.306); // aufgeschlagene Hefte als Schild
+  },
   divider(b) {
     // Stoffwand auf Füßen. Die Bögen oben zeigen: Hier steht man nicht.
     for (const x of [-0.42, 0.42]) b.box(0.06, 0.05, 0.36, COLORS.ink, x, 0.025, 0);
@@ -274,5 +289,58 @@ export const FURNITURE = {
     cylinder(b, 0.2, 0.2, 0.04, COLORS.robotDark, 0, 1.1, 0.3, 16, [HALF, 0, 0]);
     b.box(0.3, 0.05, 0.02, COLORS.metal, 0, 1.1, 0.33).box(0.05, 0.3, 0.02, COLORS.metal, 0, 1.1, 0.33);
     cylinder(b, 0.08, 0.12, 0.2, COLORS.metal, 0, 1.52, 0);
+  },
+  // Deckel zu: Hier darf man stehen
+  toilet(b) {
+    bowl(b);
+    b.soft(0.86, 0.09, 0.84, COLORS.chair, 0, 0.455, 0.08, null, 0.04);
+  },
+  cloggedToilet(b) {
+    bowl(b);
+    b.add(new THREE.TorusGeometry(0.31, 0.06, 6, 20).rotateX(HALF), COLORS.robot, 0, 0.45, 0.1);
+    cylinder(b, 0.3, 0.3, 0.06, '#7f8a45', 0, 0.46, 0.1, 18);
+    b.add(new THREE.IcosahedronGeometry(0.13, 0), COLORS.paper, 0.08, 0.52, 0.16).add(new THREE.IcosahedronGeometry(0.1, 0), COLORS.paper, -0.12, 0.5, 0.05);
+    b.soft(0.5, 0.42, 0.05, COLORS.robot, 0, 0.86, -0.22, [-0.12, 0, 0], 0.04); // hochgeklappter Deckel
+  },
+  bucket(b) {
+    cylinder(b, 0.42, 0.33, 0.42, '#d9673f', 0, 0.21, 0, 16);
+    cylinder(b, 0.44, 0.44, 0.05, '#b04d29', 0, 0.38, 0, 16);
+    cylinder(b, 0.5, 0.5, 0.08, COLORS.chair, 0, 0.46, 0, 20); // umgedrehter Deckel als Trittfläche
+  },
+  paperRolls(b, p) {
+    const height = p.height ?? 0.6;
+    const rows = Math.max(1, Math.round((height - 0.1) / 0.3));
+    const size = (height - 0.1) / rows;
+    for (let r = 0; r < rows; r++) for (const x of [-0.25, 0.25]) for (const z of [-0.25, 0.25]) {
+      cylinder(b, 0.235, 0.235, size * 0.94, r % 2 ? '#f1e4da' : COLORS.paper, x, size * (r + 0.5), z, 14);
+    }
+    for (const x of [-0.25, 0.25]) b.box(0.3, size * 0.4, 0.01, '#e9b7a4', x, size * 0.5, 0.488);
+    pad(b, height);
+  },
+  sink(b) {
+    b.box(0.86, 0.72, 0.7, '#c9b79a', 0, 0.38, -0.1).box(0.02, 0.6, 0.02, COLORS.tableDark, 0, 0.4, 0.26);
+    for (const x of [-0.08, 0.08]) b.box(0.03, 0.14, 0.03, COLORS.metal, x, 0.5, 0.27);
+    b.soft(0.98, 0.42, 0.94, COLORS.robot, 0, 0.95, 0, null, 0.08);
+    pad(b, 1.25);
+    b.soft(0.8, 0.95, 0.03, COLORS.robotDark, 0, 1.95, -0.47, null, 0.015).box(0.7, 0.85, 0.02, '#d7ecef', 0, 1.95, -0.45); // Spiegel
+  },
+  towelRack(b, p) {
+    const height = p.height ?? 1.25;
+    for (const x of [-0.44, 0.44]) for (const z of [-0.4, 0.4]) b.box(0.06, height - 0.06, 0.06, COLORS.metal, x, (height - 0.06) / 2, z);
+    for (const [x, color, long] of [[-0.23, '#e2574c', 0.62], [0.21, COLORS.paper, 0.5]]) {
+      const drop = Math.min(long, height - 0.2);
+      b.soft(0.38, drop, 0.05, color, x, height - 0.1 - drop / 2, 0.44, null, 0.02).box(0.38, 0.05, 0.055, COLORS.robotDark, x, height - drop, 0.442);
+    }
+    pad(b, height);
+  },
+  hygieneCabinet(b) {
+    b.box(0.94, 1.9, 0.88, COLORS.robot, 0, 0.95, -0.02).box(0.02, 1.7, 0.02, COLORS.metal, 0, 0.98, 0.43);
+    for (const x of [-0.07, 0.07]) b.box(0.03, 0.24, 0.04, COLORS.metal, x, 1, 0.44);
+    b.box(0.3, 0.3, 0.02, '#a9c3a0', -0.24, 1.5, 0.43).add(new THREE.SphereGeometry(0.09, 10, 8), COLORS.paper, -0.24, 1.48, 0.44, null, [1, 1, 0.2]).add(new THREE.ConeGeometry(0.06, 0.12, 10), COLORS.paper, -0.24, 1.57, 0.44, null, [1, 1, 0.2]);
+    pad(b, 2);
+  },
+  stallWall(b) {
+    b.box(1.02, 1.6, 0.08, '#d9a679', 0, 1.02, 0).box(1.02, 0.06, 0.11, COLORS.metal, 0, 1.84, 0);
+    for (const x of [-0.42, 0.42]) b.box(0.05, 0.24, 0.05, COLORS.metal, x, 0.12, 0);
   },
 };

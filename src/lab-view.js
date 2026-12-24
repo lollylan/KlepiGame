@@ -118,19 +118,3 @@ export function createCentrifugeView(block, cs, group, material) {
   group.add(base, spin);
   return (machines) => { spin.rotation.y = machines?.centrifuges.find((c) => c.block === block)?.angle ?? 0; };
 }
-
-/** Glashaube über dem Dateiteil, solange noch Röhrchen fehlen. */
-export function createDome() {
-  const root = new THREE.Group();
-  const glass = new THREE.Mesh(
-    new THREE.SphereGeometry(0.62, 20, 10, 0, Math.PI * 2, 0, HALF),
-    new THREE.MeshLambertMaterial({ color: '#bfe6ee', transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide }),
-  );
-  glass.scale.y = 2.1;
-  glass.position.y = 0.08;
-  root.add(glass, new ShapeBuilder()
-    .add(new THREE.CylinderGeometry(0.66, 0.7, 0.08, 24, 1, true), COLORS.ink, 0, 0.04, 0)
-    .add(new THREE.SphereGeometry(0.09, 10, 8), COLORS.ink, 0, 1.44, 0)
-    .mesh(new THREE.MeshLambertMaterial({ vertexColors: true })));
-  return root;
-}

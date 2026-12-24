@@ -7,6 +7,7 @@ import { createVirusField } from '../enemies.js';
 import { inspectLevel } from '../level-loader.js';
 import { cableKind } from '../cable-kinds.js';
 import { SHAPES, signColor, tubeKind } from '../tube-kinds.js';
+import { fishPath, fishSettings } from '../machines.js';
 import { isClimbable } from '../block-types.js';
 import { robotShadow, COLORS, LOOKS, ShapeBuilder } from '../shapes.js';
 
@@ -59,8 +60,8 @@ function planSymbols(level, layer) {
     if (o.layer > layer) continue;
     const { type, params, x, z, y0, facing } = o;
     if (type === 'goal') {
-      b.place(x, y0 + 2.7, z).box(0.6, 0.02, 0.76, COLORS.ink, 0, 0, 0).box(0.52, 0.02, 0.68, COLORS.paper, 0, 0.02, 0).box(0.38, 0.02, 0.1, COLORS.action, 0, 0.04, -0.2);
-      for (const dz of [-0.03, 0.09, 0.21]) b.box(0.38, 0.02, 0.04, COLORS.robotDark, 0, 0.04, dz);
+      b.place(x, y0 + 2.7, z).box(0.6, 0.02, 0.76, COLORS.ink, 0, 0, 0).box(0.52, 0.02, 0.68, COLORS.paper, 0, 0.02, 0).box(0.26, 0.02, 0.1, COLORS.action, 0, 0.04, -0.34);
+      for (const dz of [-0.16, 0.02, 0.2]) b.box(0.1, 0.02, 0.1, COLORS.leaf, -0.16, 0.04, dz).box(0.24, 0.02, 0.04, COLORS.robotDark, 0.07, 0.04, dz);
     }
     if (type === 'chair' && params.back !== false) b.place(x, y0 + 1.2, z, facing * turn).box(0.94, 0.02, 0.2, COLORS.chairDark, 0, 0, -0.38);
     if (type === 'cable') {
@@ -81,6 +82,16 @@ function planSymbols(level, layer) {
       // Punkte: ab wann man eine oder zwei Stufen davor braucht
       const dots = o.y1 >= 1.6 * cs ? 3 : 2;
       for (let i = 0; i < dots; i++) b.place(x + (i - (dots - 1) / 2) * 0.25, o.y1 + 0.02, z).box(0.17, 0.02, 0.17, COLORS.ink, 0, 0, 0).box(0.11, 0.02, 0.11, COLORS.paper, 0, 0.02, 0);
+    }
+    if (type === 'fish') {
+      // Schwimmstrecke
+      const y = y0 + fishSettings(params).top + 0.1;
+      const { points } = fishPath(o, cs);
+      points.slice(1).forEach((p, i) => {
+        const q = points[i];
+        b.place((p.x + q.x) / 2, y, (p.z + q.z) / 2, Math.atan2(p.x - q.x, p.z - q.z)).box(0.08, 0.02, p.d - q.d + 0.04, COLORS.paper, 0, 0, 0);
+      });
+      b.place(points.at(-1).x, y, points.at(-1).z).add(new THREE.RingGeometry(0.34, 0.44, 24).rotateX(-turn), COLORS.paper, 0, 0, 0);
     }
     if (type === 'fax') {
       // Pfeil in Schussrichtung, ein Ring heißt: zielt auf Klepi
@@ -299,7 +310,7 @@ export function createEditorScene(canvas, robot) {
       cursor.visible = selection.visible = grid.visible = false;
       robotShadow.value.w = -1;
       const images = specs.map((spec) => {
-        const isFloor = spec.type === 'floor' || spec.type === 'virusFloor';
+        const isFloor = ['floor', 'virusFloor', 'waterFloor'].includes(spec.type);
         const { level: tiny } = inspectLevel({ name: 'Bild', legend: { x: { type: spec.type, ...spec.params } }, layers: isFloor ? [['xx', 'xx']] : [[' '], ['x']] });
         const view = buildViews(tiny, false);
         const isRobot = spec.type === 'robotStart';

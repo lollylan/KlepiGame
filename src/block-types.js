@@ -7,8 +7,10 @@
 
 export const FACINGS = { south: 0, east: 1, north: 2, west: 3 };
 export const WALL_HEIGHT = 3;
-export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer' }; // Wandfarben, Werte in shapes.js
+export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer', toilette: 'Salbei' }; // Wandfarben, Werte in shapes.js
 export const BUTTON_ACTIONS = { ventilate: 'Fenster öffnen', slow: 'Zentrifugen bremsen' }; // was ein Knopf auslöst, siehe tasks.js
+/** Ecken einer Fischstrecke, z. B. "right 3, left 2": abbiegen, dann so viele Felder weiter. */
+export const CORNERS = /^(left|right) [1-9]\d?(, (left|right) [1-9]\d?)*$/;
 export const TURNS = { left: 'linksherum', right: 'rechtsherum' };
 const COLLISION_HEIGHT = 8; // unsichtbar höher, damit niemand über die Wand hüpft
 
@@ -79,6 +81,21 @@ export const BLOCKS = {
   battery: obstacle(0.94, 0.85),
   serverTower: obstacle(0.96, 2.3),
   acUnit: obstacle(0.9, 1.6),
+  looseMagazine: { marker: true, shown: 0.3 }, // liegt herum, wird im Vorbeigehen eingesammelt und kommt ins Lesezirkel-Regal
+  magazineShelf: obstacle(0.94, 1.6, 0.6),
+  // Wasser: Klepi bekommt einen Kurzschluss. Läuft ab, sobald alle Pömpel an verstopften Toiletten waren.
+  waterFloor: { merge: true, fillsCell: true, wet: true, height: () => 1, boxes: () => column(1, 1) },
+  plunger: { marker: true, shown: 1 },
+  cloggedToilet: obstacle(0.8, 1.15),
+  // Fisch, der Klepi trägt: schwimmt range Felder in Blickrichtung, dann um die Ecken in corners, und zurück (siehe machines.js)
+  fish: { marker: true, numbers: ['range', 'seconds'], shown: 0.5 },
+  toilet: { height: () => 0.5, boxes: () => [[0, 0, 0, 1, 0.5, 1], [0, 0.5, -0.38, 0.9, 0.55, 0.24]] },
+  bucket: fixed(0.5),
+  paperRolls: adjustable(1, [0.3, 2, 0.05, 0.6]),
+  sink: fixed(1.25),
+  towelRack: adjustable(1, [0.5, 2, 0.05, 1.25]),
+  hygieneCabinet: fixed(2),
+  stallWall: obstacle(1, 1.9, 0.14),
   // Nabe in der Mitte, die Becher kreisen im Abstand radius (siehe machines.js)
   centrifuge: { ...obstacle(0.8, 0.8), numbers: ['radius', 'seconds', 'height'], heightRange: [0.3, 2, 0.05, 0.75], wide: (p) => (p.radius ?? 2.5) + 0.6 },
   brochures: obstacle(0.6, 1.5),

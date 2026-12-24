@@ -1,0 +1,69 @@
+{
+  "name": "Patiententoilette",
+  "theme": "toilette",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    "U": {"type": "wall", "decor": "clock"},
+    "P": {"type": "wall", "decor": "poster"},
+    ".": "floor",
+    "~": "waterFloor",
+    "e": "bucket",
+    "k": "paperRolls",
+    "n": {"type": "paperRolls", "height": 0.5},
+    "h": {"type": "towelRack", "facing": "east"},
+    "H": "hygieneCabinet",
+    "w": "sink",
+    "X": "cloggedToilet",
+    "I": {"type": "stallWall", "facing": "east"},
+    "f": {"type": "fish", "facing": "east", "range": 3, "corners": "right 3", "seconds": 5.5},
+    "p": "plunger",
+    "R": "robotStart",
+    "Z": "goal"
+  },
+  "layers": [
+    [
+      "................",
+      ".~~~~~~~~~~~~~~.",
+      ".~~~~~~~~~~~~~~.",
+      ".~~~~~~~~~~~~~~.",
+      ".~~~~~~~~~~~~~~.",
+      ".~~~~~~~~~~~~~~.",
+      ".~~~~~~~~~~~~~~.",
+      ".~~~~~~~~~~~~~~.",
+      ".~~~~~~~~~~~~~~.",
+      "................",
+      "................",
+      "................"
+    ],
+    [
+      "######U#P#######",
+      "#H ww    XIXIX #",
+      "#        nInIn #",
+      "#h   f         #",
+      "#           k  #",
+      "#h k           #",
+      "#         e k h#",
+      "#  e           #",
+      "#           h  #",
+      "#     Z        #",
+      "# R            #",
+      "================"
+    ],
+    [
+      "                ",
+      " p              ",
+      "                ",
+      "                ",
+      "                ",
+      "                ",
+      "              p ",
+      "                ",
+      "            p   ",
+      "                ",
+      "                ",
+      "                "
+    ]
+  ]
+}

@@ -4,6 +4,7 @@ import { createRobotView } from '../robot-view.js';
 import { editorDraft } from '../storage.js';
 import { cableKind, cableKindIds, loadCableKinds } from '../cable-kinds.js';
 import { faxSettings } from '../enemies.js';
+import { fishSettings } from '../machines.js';
 import { loadTubeKinds, tubeKind, tubeKindIds } from '../tube-kinds.js';
 import { BLOCKS, BUTTON_ACTIONS, FACINGS, THEMES, TURNS, WALL_HEIGHT } from '../block-types.js';
 import {
@@ -23,6 +24,7 @@ const el = (tag, props = {}, ...children) => {
 const FACING_ORDER = Object.keys(FACINGS);
 const FACING_NAMES = { south: 'vorn', east: 'rechts', north: 'hinten', west: 'links' };
 const HISTORY = 200;
+const MAX_CORNERS = 6;
 const HINTS = {
   set: 'Klicken oder ziehen setzt, mit Umschalt eine ganze Fläche. Rechte Maustaste radiert.',
   erase: 'Klicken oder ziehen leert Felder dieser Ebene, mit Umschalt eine ganze Fläche.',
@@ -357,6 +359,37 @@ async function main() {
       fields.push(range('Alle', 'seconds', pause, [1.5, 6, 0.1], 's'));
       fields.push(range('Papierstau', 'duration', jam, [4, 30, 1], 's'));
     }
+    if (type === 'fish') {
+      const { range: way, seconds, corners } = fishSettings(params);
+      const setCorners = (list, done = true) => change({ corners: list.map((c) => `${c.turn} ${c.length}`).join(', ') || undefined }, done);
+      fields.push(range('Geradeaus', 'range', way, [1, 12, 1], 'Felder'));
+      corners.forEach((corner, i) => {
+        // Immer vom aktuellen Stand ausgehen: Beim Ziehen am Regler wird die Leiste nicht neu aufgebaut
+        const update = (changes, done) => {
+          Object.assign(corner, changes);
+          setCorners(corners, done);
+        };
+        const turn = select(`Ecke ${i + 1}: Abbiegen`, 'turn', corner.turn, [['left', 'nach links'], ['right', 'nach rechts']]);
+        turn.querySelector('select').addEventListener('change', (event) => {
+          event.stopImmediatePropagation();
+          update({ turn: event.target.value }, true);
+        }, { capture: true });
+        const input = el('input', { type: 'range', min: 1, max: 12, step: 1, value: corner.length });
+        const output = el('output', { textContent: `${corner.length} Felder` });
+        input.addEventListener('input', () => { output.textContent = `${input.value} Felder`; update({ length: Number(input.value) }, false); });
+        input.addEventListener('change', () => update({ length: Number(input.value) }, true));
+        fields.push(turn, el('label', { className: 'field range' }, el('span', { textContent: 'und dann weiter' }), output, input));
+      });
+      const add = el('button', { type: 'button', className: 'link', textContent: 'Ecke hinzufügen', hidden: corners.length >= MAX_CORNERS });
+      add.addEventListener('click', () => { setCorners([...corners, { turn: 'right', length: 2 }]); showProps(); });
+      const remove = el('button', { type: 'button', className: 'link', textContent: 'Letzte Ecke entfernen', hidden: !corners.length });
+      remove.addEventListener('click', () => { setCorners(corners.slice(0, -1)); showProps(); });
+      fields.push(el('div', { className: 'corner-buttons' }, add, remove));
+      fields.push(range('Ganze Strecke in', 'seconds', seconds, [2, 20, 0.5], 's'));
+      fields.push(el('p', { className: 'note', textContent: 'Schwimmt in Blickrichtung los, um die Ecken und zurück. Klepi nimmt er mit. Die weiße Linie zeigt den Weg.' }));
+    }
+    if (type === 'plunger') fields.push(el('p', { className: 'note', textContent: 'Klepi trägt immer einen, egal zu welchem verstopften Klo. Sind alle frei, läuft das Wasser im ganzen Raum ab.' }));
+    if (type === 'looseMagazine') fields.push(el('p', { className: 'note', textContent: 'Klepi sammelt sie im Vorbeigehen ein und legt sie ins Lesezirkel-Regal. Abhaken geht erst, wenn alle dort liegen.' }));
     if (type === 'centrifuge') {
       fields.push(select('Drehung', 'turn', params.turn ?? 'left', Object.entries(TURNS)));
       fields.push(range('Reichweite', 'radius', params.radius ?? 2.5, [1.5, 4, 0.5], 'Felder'));
@@ -646,7 +679,7 @@ async function main() {
       ready(restart) { probe.restart = restart; frame.contentWindow.focus(); },
       finished({ seconds, virusHits }) {
         const time = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-        $('#probe-result').textContent = `Geschafft in ${time} Minuten, Virenkontakte: ${virusHits}`;
+        $('#probe-result').textContent = `Geschafft in ${time} Minuten, Treffer: ${virusHits}`;
       },
       exit: endProbe,
     };

@@ -46,7 +46,7 @@ kbd svg { width: .8rem; height: .8rem; }
 .sheet h2 { font-size: 2.3rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: .6rem; }
 .letter { font: 1.24rem/1.32 'Patrick Hand', cursive; margin: .9rem 0 1.2rem; }
 .letter p + p { margin-top: .4rem; }
-.letter p:last-child { text-align: right; }
+.letter p:last-child:not(:first-child) { text-align: right; }
 .controls { display: grid; grid-template-columns: auto 1fr; gap: .5rem .9rem; align-items: center; font-size: .95rem; line-height: 1.2; }
 .controls dt { display: flex; gap: .5rem; }
 .controls dd { padding: 0; }
@@ -61,25 +61,32 @@ kbd svg { width: .8rem; height: .8rem; }
 }
 .primary:hover { background: #214a74; }
 .primary:active { transform: scale(.98); }
-#saved, #end-next { margin-top: .8rem; font-size: .92rem; color: var(--ink-soft); }
+#clear, #end-next { margin-top: .7rem; font-size: .92rem; color: var(--ink-soft); }
 .link { padding: 0; background: none; border: 0; text-decoration: underline; text-underline-offset: .2em; }
 .link:hover { color: var(--ink); }
 
-#saved { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
-.rooms { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-#rooms { display: flex; gap: .35rem; }
-#rooms button { padding: .2rem .7rem; font-weight: 700; color: var(--ink); background: var(--paper); border: 2px solid transparent; border-radius: 8px; }
-#rooms button:hover { border-color: var(--ink-soft); }
-#rooms button[aria-pressed='true'] { color: var(--paper); background: var(--ink); }
+/* Aufgabenliste: auf dem Startzettel wählt man hier den Raum, am Ende wird abgehakt */
+.sheet .list-title { margin: 0 0 .3rem; font-size: 1.15rem; letter-spacing: 0; }
+.tasks { list-style: none; margin: 0; padding: .3rem; background: var(--paper); border-radius: 8px; }
+.tasks button { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 2.1rem; padding: .15rem .6rem .15rem .4rem; text-align: left; background: none; border: 0; border-radius: 6px; }
+.tasks button:hover { background: #f1ead2; }
+.tasks button[aria-current] { color: var(--paper); background: var(--ink); }
+.tasks svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.tasks svg path { display: none; stroke: #2c7443; stroke-width: 3.6; stroke-dasharray: 1; }
+.tasks [aria-current] svg path { stroke: #8fe0a4; }
+.tasks .done svg path { display: block; }
+.tasks .task { font-weight: 700; }
+.tasks .done .task { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.tasks .place { margin-left: auto; font-size: .88rem; color: var(--ink-soft); }
+.tasks [aria-current] .place { color: #d5e0ea; }
+.tasks .fresh svg path { animation: check .5s .45s var(--ease) backwards; }
+@keyframes check { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#hint { margin: .7rem 0 .9rem; }
+#end-list { margin-top: .9rem; }
 #next:not([hidden]) + #again { margin-top: .6rem; padding: .45rem 1.4rem .4rem; font-size: 1.05rem; color: var(--ink); background: none; box-shadow: inset 0 0 0 2px var(--ink); }
 #next:not([hidden]) + #again:hover { background: var(--paper); }
 
-#document { float: right; width: 6.4rem; margin: -.3rem -.4rem .4rem 1rem; transform: rotate(5deg); }
-#document svg { display: block; width: 100%; overflow: visible; }
-#document .missing { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; stroke-dasharray: 4 4; }
-#document .found { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
-#document .new { animation: slip .8s .25s var(--ease) backwards; }
-@keyframes slip { from { transform: translate(40px, -46px) rotate(24deg); } }
 #end-virus { margin-top: .5rem; font-weight: 700; }
 #learn { clear: both; margin-top: 1.1rem; padding: .8rem 1rem; background: var(--paper); border-radius: 8px; }
 #learn h3 { font-size: 1.05rem; margin-bottom: .3rem; }
@@ -98,13 +105,16 @@ kbd svg { width: .8rem; height: .8rem; }
 .clock time { font-size: 1.55rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .parts { display: flex; align-items: center; gap: .6rem; height: 3.3rem; padding: 0 .9rem; font-weight: 700; }
 .parts-row { display: flex; gap: .25rem; }
-.parts-row i { width: 1.05rem; height: 1.35rem; border: 2px dashed var(--ink-soft); border-radius: 3px; }
-.parts-row i.found { background: var(--action); border: 2px solid var(--ink); }
+.parts-row i { width: 1.2rem; height: 1.2rem; border: 2px solid var(--ink-soft); border-radius: 4px; }
+.parts-row i.found { display: grid; place-items: center; background: #2c7443; border-color: #2c7443; }
+.parts-row i.found::after { content: ''; width: .3rem; height: .6rem; margin-top: -.15rem; border: solid var(--paper); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
 /* Je Röhrchen eine Kappe mit Zeichen: blass = fehlt noch, umrandet = trägt Klepi, Haken = einsortiert */
-#tubes-row { gap: .35rem; }
-#tubes-row i { position: relative; width: 1.7rem; height: 1.7rem; border: 0; border-radius: 50%; }
+#tubes-row { align-items: center; gap: .35rem; }
+#tubes-row i { position: relative; width: 1.7rem; height: 1.7rem; background: none; border: 0; border-radius: 50%; }
+#tubes-row i::after { content: none; }
 #tubes-row svg { display: block; width: 100%; height: 100%; overflow: visible; }
 #tubes-row .lying .cap { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-dasharray: 3.5 3; }
+#tubes-row .open .cap { fill: none; stroke: var(--ink-soft); stroke-width: 2; }
 #tubes-row .carried .cap { stroke: var(--ink); stroke-width: 3; }
 #tubes-row .carried svg { animation: grab .35s var(--ease); }
 #tubes-row .tick { fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; paint-order: stroke; }
@@ -161,10 +171,15 @@ kbd svg { width: .8rem; height: .8rem; }
 #error pre { margin-top: 1rem; font: 1.05rem/1.5 'Baloo 2', sans-serif; white-space: pre-wrap; }
 
 @media (max-height: 840px) {
-  .sheet { padding: 1.2rem 1.6rem 1.1rem; }
+  .sheet { padding: 1rem 1.6rem .9rem; }
   .sheet h1 { font-size: 2.1rem; }
   .letter { font-size: 1.1rem; margin: .6rem 0 .8rem; }
-  .primary { margin-top: .8rem; font-size: 1.15rem; }
+  .primary { margin-top: .7rem; font-size: 1.15rem; }
+  #hint { margin: .5rem 0 .6rem; }
+  #clear { margin-top: .4rem; }
+  .sheet .letter p + p { margin-top: .15rem; }
+  .tasks button { min-height: 1.85rem; }
+  .controls { row-gap: .3rem; font-size: .88rem; }
   .gamepad { margin-top: .5rem; }
 }
 @media (max-width: 760px) {

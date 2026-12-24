@@ -1,17 +1,22 @@
 {
   "start": {
     "titel": "Roboter rettet das Quartal",
+    "geschichte": [
+      "Lieber Klepi,",
+      "Quartalsende, und wir sind völlig fertig. Der Chef hat gesagt: Für heute ist genug. Den Rest der Liste überlassen wir dir. Was erledigt ist, hakst du ab, ja?",
+      "Danke! Dein Praxisteam"
+    ],
+    "liste": "Bis morgen früh",
+    "knopf": "Schicht beginnen",
     "laufen": "Laufen",
     "springen": "Springen (halten: höher)",
     "kamera": "Kamera drehen, geht auch mit der Maus",
     "gamepad": "Gamepad: linker Stick und unterste Taste (A oder Kreuz)",
-    "knopf": "Schicht beginnen",
-    "raumwahl": "Raum wählen",
     "loeschen": "Spielstand löschen",
     "touch": "Dieses Spiel braucht zurzeit eine Tastatur oder ein Gamepad."
   },
   "anzeige": {
-    "teile": "Abrechnung",
+    "teile": "Aufgaben",
     "fensterOffen": "Fenster offen",
     "roehrchen": "Röhrchen",
     "kabel": "Kabel",
@@ -20,10 +25,12 @@
     "gebremst": "Zentrifugen gebremst",
     "gleichSchnell": "Gleich drehen sie wieder auf!",
     "virenKommen": "Gleich kommen die Viren zurück!",
-    "regler": "Einstellfeld"
+    "regler": "Einstellfeld",
+    "zeitschriften": "Zeitschriften",
+    "poempel": "Pömpel"
   },
   "meldungen": {
-    "lueften": "Fenster auf, Viren raus! Jetzt schnell über den Boden zum Dateiteil.",
+    "lueften": "Fenster auf, Viren raus! Jetzt schnell runter auf den Boden, solange die Luft rein ist.",
     "bremsen": "Zentrifugen gedrosselt! Jetzt steigt es sich gemütlicher ein.",
     "vorbei": "Fenster zu, Viren wieder da. Der Knopf geht beliebig oft.",
     "virus": [
@@ -40,8 +47,8 @@
       "Der Ständer schüttelt den Kopf. Farbe und Zeichen müssen passen.",
       "Hier wohnt eine andere Sorte. Probier den Ständer mit demselben Zeichen."
     ],
-    "alleEinsortiert": "Alle Röhrchen stecken, die Glashaube geht auf. Schnapp dir den Dateiteil!",
-    "verschlossen": "Die Glashaube klemmt, bis alle Röhrchen einsortiert sind. Es fehlen noch: {zahl}.",
+    "alleEinsortiert": "Alle Röhrchen stecken! Jetzt noch auf dem Klemmbrett abhaken.",
+    "verschlossen": "Abhaken gilt noch nicht. Röhrchen, die noch fehlen: {zahl}.",
     "kabelGenommen": "{name} im Schlepptau! Jetzt zur Buchse mit derselben Farbe und demselben Zeichen.",
     "eingesteckt": ["Klick, sitzt! Der Strom auf diesen Platten ist aus.", "Eingesteckt. Es brummt jetzt deutlich zufriedener.", "Passt! Eine Stolperfalle weniger."],
     "falscheBuchse": [
@@ -49,8 +56,8 @@
       "Diese Buchse hat andere Pläne. Farbe und Zeichen müssen passen.",
       "Dreimal gedreht, immer noch falsch. Vielleicht die andere Buchse?"
     ],
-    "alleEingesteckt": "Alle Kabel stecken, die Glashaube geht auf. Schnapp dir den Dateiteil!",
-    "kabelFehlen": "Die Glashaube klemmt ohne Strom. Kabel, die noch fehlen: {zahl}.",
+    "alleEingesteckt": "Alle Kabel stecken! Jetzt noch auf dem Klemmbrett abhaken.",
+    "kabelFehlen": "Abhaken gilt noch nicht. Kabel, die noch fehlen: {zahl}.",
     "papierstau": "Papierstau! Das Fax hat jetzt erst mal mit sich selbst zu tun.",
     "strom": [
       "Bzzt! Leuchtet eine Platte pink, ist Strom drauf.",
@@ -66,55 +73,77 @@
       "Fax im Gesicht, Kabel weg! Es ist zurück auf seine Trommel geschnurrt.",
       "Das Fax hat dich erwischt, das Kabel liegt wieder am Anfang. Erst Papierstau, dann tragen."
     ],
-    "gefallen": "Hoppla, das war außerhalb der Sprechzeiten. Weiter geht’s."
+    "gefallen": "Hoppla, das war außerhalb der Sprechzeiten. Weiter geht’s.",
+    "zeitschrift": [
+      "Eingesammelt! Das Kreuzworträtsel ist natürlich schon ausgefüllt.",
+      "Noch eine. Das Titelthema: Frühlingsdiäten. Vom vorletzten Jahr.",
+      "Ab auf den Stapel. Die Rezeptseite hat wieder jemand herausgerissen.",
+      "Gefunden! Die Königshäuser sind auch nicht jünger geworden."
+    ],
+    "alleZeitschriften": "Alles einsortiert, der Lesezirkel ist gerettet! Jetzt noch auf dem Klemmbrett abhaken.",
+    "alleGefunden": "Das war die letzte! Jetzt ab damit ins Lesezirkel-Regal, da, wo der gelbe Pfeil wippt.",
+    "zeitschriftenAbgelegt": ["Einsortiert! Es liegen aber noch welche herum.", "Schön ordentlich. Den Rest bitte auch noch."],
+    "nochAblegen": "Abhaken gilt noch nicht. Der Stapel auf deinem Kopf gehört erst ins Lesezirkel-Regal.",
+    "zeitschriftenFehlen": "Abhaken gilt noch nicht. Zeitschriften, die noch herumliegen: {zahl}.",
+    "poempelGenommen": "Ein Pömpel! Bring ihn trocken zu einem verstopften Klo, egal zu welchem.",
+    "freigepoempelt": ["Plopp! Ein Klo ist frei. Das Wasser zögert noch.", "Plopp! Wieder eins. Was da herauskam, bleibt unser Geheimnis."],
+    "alleFrei": "Plopp! Das Wasser läuft ab, und die Fische sind schon auf dem Weg ins Meer. Jetzt noch auf dem Klemmbrett abhaken.",
+    "kloVerstopft": "Abhaken gilt noch nicht. Klos, die noch verstopft sind: {zahl}.",
+    "wasser": [
+      "Bzzt! Klepi ist vieles, aber nicht wasserdicht.",
+      "Platsch. Elektronik und Klowasser werden keine Freunde.",
+      "Kurzschluss! Kurz trockengeföhnt, weiter geht’s.",
+      "Nasse Füße! Bleib auf den blauen Flächen."
+    ]
   },
   "abschluss": {
-    "viren": { "null": "Virenkontakte: keiner. Vorbildlich!", "einer": "Virenkontakte: einer.", "viele": "Virenkontakte: {zahl}." },
-    "weiter": "Weiter: {raum}",
+    "viren": {"null": "Virenkontakte: keiner. Vorbildlich!", "einer": "Virenkontakte: einer.", "viele": "Virenkontakte: {zahl}."},
+    "weiter": "Weiter: {aufgabe}",
     "nochmal": "Nochmal spielen",
-    "ende": "Alle drei Teile sind zusammen, die Abrechnung ist gerettet. Feierabend, Klepi!",
-    "endeUnvollstaendig": "Zur ganzen Abrechnung fehlt noch etwas. Die übrigen Räume findest du nach dem Neuladen auf dem Startzettel."
+    "ende": "Die ganze Liste ist abgehakt. Das Team wird morgen Augen machen. Feierabend, Klepi!"
   },
   "raeume": {
     "wartezimmer": {
       "name": "Wartezimmer",
+      "aufgabe": "Zeitschriften einsammeln",
       "uhrStart": "18:00",
-      "zettel": [
-        "Lieber Klepi,",
-        "wir sind dann mal weg. Um Mitternacht muss die Abrechnung raus, aber die Datei liegt in drei Teilen in der Praxis herum.",
-        "Teil 1 ist im Wartezimmer, hinten rechts. Auf dem Boden sitzen Viren! Möbel mit blauer Fläche, Tische und Zeitschriften sind sicher. Der gelbe Knopf oben auf dem Regal öffnet das Fenster.",
-        "Danke! Dein Praxisteam"
-      ],
+      "hinweis": "Sammle die Hefte vom Lesezirkel ein und leg sie ins Regal mit dem roten Dach. Auf dem Boden sitzen Viren! Die gelben Knöpfe öffnen das Fenster, dann ist er kurz frei: einer oben auf dem Bücherregal, einer hinten rechts.",
       "auftrag": "Der gelbe Knopf ist hinten links auf dem hohen Regal. Klettere Stufe für Stufe hinauf.",
-      "titel": "Teil 1 ist gerettet!",
-      "text": "Es ist {uhr} Uhr. Fehlen noch zwei Teile, ein Kaffee und jemand, der das Fenster wieder zumacht."
+      "titel": "Zeitschriften: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Der Lesezirkel ist wieder vollständig, bis auf die Rezeptseiten."
+    },
+    "toilette": {
+      "name": "Patiententoilette",
+      "aufgabe": "Verstopfte Klos retten",
+      "uhrStart": "19:00",
+      "hinweis": "Irgendwer hat alle drei Klos verstopft, alles steht unter Wasser. Du bist voller Elektrik, also nicht nass werden! Drei Pömpel liegen herum, jeder passt zu jedem Klo. Der große Fisch nimmt dich mit, auch um die Ecke.",
+      "auftrag": "Ein Pömpel liegt hinten links auf dem hohen Schrank. Hüpf über Eimer, Klopapier und Handtuchhalter hinauf.",
+      "titel": "Klos: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Der Abfluss gurgelt zufrieden. Wer es war, will wie immer niemand wissen.",
+      "treffer": {"null": "Kurzschlüsse: keiner. Vorbildlich!", "einer": "Kurzschlüsse: einer.", "viele": "Kurzschlüsse: {zahl}."}
     },
     "labor": {
       "name": "Labor",
-      "uhrStart": "19:30",
-      "zettel": [
-        "Lieber Klepi,",
-        "im Labor hat jemand die Röhrchen verlegt. Teil 2 liegt vorn rechts unter der Glashaube. Sie geht erst auf, wenn alle Röhrchen einsortiert sind.",
-        "Lauf an ein Röhrchen heran, dann nimmst du es mit. Bring es zum Ständer mit derselben Farbe und demselben Zeichen. Auf den blauen Bechern der Zentrifugen kannst du mitfahren und umsteigen. Zu schnell? Der gelbe Knopf bremst sie eine Weile.",
-        "Danke! Dein Praxisteam"
-      ],
+      "aufgabe": "Röhrchen einsortieren",
+      "uhrStart": "20:30",
+      "hinweis": "Bring jedes Röhrchen zum Ständer mit derselben Farbe und demselben Zeichen. Auf den blauen Bechern der Zentrifugen kannst du mitfahren und umsteigen. Zu schnell? Der gelbe Knopf bremst sie.",
       "auftrag": "Nimm das erste Röhrchen gleich neben dir und bring es zum passenden Ständer.",
-      "titel": "Teil 2 ist gerettet!",
+      "titel": "Röhrchen: abgehakt!",
       "text": "Es ist {uhr} Uhr. Alles steckt, wo es hingehört, und die Zentrifugen haben endlich mal jemanden mitgenommen."
     },
     "serverraum": {
       "name": "Serverraum",
-      "uhrStart": "21:00",
-      "zettel": [
-        "Lieber Klepi,",
-        "der Putzwagen ist im Serverraum hängen geblieben, jetzt sind drei Kabel draußen. Teil 3 liegt hinten rechts unter der Glashaube. Sie geht erst auf, wenn alle Kabel stecken.",
-        "Zieh jedes Kabel zur Buchse mit derselben Farbe und demselben Zeichen, dann geht der Strom auf den passenden Platten aus. Und Vorsicht, das Fax lebt noch! Ein Sprung auf sein Dach hilft eine Weile.",
-        "Danke! Dein Praxisteam"
-      ],
+      "aufgabe": "Kabel wieder einstecken",
+      "uhrStart": "22:00",
+      "hinweis": "Der Putzwagen ist hängen geblieben, drei Kabel sind draußen. Zieh jedes zur Buchse mit derselben Farbe und demselben Zeichen, dann geht dort der Strom am Boden aus. Und Vorsicht, das Fax lebt noch! Spring ihm aufs Dach.",
       "auftrag": "Nimm das Kabel neben dir und zieh es zur Buchse mit demselben Zeichen.",
-      "titel": "Teil 3 ist gerettet!",
+      "titel": "Kabel: abgehakt!",
       "text": "Es ist {uhr} Uhr. Alle Kabel stecken, und das Fax überlegt, ob es in Rente geht.",
-      "treffer": { "null": "Stromschläge und Faxtreffer: keiner. Vorbildlich!", "einer": "Stromschläge und Faxtreffer: einer.", "viele": "Stromschläge und Faxtreffer: {zahl}." }
+      "treffer": {
+        "null": "Stromschläge und Faxtreffer: keiner. Vorbildlich!",
+        "einer": "Stromschläge und Faxtreffer: einer.",
+        "viele": "Stromschläge und Faxtreffer: {zahl}."
+      }
     }
   },
   "regler": {

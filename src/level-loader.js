@@ -1,6 +1,6 @@
 // Level-Lader: macht aus einem Level-JSON geprüfte Spieldaten.
 // Reine Datenverarbeitung ohne Grafik. Spiel und Editor nutzen dieselbe Prüfung.
-import { BLOCKS, BUTTON_ACTIONS, FACINGS, THEMES, TURNS } from './block-types.js';
+import { CORNERS, BLOCKS, BUTTON_ACTIONS, FACINGS, THEMES, TURNS } from './block-types.js';
 
 export class LevelError extends Error {
   constructor(name, problems) {
@@ -68,7 +68,7 @@ export function inspectLevel(json, file = 'unbenannt') {
   });
 
   const broken = problems.length > 0;
-  for (const [type, label] of [['robotStart', 'Startplatz'], ['goal', 'Ziel']]) {
+  for (const [type, label] of [['robotStart', 'Startplatz'], ['goal', 'Aufgabenliste']]) {
     const count = blocks.filter((b) => b.type === type).length;
     if (!count) problems.push(`Es fehlt noch: ${label} („${type}“).`);
     if (count > 1) problems.push(`${label} („${type}“) darf es nur einmal geben, gefunden: ${count}.`);
@@ -88,6 +88,10 @@ export function inspectLevel(json, file = 'unbenannt') {
       if (b.type === type && b.params.kind && !targets.has(b.params.kind)) problems.push(`Für ${label} der Sorte „${b.params.kind}“ fehlt ${place}.`);
     }
   }
+  if (blocks.some((b) => b.type === 'looseMagazine') && !blocks.some((b) => b.type === 'magazineShelf')) problems.push('Für die losen Zeitschriften fehlt ein Lesezirkel-Regal, in das Klepi sie legen kann.');
+  const plungers = blocks.filter((b) => b.type === 'plunger').length;
+  const clogged = blocks.filter((b) => b.type === 'cloggedToilet').length;
+  if (plungers !== clogged) problems.push(`Pömpel: ${plungers}, verstopfte Klos: ${clogged}. Es müssen gleich viele sein, jedes Klo braucht einen.`);
   return { level: broken ? null : buildLevel(json, file, cellSize, width, depth, blocks), problems: [...new Set(problems)] };
 }
 
@@ -112,6 +116,7 @@ function readLegend(source, problems) {
     if (def.needsId && !params.id) problems.push(`${at}: „${type}“ braucht eine „id“.`);
     if (type === 'button' && params.action !== undefined && !Object.hasOwn(BUTTON_ACTIONS, params.action)) problems.push(`${at}: „action“ muss eines davon sein: ${Object.keys(BUTTON_ACTIONS).join(', ')}.`);
     if (type === 'centrifuge' && params.turn !== undefined && !Object.hasOwn(TURNS, params.turn)) problems.push(`${at}: „turn“ muss left oder right sein.`);
+    if (type === 'fish' && params.corners !== undefined && !CORNERS.test(params.corners)) problems.push(`${at}: „corners“ muss aussehen wie "right 3, left 2".`);
     if (def.needsTarget && params.action !== 'slow' && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters).`);
     if (def.kinds && !(def.kindOptional && params.kind === undefined) && !(typeof params.kind === 'string' && params.kind)) problems.push(`${at}: „${type}“ braucht eine Sorte, z. B. "kind": "a" (siehe content/${def.kinds === 'cable' ? 'kabel' : 'roehrchen'}.json).`);
     for (const key of def.numbers ?? []) {

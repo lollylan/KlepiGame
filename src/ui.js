@@ -21,13 +21,21 @@ const FINE_SLIDERS = {
 };
 
 /** Röhrchenkappe oder Kabelstecker als kleines Bild: Farbe, Zeichen und Zustand. */
+const PICTURES = {
+  magazine: ['#e2574c', '<path d="M9 7h10v14H9z" fill="#fffdf4"/><path d="M11 10h6M11 13h6M11 16h4" stroke="#16324f" stroke-width="1.4"/>'],
+  plunger: ['#f0c39a', '<path d="M14 4.5v11" stroke="#7a4d28" stroke-width="2.4" stroke-linecap="round"/><path d="M8.5 21.5c0-4.5 2-7 5.5-7s5.5 2.5 5.5 7z" fill="#b5301f"/>'],
+};
 function capIcon({ kind, state, family }) {
+  const tick = state === 'sorted' ? '<circle class="tick-back" cx="23" cy="23" r="6.5"/><path class="tick" d="m20 23 2.2 2.3 4-4.6" style="stroke-width:2.2"/>' : '';
+  if (PICTURES[family]) {
+    const [color, picture] = PICTURES[family];
+    return el('i', { className: state === 'lying' ? 'open' : state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12.5" fill="${color}"/>${picture}${tick}</svg>`));
+  }
   const { farbe, zeichen } = (family === 'cable' ? cableKind : tubeKind)(kind);
   const n = SHAPES[zeichen];
   const start = n === 4 ? Math.PI / 4 : -Math.PI / 2;
   const points = Array.from({ length: n }, (_, i) => [14 + Math.cos(start + (i / n) * Math.PI * 2) * 6.5, 14 + Math.sin(start + (i / n) * Math.PI * 2) * 6.5].map((v) => v.toFixed(1)).join()).join(' ');
   const symbol = `<polygon points="${points}" fill="${state === 'lying' ? farbe : signColor(farbe)}"/>`;
-  const tick = state === 'sorted' ? '<circle class="tick-back" cx="23" cy="23" r="6.5"/><path class="tick" d="m20 23 2.2 2.3 4-4.6" style="stroke-width:2.2"/>' : '';
   return el('i', { className: state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12" fill="${farbe}"/>${symbol}${tick}</svg>`));
 }
 
@@ -37,7 +45,7 @@ export function showError(error) {
   $('#error pre').textContent = error.message ?? String(error);
 }
 
-export function createUi(texts, learning, game, tuning) {
+export function createUi(texts, learning, tuning) {
   let toastTimer = 0;
   let lastTime = '';
 
@@ -48,7 +56,8 @@ export function createUi(texts, learning, game, tuning) {
     $('.arrows').append(el('kbd', {}, svg(`<svg viewBox="0 0 12 12" aria-hidden="true"><path transform="rotate(${turn} 6 6)" d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`)));
   }
   $('#play').textContent = texts.start.knopf;
-  $('#rooms-label').textContent = texts.start.raumwahl;
+  $('#letter').replaceChildren(...texts.start.geschichte.map((t) => el('p', { textContent: t })));
+  for (const n of document.querySelectorAll('.list-title')) n.textContent = texts.start.liste;
   $('#clear').textContent = texts.start.loeschen;
   $('#parts-label').textContent = texts.anzeige.teile;
   $('#tuning-toggle span').textContent = texts.anzeige.regler;
@@ -111,17 +120,17 @@ export function createUi(texts, learning, game, tuning) {
     update();
   }
 
-  // Dokument aus drei Streifen: geborgene Teile liegen auf, fehlende sind gestrichelt
-  function drawDocument(count) {
-    const strips = [
-      'M2 2H98V44L84 40 70 47 54 41 38 48 20 42 2 47Z',
-      'M2 51 20 46 38 52 54 45 70 51 84 44 98 48V88L82 93 64 87 46 94 28 88 2 93Z',
-      'M2 97 28 92 46 98 64 91 82 97 98 92V138H2Z',
-    ];
-    const lines = '<path d="M12 14h40" stroke="#ffc531" stroke-width="7"/><path d="M12 26h70M12 34h52" stroke="#16324f" stroke-width="2.5"/>';
-    $('#document').replaceChildren(svg(`<svg viewBox="0 0 100 140">${strips.map((d, i) => (i < count
-      ? `<g class="${i === count - 1 ? 'new' : ''}"><path class="found" d="${d}"/>${i ? '' : lines}</g>`
-      : `<path class="missing" d="${d}"/>`)).join('')}</svg>`));
+  /** Zeilen der Aufgabenliste: Kästchen, Aufgabe, Raum. fresh ist der Eintrag, der gerade abgehakt wurde. */
+  function taskRows(tasks, current, choose, fresh = null) {
+    return tasks.map(({ id, name, aufgabe, done }) => {
+      const button = el('button', { type: 'button', className: done ? 'done' : '' },
+        svg('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="17" height="17" rx="3"/><path pathLength="1" d="m6 11.5 5 5.5L22 3"/></svg>'),
+        el('span', { className: 'task', textContent: aufgabe ?? name }), el('span', { className: 'place', textContent: name }));
+      if (done) button.append(el('span', { className: 'sr-only', textContent: ', erledigt' }));
+      if (id === current) button.setAttribute('aria-current', 'true');
+      button.addEventListener('click', () => choose(id));
+      return el('li', { className: id === fresh ? 'fresh' : '' }, button);
+    });
   }
 
   const ui = {
@@ -133,18 +142,16 @@ export function createUi(texts, learning, game, tuning) {
 
     /** Nach dem Raumwechsel: Zettel und Texte des Raums. */
     setRoom(text) {
-      $('.letter').replaceChildren(...(text.zettel ?? []).map((t) => el('p', { textContent: t })));
+      $('#hint').textContent = text.hinweis ?? '';
       $('#scene').setAttribute('aria-label', `Spielfeld: ${text.name}`);
-      for (const b of $('#rooms').children) b.setAttribute('aria-pressed', String(b.textContent === text.name));
     },
-    /** rooms: [{ name, choose }], leer ohne Spielstand. */
-    setRoomChoice(rooms) {
-      $('#rooms').replaceChildren(...rooms.map(({ name, choose }) => {
-        const button = el('button', { type: 'button', textContent: name });
-        button.addEventListener('click', choose);
-        return button;
-      }));
-      $('#saved').hidden = !rooms.length;
+    /** tasks: [{ id, name, aufgabe, done }], choose(id) wählt einen Raum. */
+    setTaskList(tasks, current, choose) {
+      const list = $('#task-list');
+      const focused = [...list.children].findIndex((li) => li.contains(document.activeElement));
+      list.replaceChildren(...taskRows(tasks, current, choose));
+      if (focused >= 0) list.children[focused]?.firstChild.focus({ preventScroll: true });
+      $('#clear').hidden = !tasks.some((t) => t.done);
     },
     showStart() {
       $('#loading').hidden = true;
@@ -152,39 +159,43 @@ export function createUi(texts, learning, game, tuning) {
       $('#tuning-toggle').hidden = false;
       $('#play').focus({ preventScroll: true });
     },
-    showGame(parts) {
+    showGame() {
       $('#start').hidden = $('#end').hidden = true;
       $('#hud').hidden = false;
-      ui.setParts(parts);
       document.activeElement?.blur();
     },
-    setParts(count) {
-      $('#parts').replaceChildren(...Array.from({ length: game.teileGesamt }, (_, i) => el('i', { className: i < count ? 'found' : '' })));
-      $('#parts').setAttribute('aria-label', `${count} von ${game.teileGesamt} Teilen`);
+    /** done: je Aufgabe true oder false. */
+    setParts(done) {
+      $('#parts').replaceChildren(...done.map((d) => el('i', { className: d ? 'found' : '' })));
+      $('#parts').setAttribute('aria-label', `${done.filter(Boolean).length} von ${done.length} Aufgaben erledigt`);
       $('#parts').setAttribute('role', 'img');
     },
-    /** Röhrchen und Kabel: [{ kind, state, family }], leer blendet die Anzeige aus. */
+    /** Was im Raum zu tun ist: [{ kind, state, family }], leer blendet die Anzeige aus. Zeitschriften werden gezählt statt einzeln gezeigt. */
     setTubes(tubes) {
       $('#tubes').hidden = !tubes.length;
       const families = new Set(tubes.map((t) => t.family));
-      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel].filter(Boolean).join(', ');
-      $('#tubes-row').replaceChildren(...tubes.map(capIcon));
+      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel, families.has('plunger') && texts.anzeige.poempel, families.has('magazine') && texts.anzeige.zeitschriften].filter(Boolean).join(', ');
+      const magazines = tubes.filter((t) => t.family === 'magazine');
+      const got = magazines.filter((t) => t.state !== 'lying').length;
+      const shelved = magazines.every((t) => t.state === 'sorted');
+      $('#tubes-row').replaceChildren(...tubes.filter((t) => t.family !== 'magazine').map(capIcon));
+      if (magazines.length) $('#tubes-row').append(capIcon({ family: 'magazine', state: shelved ? 'sorted' : got ? 'carried' : 'lying' }), el('b', { textContent: `${got} von ${magazines.length}` }));
       $('#tubes-row').setAttribute('role', 'img');
-      $('#tubes-row').setAttribute('aria-label', `${tubes.filter((t) => t.state === 'sorted').length} von ${tubes.length} eingesteckt`);
+      $('#tubes-row').setAttribute('aria-label', `${tubes.filter((t) => t.state === 'sorted').length} von ${tubes.length} erledigt`);
     },
-    showEnd({ roomId, room, next, minutes, virusHits, parts }) {
+    showEnd({ roomId, room, next, minutes, virusHits, tasks, choose }) {
       const t = texts.abschluss;
       const hits = room.treffer ?? t.viren;
       ui.hideToast();
       $('#hud').hidden = true;
-      drawDocument(parts);
+      $('#end-list').replaceChildren(...taskRows(tasks, null, choose, roomId));
       $('#end-title').textContent = room.titel;
       $('#end-text').textContent = fill(room.text, { uhr: formatTime(minutes) });
       $('#end-virus').textContent = fill(virusHits === 0 ? hits.null : virusHits === 1 ? hits.einer : hits.viele, { zahl: virusHits });
       $('#next').hidden = !next;
-      $('#next').textContent = next ? fill(t.weiter, { raum: next.name }) : '';
+      $('#next').textContent = next ? fill(t.weiter, { aufgabe: next.aufgabe, raum: next.name }) : '';
       $('#end-next').hidden = !!next;
-      $('#end-next').textContent = parts >= game.teileGesamt ? t.ende : t.endeUnvollstaendig;
+      $('#end-next').textContent = t.ende;
       const lesson = learning[roomId];
       $('#learn').hidden = !lesson?.text;
       $('#learn').classList.toggle('draft', !!lesson?.text?.startsWith('[PLATZHALTER'));

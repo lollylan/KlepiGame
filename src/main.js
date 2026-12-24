@@ -16,6 +16,13 @@ import { WARN_TIME } from './enemies.js';
 import { cableKind, loadCableKinds } from './cable-kinds.js';
 import { loadTubeKinds, tubeKind } from './tube-kinds.js';
 
+// Je Aufgabenart die passenden Einträge aus texte.json, Abschnitt „meldungen“
+const LINES = {
+  tube: { take: 'mitgenommen', put: 'einsortiert', wrong: 'falscherStaender', all: 'alleEinsortiert', open: 'verschlossen', kind: tubeKind },
+  cable: { take: 'kabelGenommen', put: 'eingesteckt', wrong: 'falscheBuchse', all: 'alleEingesteckt', open: 'kabelFehlen', kind: cableKind },
+  plunger: { take: 'poempelGenommen', put: 'freigepoempelt', all: 'alleFrei', open: 'kloVerstopft' },
+  magazine: { put: 'zeitschriftenAbgelegt', all: 'alleZeitschriften', open: 'zeitschriftenFehlen' },
+};
 const NO_INTENT = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
 
 async function loadJson(path) {
@@ -72,7 +79,7 @@ async function main() {
   ]);
   const robot = await createRobotView(game.figur);
   const tuning = createTuning(defaults);
-  const ui = createUi(texts, learning, game, tuning);
+  const ui = createUi(texts, learning, tuning);
   const input = createInput(canvas);
 
   const scene = new THREE.Scene();
@@ -98,7 +105,7 @@ async function main() {
     const sim = createSimulation(level);
     room = { id: level.id, sim, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
     scene.add(room.levelView.group, room.virusView.group);
-    ui.setRoom(textOf(level.id));
+    offerRooms();
     clockStart = toMinutes(textOf(level.id).uhrStart ?? '18:00');
     played = 0;
   }
@@ -117,12 +124,12 @@ async function main() {
       loading = false;
     }
   }
-  /** Wer schon etwas gerettet hat, darf alle fertigen Räume und den nächsten wählen. */
+  /** Die Aufgabenliste: ein Eintrag je Raum, die Reihenfolge ist frei. */
+  const listTasks = () => rooms.map((r) => ({ id: r.id, ...textOf(r.id), done: finishedRooms().includes(r) }));
+  const roomById = (id) => rooms.find((r) => r.id === id);
   function offerRooms() {
-    const count = finishedRooms().length;
-    const unlocked = rooms.filter((r, i) => finishedRooms().includes(r) || i === 0 || finishedRooms().includes(rooms[i - 1]));
-    ui.setRoomChoice(count ? unlocked.map((r) => ({ name: textOf(r.id).name, choose: () => open(r) })) : []);
-    if (room) ui.setRoom(textOf(room.id));
+    ui.setRoom(textOf(room.id));
+    ui.setTaskList(listTasks(), room.id, (id) => open(roomById(id)));
   }
 
   const follow = createFollowCamera((...args) => room.sim.physics.cameraClearance(...args));
@@ -151,9 +158,7 @@ async function main() {
   const shown = new THREE.Vector3(); // Position zwischen zwei Rechenschritten, für ruckelfreie Anzeige
   const minutes = () => Math.min(clockEnd, clockStart + played * game.spielminutenProSekunde);
 
-  const partsBefore = () => finishedRooms().filter((r) => r.id !== room.id).length;
   const showTubes = () => ui.setTubes(room.sim.tasks.items);
-  const kindOf = (item) => (item.family === 'cable' ? cableKind : tubeKind)(item.kind);
 
   function play() {
     const { sim } = room;
@@ -166,7 +171,8 @@ async function main() {
     shown.copy(player.pos);
     follow.snap(shown, player, tuning.values);
     input.setEnabled(true);
-    ui.showGame(probe ? 0 : partsBefore());
+    ui.showGame();
+    showDone();
     showTubes();
     ui.hideToast();
     if (!probe && textOf(room.id).auftrag) ui.toast(textOf(room.id).auftrag, 6);
@@ -178,42 +184,57 @@ async function main() {
     intent = NO_INTENT;
     robot.jumped();
     if (probe) {
-      ui.setParts(1);
+      ui.setParts([true]);
       return probe.finished({ seconds: played, virusHits });
     }
-    const parts = partsBefore() + 1;
-    ui.setParts(parts);
     progress.add(room.id);
+    showDone();
     const next = nextRoom();
-    const result = { roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, parts };
+    const result = { roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, tasks: listTasks(), choose: (id) => open(roomById(id), play) };
     setTimeout(() => ui.showEnd(result), 900);
   }
-  const nextRoom = () => rooms[rooms.findIndex((r) => r.id === room.id) + 1] ?? null;
+  /** Die nächste offene Aufgabe auf der Liste, nach dem Ende geht es oben weiter. */
+  function nextRoom() {
+    const here = rooms.findIndex((r) => r.id === room.id);
+    return [...rooms.slice(here + 1), ...rooms.slice(0, here)].find((r) => !finishedRooms().includes(r)) ?? null;
+  }
+  const showDone = () => ui.setParts(probe ? [false] : listTasks().map((t) => t.done));
 
   function handle(event) {
     if (event === 'ventilate') ui.toast(texts.meldungen.lueften);
     const say = texts.meldungen;
     if (event === 'slow') ui.toast(say.bremsen);
     const { tasks } = room.sim;
-    if (event === 'pickup') ui.toast(tasks.carried.family === 'cable' ? say.kabelGenommen : say.mitgenommen, 4, { name: kindOf(tasks.carried).name });
+    const missing = tasks.items.filter((t) => t.state !== 'sorted');
+    if (event === 'pickup') {
+      const { take, kind } = LINES[tasks.carried.family];
+      ui.toast(say[take], 4, { name: kind?.(tasks.carried.kind).name });
+    }
+    if (event === 'magazine') ui.toast(say.zeitschrift[sortedCount++ % say.zeitschrift.length]);
+    if (event === 'lastMagazine') ui.toast(say.alleGefunden, 5);
     if (event === 'wrongRack') {
-      const list = tasks.carried?.family === 'cable' ? say.falscheBuchse : say.falscherStaender;
+      const list = say[LINES[tasks.carried.family].wrong];
       ui.toast(list[wrongRacks++ % list.length]);
     }
     if (event === 'sorted') {
-      const { wofuer } = kindOf(tasks.lastSorted);
-      const list = tasks.lastSorted.family === 'cable' ? say.eingesteckt : say.einsortiert;
+      const { put, kind } = LINES[tasks.lastSorted.family];
+      const wofuer = kind?.(tasks.lastSorted.kind).wofuer;
       const fact = wofuer && !wofuer.startsWith('[PLATZHALTER') ? ` ${wofuer}` : '';
-      ui.toast(list[sortedCount++ % list.length] + fact, fact ? 7 : 3);
+      ui.toast(say[put][sortedCount++ % say[put].length] + fact, fact ? 7 : 3);
     }
-    const hasCables = tasks.items.some((t) => t.family === 'cable');
-    if (event === 'allSorted') ui.toast(hasCables ? say.alleEingesteckt : say.alleEinsortiert, 5);
-    if (event === 'locked') ui.toast(hasCables ? say.kabelFehlen : say.verschlossen, 4, { zahl: tasks.items.filter((t) => t.state !== 'sorted').length });
+    if (event === 'allSorted') ui.toast(say[LINES[tasks.lastSorted.family].all], 5);
+    if (event === 'locked') {
+      const same = missing.filter((t) => t.family === missing[0].family);
+      const lying = same.filter((t) => t.state === 'lying').length;
+      // Alle eingesammelt, aber noch auf dem Kopf: dann fehlt nur der Weg zum Regal
+      if (missing[0].family === 'magazine') ui.toast(lying ? say.zeitschriftenFehlen : say.nochAblegen, 4, { zahl: lying });
+      else ui.toast(say[LINES[missing[0].family].open], 4, { zahl: same.length });
+    }
     if (event === 'jam') ui.toast(say.papierstau, 3.5);
-    if (['pickup', 'sorted', 'allSorted', 'faxCable'].includes(event)) showTubes();
+    if (['pickup', 'magazine', 'lastMagazine', 'sorted', 'allSorted', 'faxCable'].includes(event)) showTubes();
     if (event === 'fell') ui.toast(texts.meldungen.gefallen);
     if (event === 'goal') finish();
-    const hit = { virus: say.virus, shock: say.strom, fax: say.fax, faxCable: say.faxKabel }[event];
+    const hit = { virus: say.virus, shock: say.strom, fax: say.fax, faxCable: say.faxKabel, splash: say.wasser }[event];
     if (hit) {
       ui.toast(hit[virusHits % hit.length], 3.5);
       virusHits++;
@@ -224,7 +245,7 @@ async function main() {
   ui.onPlay(play);
   ui.onAgain(play);
   ui.onNext(() => { const next = nextRoom(); if (next) open(next, play); });
-  ui.onClear(() => { progress.clear(); offerRooms(); open(rooms[0]); });
+  ui.onClear(() => { progress.clear(); open(rooms[0], offerRooms); });
   ui.onToggle(() => ui.toggleTuning());
   input.onToggleTuning(() => ui.toggleTuning());
   input.onConfirm(() => {
@@ -241,7 +262,6 @@ async function main() {
     const wish = new URLSearchParams(location.search).get('raum'); // z. B. index.html?raum=labor zum Testen
     const first = rooms.find((r) => r.id === wish) ?? rooms.find((r) => !finishedRooms().includes(r)) ?? rooms[0];
     enter(await loadLevel(first.file));
-    offerRooms();
   }
 
   startLoop({
@@ -272,7 +292,7 @@ async function main() {
       wasAiring = airing;
     },
     render(dt, alpha) {
-      const { player, virusField, tasks, machines, power, faxes } = room.sim;
+      const { player, virusField, tasks, machines, power, faxes, water } = room.sim;
       shown.set(
         THREE.MathUtils.lerp(player.prev.x, player.pos.x, alpha),
         THREE.MathUtils.lerp(player.prev.y, player.pos.y, alpha),
@@ -291,7 +311,7 @@ async function main() {
       robotShadow.value.set(shown.x, shown.y, shown.z, 0.36);
       robot.update(dt, shown, player, tuning.values.tempo);
       robot.root.visible = state === 'menu' || follow.distance > 1; // sonst steckt die Kamera im Roboter
-      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, robot: shown, groundY });
+      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, robot: shown, groundY });
       room.virusView.update(time, shown);
       shown.y = center;
       if (state === 'playing') {
@@ -302,8 +322,8 @@ async function main() {
           { left: faxes.jamLeft, total: faxes.jamTotal, label: 'papierstau', ending: 'faxErwacht', danger: true },
         ], WARN_TIME);
       }
+      quality(dt); // vor dem Zeichnen: Eine neue Auflösung leert die Zeichenfläche
       renderer.render(scene, follow.camera);
-      quality(dt);
     },
   });
 

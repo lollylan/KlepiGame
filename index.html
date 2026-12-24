@@ -6,7 +6,7 @@
   <!-- Sicherheitsregel: Die Seite darf nichts von fremden Servern laden und nichts dorthin senden. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:">
   <title>Roboter rettet das Quartal</title>
-  <meta name="description" content="Kleines 3D-Hüpfspiel: Ein Roboter rettet nach Feierabend die Quartalsabrechnung der Hausarztpraxis.">
+  <meta name="description" content="Kleines 3D-Hüpfspiel: Ein Roboter erledigt nach Feierabend die Aufgabenliste der Hausarztpraxis.">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="preload" href="./assets/fonts/baloo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./src/style.css">
@@ -46,7 +46,10 @@
 
   <main id="start" class="sheet" hidden>
     <h1></h1>
-    <div class="letter"></div>
+    <div id="letter" class="letter"></div>
+    <h2 class="list-title"></h2>
+    <ul id="task-list" class="tasks"></ul>
+    <p id="hint" class="letter" aria-live="polite"></p>
     <dl class="controls">
       <dt><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="keys arrows" aria-label="Pfeiltasten"></span></dt><dd data-text="laufen"></dd>
       <dt><kbd class="wide">Leertaste</kbd></dt><dd data-text="springen"></dd>
@@ -55,17 +58,14 @@
     <p class="gamepad" data-text="gamepad"></p>
     <p class="touch" data-text="touch"></p>
     <button id="play" class="primary" type="button"></button>
-    <div id="saved" hidden>
-      <div class="rooms" role="group" aria-labelledby="rooms-label"><span id="rooms-label"></span><span id="rooms"></span></div>
-      <button id="clear" class="link" type="button"></button>
-    </div>
+    <button id="clear" class="link" type="button" hidden></button>
   </main>
 
   <section id="end" class="sheet" aria-labelledby="end-title" hidden>
-    <div id="document" aria-hidden="true"></div>
     <h2 id="end-title"></h2>
     <p id="end-text"></p>
     <p id="end-virus"></p>
+    <ul id="end-list" class="tasks"></ul>
     <div id="learn"><h3></h3><p></p></div>
     <button id="next" class="primary" type="button"></button>
     <button id="again" class="primary" type="button"></button>

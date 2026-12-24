@@ -1,4 +1,4 @@
-// Gegner: Virenboden, Stromplatten und Faxgeräte. Jeder hat dieselbe Form: update(dt), touches(player) und restart().
+// Gegner: Virenboden, Wasser, Stromplatten und Faxgeräte. Jeder hat dieselbe Form: update(dt), touches(player) und restart().
 const RETURN_TIME = 0.5;   // so lange wachsen die Viren sichtbar nach, bevor sie wieder wirken
 export const WARN_TIME = 3; // so früh vor der Rückkehr wird gewarnt
 const EDGE = 0.1;          // kleine Kulanz am Feldrand
@@ -33,6 +33,30 @@ export function createVirusField(level) {
       return level.hazards.some((c) => Math.abs(c.x - x) < half && Math.abs(c.z - z) < half
         && player.feetY < c.y1 + 0.12 && player.feetY > c.y1 - 0.5);
     },
+  };
+  return field;
+}
+
+export const WATER_DEPTH = 0.2; // in Feldern
+const DRAIN_TIME = 3.5;         // so lange läuft es ab
+const DRAIN_DELAY = 1.2;        // so lange pumpt vorher der Pömpel
+
+/** Wasser auf dem Boden. isDrained() sagt, ob der Abfluss wieder frei ist. */
+export function createWaterField(level, isDrained) {
+  const cells = level.blocks.filter((b) => b.def.wet);
+  const half = level.cellSize / 2 - EDGE;
+  let time = 0;
+  const field = {
+    depth: 1, // 1 = voll, 0 = trocken
+    update(dt) {
+      if (!isDrained()) return;
+      time += dt;
+      field.depth = Math.min(1, Math.max(0, 1 - (time - DRAIN_DELAY) / DRAIN_TIME));
+    },
+    // Der letzte Rest ist nur noch eine Pfütze und harmlos
+    touches: ({ pos, feetY }) => field.depth > 0.3 && cells.some((c) => Math.abs(c.x - pos.x) < half && Math.abs(c.z - pos.z) < half
+      && feetY < c.y1 + WATER_DEPTH * 0.7 * level.cellSize && feetY > c.y1 - 0.5),
+    restart() { time = 0; field.depth = 1; },
   };
   return field;
 }

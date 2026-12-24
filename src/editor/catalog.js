@@ -12,18 +12,21 @@ export const NAMES = {
   transportBox: 'Transportbox', labBench: 'Labortisch', fridge: 'Laborkühlschrank', microscope: 'Mikroskop', wasteBin: 'Abwurfeimer',
   paperBox: 'Papierkarton', switchCabinet: 'Netzwerkschrank', serverRack: 'Serverschrank', battery: 'Notstrom-Batterie', serverTower: 'Hoher Server', acUnit: 'Klimagerät',
   cable: 'Kabel', socket: 'Buchse', powerFloor: 'Stromplatte', fax: 'Faxgerät',
-  tube: 'Röhrchen', rack: 'Röhrchenständer', centrifuge: 'Zentrifuge', button: 'Knopf', robotStart: 'Start', goal: 'Ziel',
+  tube: 'Röhrchen', rack: 'Röhrchenständer', centrifuge: 'Zentrifuge', button: 'Knopf', robotStart: 'Start', goal: 'Aufgabenliste',
+  looseMagazine: 'Lose Zeitschrift', magazineShelf: 'Lesezirkel-Regal', waterFloor: 'Wasser', plunger: 'Pömpel', cloggedToilet: 'Verstopftes Klo', fish: 'Fisch zum Mitreiten',
+  toilet: 'Klo', bucket: 'Putzeimer', paperRolls: 'Klopapier', sink: 'Waschbecken', towelRack: 'Handtuchhalter', hygieneCabinet: 'Hygieneschrank', stallWall: 'Kabinenwand',
 };
 
 // \u00ad erlaubt eine Trennung in der schmalen Leiste
 const groups = [
-  { title: 'Boden', items: [item('Boden', 'floor'), item('Virenboden', 'virusFloor')] },
+  { title: 'Boden', items: [item('Boden', 'floor'), item('Virenboden', 'virusFloor'), item('Wasser', 'waterFloor')] },
   {
     title: 'Stufe 1: vom Boden',
     items: [
       item('Stuhl', 'chair'), item('Hocker', 'chair', { back: false }), item('Tisch', 'table'),
       item('Zeitschriften', 'magazines'), item('Spielzeug\u00adkiste', 'toyBox'), item('Riesen\u00adbaustein', 'brick'),
       item('Transport\u00adbox', 'transportBox'), item('Papier\u00adkarton', 'paperBox'),
+      item('Klo', 'toilet'), item('Putzeimer', 'bucket'), item('Klopapier', 'paperRolls'),
     ],
   },
   {
@@ -32,11 +35,12 @@ const groups = [
       item('Hoher Stapel', 'magazines', { height: 1.25 }), item('Halbhohes Regal', 'shelf', { height: 1.25 }),
       item('Kleine Vitrine', 'showcase', { height: 1.25 }), item('Aquarium', 'aquarium'), item('Tresen', 'counter'),
       item('Labortisch', 'labBench'), item('Netzwerk\u00adschrank', 'switchCabinet'),
+      item('Wasch\u00adbecken', 'sink'), item('Handtuch\u00adhalter', 'towelRack'),
     ],
   },
   {
     title: 'Stufe 3: von Stufe 2',
-    items: [item('Hohes Regal', 'shelf', { height: 2 }), item('Baustein\u00advitrine', 'showcase', { height: 2 }), item('Snackautomat', 'vending'), item('Laborkühl\u00adschrank', 'fridge'), item('Server\u00adschrank', 'serverRack')],
+    items: [item('Hohes Regal', 'shelf', { height: 2 }), item('Baustein\u00advitrine', 'showcase', { height: 2 }), item('Snackautomat', 'vending'), item('Laborkühl\u00adschrank', 'fridge'), item('Server\u00adschrank', 'serverRack'), item('Hygiene\u00adschrank', 'hygieneCabinet')],
   },
   {
     title: 'Nicht erklimmbar',
@@ -44,12 +48,16 @@ const groups = [
       item('Pflanze', 'plant'), item('Wasser\u00adspender', 'waterDispenser'), item('Garderobe', 'coatRack'),
       item('Stehlampe', 'floorLamp'), item('Prospekt\u00adständer', 'brochures'), item('Raumteiler', 'divider'),
       item('Mikroskop', 'microscope'), item('Abwurfeimer', 'wasteBin'),
-      item('Notstrom-Batterie', 'battery'), item('Hoher Server', 'serverTower'), item('Klimagerät', 'acUnit'),
+      item('Notstrom-Batterie', 'battery'), item('Hoher Server', 'serverTower'), item('Klimagerät', 'acUnit'), item('Kabinen\u00adwand', 'stallWall'),
     ],
   },
   {
     title: 'Aufgabe',
-    items: [item('Start', 'robotStart'), item('Ziel', 'goal'), item('Knopf', 'button', { id: 'knopf', action: 'ventilate', target: 'fenster', duration: 9 }), item('Fenster', 'window', { id: 'fenster' })],
+    items: [item('Start', 'robotStart'), item('Aufgaben\u00adliste', 'goal'), item('Lose Zeitschrift', 'looseMagazine'), item('Lesezirkel-Regal', 'magazineShelf'), item('Knopf', 'button', { id: 'knopf', action: 'ventilate', target: 'fenster', duration: 9 }), item('Fenster', 'window', { id: 'fenster' })],
+  },
+  {
+    title: 'Toilette',
+    items: [item('Pömpel', 'plunger'), item('Verstopftes Klo', 'cloggedToilet'), item('Fisch zum Mitreiten', 'fish')],
   },
   {
     title: 'Labor',
@@ -75,7 +83,7 @@ if (others.length) groups.push({ title: 'Weitere', items: others.map((type) => i
 export const PALETTE = groups;
 export const LAYER_NAMES = ['Boden', 'Möbel und Wände', 'Obendrauf'];
 
-const WITH_FRONT = new Set(['window', 'toyBox', 'aquarium', 'counter', 'shelf', 'showcase', 'vending', 'waterDispenser', 'brochures', 'divider', 'transportBox', 'labBench', 'fridge', 'microscope', 'wasteBin', 'rack', 'paperBox', 'switchCabinet', 'serverRack', 'battery', 'serverTower', 'acUnit', 'socket', 'fax']);
+const WITH_FRONT = new Set(['window', 'toyBox', 'aquarium', 'counter', 'shelf', 'showcase', 'vending', 'waterDispenser', 'brochures', 'divider', 'transportBox', 'labBench', 'fridge', 'microscope', 'wasteBin', 'rack', 'paperBox', 'switchCabinet', 'serverRack', 'battery', 'serverTower', 'acUnit', 'socket', 'fax', 'toilet', 'cloggedToilet', 'sink', 'towelRack', 'hygieneCabinet', 'stallWall', 'magazineShelf', 'paperRolls', 'fish']);
 /** Hat der Baustein eine Vorderseite? */
 export const canTurn = ({ type, params }) => WITH_FRONT.has(type) || (type === 'chair' && params.back !== false) || (type === 'wall' && !!params.decor);
 /** Hängt an der Wand und soll am Raumrand von selbst nach innen zeigen. */

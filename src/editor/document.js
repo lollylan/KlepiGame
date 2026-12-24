@@ -3,6 +3,7 @@
 //
 // Dokument: { json, added }. json ist genau der Inhalt der Level-Datei, added sind Legendenzeichen,
 // die der Editor selbst vergeben hat. Nur die räumt er wieder weg, wenn sie niemand mehr benutzt.
+import { fishPath } from '../machines.js';
 import { BLOCKS, CLIMB, isClimbable } from '../block-types.js';
 import { CUP_RADIUS, centrifugeSize } from '../machines.js';
 
@@ -15,7 +16,7 @@ const FAVORITES = {
   plant: 'T', toyBox: 'k', brick: 'b', aquarium: 'Q', counter: 'E', shelf: 'G', showcase: 'L', vending: 'X',
   waterDispenser: 'w', coatRack: 'g', floorLamp: 'l', brochures: 'p', divider: 'I', transportBox: 'x', labBench: 'L', fridge: 'F', microscope: 'm', wasteBin: 'e', centrifuge: 'O', button: 'B', robotStart: 'R', goal: 'Z',
 };
-const POOL = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz=+*%&@§$!?<>~^|/:;_-ÄÖÜäöüßÀÁÂÃÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛàáâãåæçèéêëìíîïñòóôõøùúû'];
+const POOL = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz=+*%&@§$!?<>~^|/:;_-ÄÖÜäöüßÀÁÂÃÅÆÇÈÉÊËÌÍÎÏÑÒÓÔÕØÙÚÛàáâãåæçèéêëìíîïñòóôõøùúûΓΔΘΛΞΠΣΦΨΩαβγδεζηθικλμνξπρστφχψωБГДЖЗИЙЛПФЦЧШЩЫЭЮЯбвгджзийклмнптфцчшщыэюя'];
 
 const toSpec = (value) => {
   const { type, ...params } = typeof value === 'string' ? { type: value } : value;
@@ -178,18 +179,28 @@ export function formatLevel(json) {
 export function adviseLevel(level) {
   const tips = [];
   const under = (marker) => level.blocks.filter((b) => b.row === marker.row && b.col === marker.col && b.layer < marker.layer && !b.def.marker).at(-1);
-  for (const [type, label] of [['robotStart', 'Der Startplatz'], ['goal', 'Das Ziel']]) {
+  for (const [type, label] of [['robotStart', 'Der Startplatz'], ['goal', 'Die Aufgabenliste']]) {
     const marker = level.blocks.find((b) => b.type === type);
     if (!marker) continue;
     const ground = under(marker);
     if (!ground || ground.y1 < marker.y0 - 0.01) tips.push(`${label} hat keinen Boden unter sich.`);
+    else if (type === 'robotStart' && ground.def.wet) tips.push('Der Startplatz steht unter Wasser. Klepi würde sofort zurückgesetzt.');
     else if (type === 'robotStart' && ground.def.live) tips.push('Der Startplatz liegt auf einer Stromplatte. Klepi würde sofort zurückgesetzt.');
     else if (type === 'robotStart' && ground.def.hazard) tips.push('Der Startplatz liegt auf Virenboden. Klepi würde sofort zurückgesetzt.');
   }
   const airing = level.buttons.filter((b) => b.params.action !== 'slow');
   const targets = new Set(airing.map((b) => b.params.target));
   if (level.windows.some((w) => !targets.has(w.id))) tips.push('Ein Fenster lässt sich mit keinem Knopf öffnen.');
-  if (level.hazards.length && !airing.length && !level.tubes.length && !level.cables.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
+  const has = (type) => level.blocks.some((b) => b.type === type);
+  if (has('waterFloor') && !has('plunger')) tips.push('Es gibt Wasser, aber keinen Pömpel. Es läuft nie ab.');
+  if (has('fish') && !has('waterFloor')) tips.push('Der Fisch sitzt auf dem Trockenen. Setze Wasser darunter.');
+  for (const fish of has('waterFloor') ? level.blocks.filter((b) => b.type === 'fish') : []) {
+    const { cells } = fishPath(fish, level.cellSize);
+    const at = (c, test) => level.blocks.some((b) => b.row === c.row && b.col === c.col && test(b));
+    if (cells.some((c) => !at(c, (b) => b.type === 'waterFloor'))) tips.push('Die Strecke des Fisches führt aus dem Wasser heraus.');
+    else if (cells.some((c) => at(c, (b) => b.layer > 0 && !b.def.marker))) tips.push('Auf der Strecke des Fisches steht etwas im Weg, er schwimmt hindurch.');
+  }
+  if (level.hazards.length && !has('looseMagazine') && !airing.length && !level.tubes.length && !level.cables.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
   const floating = level.blocks.filter((b) => b.layer > 0 && !b.def.marker && !b.def.merge
     && !level.blocks.some((o) => o.row === b.row && o.col === b.col && o.layer < b.layer && !o.def.marker && Math.abs(o.y1 - b.y0) < 0.01));
   if (floating.length) tips.push(floating.length === 1 ? 'Ein Baustein schwebt in der Luft.' : `${floating.length} Bausteine schweben in der Luft.`);

@@ -85,6 +85,7 @@
 .field.check { display: flex; align-items: center; gap: .5rem; }
 .field.check input { width: 1.15rem; height: 1.15rem; accent-color: var(--ink); }
 .field .segments label { flex: 1; padding: 0 .3rem; font-size: .88rem; }
+.corner-buttons { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .6rem; }
 .field + .note { margin-top: .3rem; }
 #props .plain { margin-top: .8rem; }
 .size { display: flex; gap: 1rem; margin-bottom: .4rem; }

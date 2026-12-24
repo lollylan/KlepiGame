@@ -1,6 +1,8 @@
-// Aufgaben: Knöpfe, Fenster, Röhrchen, Kabel und der Teil der Abrechnungsdatei. Reine Logik, keine Grafik.
+// Aufgaben: Knöpfe, Fenster, Röhrchen, Kabel, Zeitschriften, Pömpel und die Liste zum Abhaken. Reine Logik, keine Grafik.
 const GRAB = 0.7;     // so nah kommt man an ein Röhrchen heran, um es mitzunehmen
 const DELIVER = 0.95; // so nah muss der Ständer sein; bloßes Vorbeilaufen zählt nicht
+const SHELVE = 1.4;   // Zeitschriften ablegen geht von allen Seiten
+const PLUNGE = 1.3;   // der Pömpel hat einen langen Stiel: Davorstehen genügt
 
 export function createTasks(level, virusField, machines) {
   // Was ein Knopf auslösen kann. Neue Rätsel bekommen hier einen Eintrag.
@@ -23,7 +25,10 @@ export function createTasks(level, virusField, machines) {
   const item = (family, places) => (b) => ({ block: b, family, places, kind: b.params.kind, state: 'lying', rack: null, slot: 0 });
   const tubes = level.tubes.map(item('tube', level.racks));
   const cables = level.cables.map(item('cable', level.sockets));
-  const items = [...tubes, ...cables];
+  const ofType = (type) => level.blocks.filter((b) => b.type === type);
+  const plungers = ofType('plunger').map(item('plunger', ofType('cloggedToilet')));
+  const magazines = ofType('looseMagazine').map(item('magazine', ofType('magazineShelf'))); // Klepi trägt beliebig viele auf einmal
+  const items = [...tubes, ...cables, ...plungers, ...magazines];
   let atRack = null;   // Ständer, an dem gerade abgelehnt wurde: erst weggehen, dann gibt es wieder einen Hinweis
   let atGoal = false;
 
@@ -31,8 +36,25 @@ export function createTasks(level, virusField, machines) {
     const cs = level.cellSize;
     const near = (b, reach, low, high) => Math.hypot(player.pos.x - b.x, player.pos.z - b.z) < reach * cs
       && player.feetY > b.y0 + low * cs && player.feetY < b.y0 + high * cs;
+    for (const m of magazines) {
+      if (m.state !== 'lying' || !near(m.block, GRAB, -0.5, 0.8)) continue;
+      m.slot = magazines.filter((o) => o.state === 'carried').length; // Platz im Stapel auf dem Kopf
+      m.state = 'carried';
+      events.push(magazines.some((o) => o.state === 'lying') ? 'magazine' : 'lastMagazine');
+    }
+    const stack = magazines.filter((m) => m.state === 'carried');
+    const shelf = stack.length ? stack[0].places.find((s) => near(s, SHELVE, -0.3, 1.4)) : null;
+    if (shelf) {
+      for (const m of stack) {
+        m.slot = magazines.filter((o) => o.rack === shelf).length; // Fach im Regal
+        m.rack = shelf;
+        m.state = 'sorted';
+        tasks.lastSorted = m;
+      }
+      events.push(tasks.goalOpen ? 'allSorted' : 'sorted');
+    }
     if (!tasks.carried) {
-      tasks.carried = items.find((t) => t.state === 'lying' && near(t.block, GRAB, -0.5, 0.8)) ?? null;
+      tasks.carried = items.find((t) => t.family !== 'magazine' && t.state === 'lying' && near(t.block, GRAB, -0.5, 0.8)) ?? null;
       if (tasks.carried) {
         tasks.carried.state = 'carried';
         events.push('pickup');
@@ -40,7 +62,10 @@ export function createTasks(level, virusField, machines) {
       }
     }
     if (!tasks.carried) return;
-    const rack = tasks.carried.places.filter((r) => near(r, DELIVER, -0.3, 1.4))
+    const plunging = tasks.carried.family === 'plunger';
+    // Welcher Pömpel für welches Klo ist egal, aber jedes braucht nur einen
+    const free = plunging ? tasks.carried.places.filter((r) => !plungers.some((p) => p.rack === r)) : tasks.carried.places;
+    const rack = free.filter((r) => near(r, plunging ? PLUNGE : DELIVER, -0.3, 1.4))
       .sort((a, b) => Math.hypot(player.pos.x - a.x, player.pos.z - a.z) - Math.hypot(player.pos.x - b.x, player.pos.z - b.z))[0] ?? null;
     if (rack !== atRack) atRack = null;
     if (!rack || atRack) return;
@@ -62,10 +87,12 @@ export function createTasks(level, virusField, machines) {
     buttons, tubes, items,
     carried: null,
     lastSorted: null,
-    /** Die Glashaube über dem Dateiteil geht erst auf, wenn alle Röhrchen stecken. */
+    /** Abhaken geht erst, wenn alles erledigt ist. */
     get goalOpen() { return items.every((t) => t.state === 'sorted'); },
     /** Stecken alle Kabel dieser Sorte? Dann ist ihr Strom aus. */
     isPlugged: (kind) => cables.some((c) => c.kind === kind) && cables.every((c) => c.kind !== kind || c.state === 'sorted'),
+    /** Ist der Abfluss wieder frei? */
+    isDrained: () => plungers.length > 0 && plungers.every((p) => p.state === 'sorted'),
     /** Ein Faxtreffer: Das getragene Kabel schnurrt zurück auf seine Trommel. Röhrchen bleiben in der Hand. */
     dropCable() {
       if (tasks.carried?.family !== 'cable') return false;

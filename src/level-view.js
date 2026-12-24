@@ -1,9 +1,10 @@
-// Zeichnet einen geladenen Raum: Boden, Wände, Möbel, Fenster, Knopf, Dateiteil.
+// Zeichnet einen geladenen Raum: Boden, Wände, Möbel, Fenster, Knopf, Aufgabenliste.
 import * as THREE from 'three';
 import { ShapeBuilder, COLORS, LOOKS, worldMaterial } from './shapes.js';
 import { mergeCells } from './level-loader.js';
 import { FURNITURE } from './furniture.js';
-import { createCentrifugeView, createDome, createTubeViews } from './lab-view.js';
+import { createCentrifugeView, createTubeViews } from './lab-view.js';
+import { createFishViews, createMagazineViews, createPlungerViews, createWaterView } from './bath-view.js';
 import { createCableViews, createFaxViews, createPowerView, drawPowerFloor } from './server-view.js';
 
 const TURN = Math.PI / 2;
@@ -18,7 +19,7 @@ export function createLevelView(level) {
 
   for (const block of level.blocks) {
     const { type, x, z, y0, y1, facing, params, row, col } = block;
-    if (type === 'floor' || type === 'virusFloor') {
+    if (type === 'floor' || type === 'virusFloor' || type === 'waterFloor') {
       const tile = (row + col) % 2 ? look.floorA : look.floorB;
       // Vom untersten Boden sieht man nur die Oberseite, Seitenflächen gäben sichtbare Fugen
       if (block.layer) b.place(x, 0, z).box(cs, y1 - y0, cs, tile, 0, (y0 + y1) / 2, 0);
@@ -54,8 +55,9 @@ export function createLevelView(level) {
 
   const windows = level.windows.map((w) => ({ id: w.id, view: createWindow(w, cs, group, material, look) }));
   const buttons = new Map(level.buttons.map((btn) => [btn, createButton(btn, group, material)]));
-  const file = level.goal && createFilePart(level.goal, group, level.blocks.some((o) => o.type === 'tube' || o.type === 'cable'));
-  const updates = [createCableViews(level, group, material), createPowerView(level, group), createFaxViews(level, group, material)];
+  const list = level.goal && createChecklist(level.goal, group);
+  const updates = [createCableViews(level, group, material), createPowerView(level, group), createFaxViews(level, group, material),
+    createWaterView(level, group, material), createFishViews(level, group, material), createPlungerViews(level, group, material), createMagazineViews(level, group, material)];
   const tubes = createTubeViews(level, group, material);
   const centrifuges = level.blocks.filter((o) => o.type === 'centrifuge').map((o) => createCentrifugeView(o, cs, group, material));
   for (const child of group.children) child.matrixAutoUpdate = child.userData.moves === true;
@@ -63,12 +65,12 @@ export function createLevelView(level) {
 
   return {
     group,
-    /** state: { time, minutes, tasks, machines, power, faxes, robot, groundY }. Im Editor gibt es nur time, minutes und tasks. */
+    /** state: { time, minutes, tasks, machines, power, faxes, water, robot, groundY }. Im Editor gibt es nur time, minutes und tasks. */
     update(dt, state) {
       for (const { id, view } of windows) view.update(dt, state.tasks.isOpen(id));
       for (const t of state.tasks.buttons) buttons.get(t.block)?.update(dt, t.pressed, state.tasks.isBusy(t), state.time);
       for (const c of clocks) c(state.minutes);
-      file?.update(dt, state.time, state.tasks.done, state.tasks.goalOpen);
+      list?.update(dt, state.time, state.tasks.done, state.tasks.goalOpen);
       tubes.update(dt, state);
       for (const c of centrifuges) c(state.machines);
       for (const update of updates) update(dt, state);
@@ -257,15 +259,20 @@ function createButton(block, group, material) {
   };
 }
 
-function createFilePart(goal, group, covered) {
+/** Klemmbrett mit der Aufgabenliste. Erst wenn alles erledigt ist, leuchtet es und lässt sich abhaken. */
+function createChecklist(goal, group) {
   const root = new THREE.Group();
   root.position.set(goal.x, goal.y, goal.z);
   group.add(root);
-  const paper = new ShapeBuilder()
-    .soft(0.56, 0.74, 0.05, COLORS.paper, 0, 0, 0, null, 0.02)
-    .box(0.4, 0.09, 0.06, COLORS.action, 0, 0.24, 0);
-  for (const [y, w] of [[0.1, 0.4], [0, 0.34], [-0.1, 0.4], [-0.2, 0.22]]) paper.box(w, 0.035, 0.06, COLORS.robotDark, (w - 0.4) / 2, y, 0);
-  const sheet = paper.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#554a30' }));
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#554a30' });
+  const board = new ShapeBuilder()
+    .soft(0.66, 0.88, 0.05, COLORS.table, 0, 0, -0.03, null, 0.03)
+    .box(0.56, 0.74, 0.03, COLORS.paper, 0, -0.03, 0)
+    .soft(0.26, 0.1, 0.09, COLORS.robotDark, 0, 0.42, 0, null, 0.03);
+  for (const y of [0.22, 0.06, -0.1, -0.26]) board.box(0.1, 0.1, 0.012, COLORS.ink, -0.18, y, 0.016).box(0.07, 0.07, 0.014, COLORS.paper, -0.18, y, 0.018).box(0.26, 0.035, 0.012, COLORS.robotDark, 0.07, y, 0.016);
+  const sheet = board.mesh(material);
+  const tick = new ShapeBuilder().box(0.05, 0.13, 0.03, COLORS.leaf, -0.21, 0.2, 0.04, [0, 0, 0.7]).box(0.05, 0.27, 0.03, COLORS.leaf, -0.1, 0.27, 0.04, [0, 0, -0.6]).mesh(material);
+  sheet.add(tick);
   root.add(sheet);
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(0.42, 0.5, 2.6, 16, 1, true),
@@ -273,24 +280,20 @@ function createFilePart(goal, group, covered) {
   );
   beam.position.y = 1.3;
   root.add(beam);
-  const dome = covered ? createDome() : null;
-  if (dome) root.add(dome);
-  let lift = 0;
+  let glow = 0;
   let gone = 0;
   return {
     update(dt, time, done, open) {
-      if (dome) {
-        lift = open ? Math.min(1, lift + dt * 0.9) : 0;
-        dome.position.y = (1 - (1 - lift) ** 3) * 3.2;
-        dome.visible = lift < 1;
-      }
-      gone = done ? Math.min(1, gone + dt * 2.5) : 0;
+      glow += ((open ? 1 : 0) - glow) * (1 - Math.exp(-dt * 4));
+      gone = done ? Math.min(1, gone + dt * 1.4) : 0;
       const out = 1 - (1 - gone) ** 3;
       root.visible = gone < 1;
-      sheet.position.y = 0.85 + Math.sin(time * 2) * 0.08 + out * 1.4;
-      sheet.rotation.y = Math.sin(time * 0.9) * 0.6 + out * 8;
-      sheet.scale.setScalar(1 - out * 0.9);
-      beam.material.opacity = 0.2 * (1 - out);
+      tick.visible = done;
+      sheet.position.y = 0.85 + Math.sin(time * 2) * 0.08 * glow + out * 0.9;
+      sheet.rotation.y = done ? 0 : Math.sin(time * 0.9) * 0.4 * glow;
+      sheet.scale.setScalar(1 + Math.sin(gone * Math.PI) * 0.35);
+      beam.visible = glow > 0.02;
+      beam.material.opacity = 0.24 * glow * (1 - out);
     },
   };
 }
