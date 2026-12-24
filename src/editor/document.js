@@ -188,9 +188,11 @@ export function adviseLevel(level) {
     else if (type === 'robotStart' && ground.def.live) tips.push('Der Startplatz liegt auf einer Stromplatte. Klepi würde sofort zurückgesetzt.');
     else if (type === 'robotStart' && ground.def.hazard) tips.push('Der Startplatz liegt auf Virenboden. Klepi würde sofort zurückgesetzt.');
   }
-  const airing = level.buttons.filter((b) => b.params.action !== 'slow');
+  const airing = level.buttons.filter((b) => (b.params.action ?? 'ventilate') === 'ventilate');
   const targets = new Set(airing.map((b) => b.params.target));
-  if (level.windows.some((w) => !targets.has(w.id))) tips.push('Ein Fenster lässt sich mit keinem Knopf öffnen.');
+  const opened = new Set(level.buttons.filter((b) => b.params.action === 'open').map((b) => b.params.target));
+  if (level.blocks.some((b) => b.type === 'gate' && !opened.has(b.params.id))) tips.push('Eine Schleusentür lässt sich mit keinem Knopf öffnen.');
+  if (airing.length && level.windows.some((w) => !targets.has(w.id))) tips.push('Ein Fenster lässt sich mit keinem Knopf öffnen.');
   const has = (type) => level.blocks.some((b) => b.type === type);
   if (has('waterFloor') && !has('plunger')) tips.push('Es gibt Wasser, aber keinen Pömpel. Es läuft nie ab.');
   if (has('fish') && !has('waterFloor')) tips.push('Der Fisch sitzt auf dem Trockenen. Setze Wasser darunter.');

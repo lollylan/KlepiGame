@@ -51,6 +51,8 @@ kbd svg { width: .8rem; height: .8rem; }
 .controls dt { display: flex; gap: .5rem; }
 .controls dd { padding: 0; }
 .keys { display: inline-flex; gap: .18rem; }
+#controls summary { width: max-content; font-size: .95rem; font-weight: 700; cursor: pointer; }
+#controls[open] summary { margin-bottom: .5rem; }
 .gamepad, .touch { margin-top: .7rem; font-size: .9rem; color: var(--ink-soft); }
 .touch { display: none; color: var(--virus); font-weight: 700; }
 @media (hover: none) and (pointer: coarse) { .touch { display: block; } }
@@ -61,7 +63,7 @@ kbd svg { width: .8rem; height: .8rem; }
 }
 .primary:hover { background: #214a74; }
 .primary:active { transform: scale(.98); }
-#clear, #end-next { margin-top: .7rem; font-size: .92rem; color: var(--ink-soft); }
+#clear, #skip, #end-next { margin-top: .7rem; font-size: .92rem; color: var(--ink-soft); }
 .link { padding: 0; background: none; border: 0; text-decoration: underline; text-underline-offset: .2em; }
 .link:hover { color: var(--ink); }
 
@@ -70,6 +72,7 @@ kbd svg { width: .8rem; height: .8rem; }
 .tasks { list-style: none; margin: 0; padding: .3rem; background: var(--paper); border-radius: 8px; }
 .tasks button { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 2.1rem; padding: .15rem .6rem .15rem .4rem; text-align: left; background: none; border: 0; border-radius: 6px; }
 .tasks button:hover { background: #f1ead2; }
+.tasks button:disabled { color: var(--ink-soft); background: none; cursor: default; }
 .tasks button[aria-current] { color: var(--paper); background: var(--ink); }
 .tasks svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .tasks svg path { display: none; stroke: #2c7443; stroke-width: 3.6; stroke-dasharray: 1; }
@@ -136,6 +139,31 @@ kbd svg { width: .8rem; height: .8rem; }
 }
 #toast:not(.show) { transform: translate(-50%, calc(100% + 3rem)) rotate(3deg); visibility: hidden; }
 
+/* Systemcheck: Übungsliste, Hinweis unten und Sprechblasen beim Abschied */
+#check { position: fixed; left: 1rem; top: 5rem; padding: .7rem 1rem .75rem .8rem; background: var(--paper); border-radius: 12px; box-shadow: 0 4px 12px rgb(8 22 38 / .28); pointer-events: none; }
+#check h2 { margin-bottom: .4rem; font-size: 1.15rem; font-weight: 800; }
+#check ol { display: grid; gap: .12rem; margin: 0; padding: 0; list-style: none; }
+#check li { display: flex; align-items: center; gap: .5rem; padding: .1rem .6rem .1rem .3rem; border-radius: 6px; font-weight: 600; line-height: 1.25; }
+#check li[aria-current] { color: var(--paper); background: var(--ink); }
+#check svg { flex: none; width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+#check svg path { display: none; stroke: #2c7443; stroke-width: 3.8; stroke-dasharray: 1; }
+#check .done svg path { display: block; }
+#check [aria-current] svg path { stroke: #8fe0a4; animation: check .5s var(--ease) backwards; }
+#coach {
+  position: fixed; left: 50%; bottom: 1.6rem; display: flex; align-items: center; gap: 1rem; width: max-content; max-width: min(44rem, calc(100vw - 2rem)); padding: .8rem 1.4rem;
+  background: var(--note); border-radius: 3px 3px 14px 3px; box-shadow: var(--shadow); transform: translateX(-50%) rotate(-.4deg); pointer-events: none;
+}
+#coach p { font: 1.4rem/1.25 'Patrick Hand', cursive; text-wrap: pretty; }
+#coach .keys { flex: none; gap: .3rem; }
+#coach .keys:empty { display: none; }
+#coach kbd { min-width: 2.3rem; height: 2.3rem; padding: 0 .7rem; font-size: 1.05rem; }
+#coach.good { background: #cdebc9; }
+#speech {
+  position: fixed; left: 0; top: 0; width: max-content; max-width: 19rem; padding: .6rem 1rem; font: 1.35rem/1.25 'Patrick Hand', cursive; text-align: center; text-wrap: balance;
+  background: var(--paper); border-radius: 16px; box-shadow: 0 4px 12px rgb(8 22 38 / .28); pointer-events: none;
+}
+#speech::after { content: ''; position: absolute; left: calc(50% + var(--tip, 0px)); top: calc(100% - 1px); width: 1.2rem; height: .8rem; margin-left: -.6rem; background: var(--paper); clip-path: polygon(0 0, 100% 0, 35% 100%); }
+
 /* Einstellfeld */
 #tuning {
   position: fixed; right: 1rem; top: 4.4rem; width: 18.5rem; max-width: calc(100vw - 2rem); max-height: calc(100vh - 5.4rem); overflow: auto;
@@ -176,7 +204,9 @@ kbd svg { width: .8rem; height: .8rem; }
   .letter { font-size: 1.1rem; margin: .6rem 0 .8rem; }
   .primary { margin-top: .7rem; font-size: 1.15rem; }
   #hint { margin: .5rem 0 .6rem; }
-  #clear { margin-top: .4rem; }
+  #clear, #skip { margin-top: .4rem; }
+  #check { top: 4.7rem; padding: .5rem .8rem .55rem .6rem; font-size: .92rem; }
+  #coach p { font-size: 1.25rem; }
   .sheet .letter p + p { margin-top: .15rem; }
   .tasks button { min-height: 1.85rem; }
   .controls { row-gap: .3rem; font-size: .88rem; }
@@ -186,6 +216,8 @@ kbd svg { width: .8rem; height: .8rem; }
   #airing { top: 4rem; }
   #tubes:not([hidden]) ~ #airing { top: 8rem; }
   #hud { flex-wrap: wrap; right: 5rem; }
+  #coach { flex-direction: column; gap: .5rem; text-align: center; }
+  #check li:not([aria-current]) { display: none; }
   .parts > span:first-child, #tuning-toggle span { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -5,6 +5,7 @@ import { mergeCells } from './level-loader.js';
 import { FURNITURE } from './furniture.js';
 import { createCentrifugeView, createTubeViews } from './lab-view.js';
 import { createFishViews, createMagazineViews, createPlungerViews, createWaterView } from './bath-view.js';
+import { createColleagueViews, createDoorViews, createGateViews, createPowerCellViews } from './front-view.js';
 import { createCableViews, createFaxViews, createPowerView, drawPowerFloor } from './server-view.js';
 
 const TURN = Math.PI / 2;
@@ -57,7 +58,8 @@ export function createLevelView(level) {
   const buttons = new Map(level.buttons.map((btn) => [btn, createButton(btn, group, material)]));
   const list = level.goal && createChecklist(level.goal, group);
   const updates = [createCableViews(level, group, material), createPowerView(level, group), createFaxViews(level, group, material),
-    createWaterView(level, group, material), createFishViews(level, group, material), createPlungerViews(level, group, material), createMagazineViews(level, group, material)];
+    createWaterView(level, group, material), createFishViews(level, group, material), createPlungerViews(level, group, material), createMagazineViews(level, group, material),
+    createDoorViews(level, group, material), createColleagueViews(level, group, material), createGateViews(level, group, material), createPowerCellViews(level, group, material)];
   const tubes = createTubeViews(level, group, material);
   const centrifuges = level.blocks.filter((o) => o.type === 'centrifuge').map((o) => createCentrifugeView(o, cs, group, material));
   for (const child of group.children) child.matrixAutoUpdate = child.userData.moves === true;
@@ -65,7 +67,7 @@ export function createLevelView(level) {
 
   return {
     group,
-    /** state: { time, minutes, tasks, machines, power, faxes, water, robot, groundY }. Im Editor gibt es nur time, minutes und tasks. */
+    /** state: { time, minutes, tasks, machines, power, faxes, water, robot, groundY, intro }. Im Editor gibt es nur time, minutes und tasks. */
     update(dt, state) {
       for (const { id, view } of windows) view.update(dt, state.tasks.isOpen(id));
       for (const t of state.tasks.buttons) buttons.get(t.block)?.update(dt, t.pressed, state.tasks.isBusy(t), state.time);
@@ -235,6 +237,9 @@ function createButton(block, group, material) {
     // Zentrifuge von oben
     for (const turn of [0, TURN]) symbol.box(0.3, 0.012, 0.04, COLORS.paper, 0, 0.134, 0, [0, turn, 0]);
     for (const [x, z] of [[0.14, 0], [-0.14, 0], [0, 0.14], [0, -0.14]]) symbol.add(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 10), COLORS.paper, x, 0.136, z);
+  } else if (block.params.action === 'open') {
+    // Tür mit Klinke
+    symbol.box(0.2, 0.012, 0.3, COLORS.paper, 0, 0.134, 0).box(0.05, 0.014, 0.05, COLORS.ink, 0.055, 0.137, 0);
   } else {
     // Fenster
     symbol.box(0.3, 0.012, 0.3, COLORS.actionDark, 0, 0.13, 0)

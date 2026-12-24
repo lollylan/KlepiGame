@@ -23,6 +23,7 @@ const FINE_SLIDERS = {
 /** Röhrchenkappe oder Kabelstecker als kleines Bild: Farbe, Zeichen und Zustand. */
 const PICTURES = {
   magazine: ['#e2574c', '<path d="M9 7h10v14H9z" fill="#fffdf4"/><path d="M11 10h6M11 13h6M11 16h4" stroke="#16324f" stroke-width="1.4"/>'],
+  powerCell: ['#cdebc9', '<path d="M10.5 8.5h7v13h-7zM12.5 6.5h3v2h-3z" fill="#3f9a58"/><path d="m14.8 10.5-3 5h2.2l-.8 4 3-5H14z" fill="#ffc531"/>'],
   plunger: ['#f0c39a', '<path d="M14 4.5v11" stroke="#7a4d28" stroke-width="2.4" stroke-linecap="round"/><path d="M8.5 21.5c0-4.5 2-7 5.5-7s5.5 2.5 5.5 7z" fill="#b5301f"/>'],
 };
 function capIcon({ kind, state, family }) {
@@ -39,6 +40,11 @@ function capIcon({ kind, state, family }) {
   return el('i', { className: state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12" fill="${farbe}"/>${symbol}${tick}</svg>`));
 }
 
+/** Tastenkappen zum Text einer Übung. Pfeile stehen als hoch, links, runter, rechts in der Textdatei. */
+const TURNS = { hoch: 0, links: 270, runter: 180, rechts: 90 };
+const arrow = (turn) => svg(`<svg viewBox="0 0 12 12" aria-hidden="true"><path transform="rotate(${turn} 6 6)" d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+const keycap = (name) => (name in TURNS ? el('kbd', { ariaLabel: `Pfeil ${name}` }, arrow(TURNS[name])) : el('kbd', { textContent: name }));
+
 export function showError(error) {
   $('#loading').hidden = true;
   $('#error').hidden = false;
@@ -53,9 +59,11 @@ export function createUi(texts, learning, tuning) {
   $('#start h1').textContent = texts.start.titel;
   document.querySelectorAll('[data-text]').forEach((n) => { n.textContent = texts.start[n.dataset.text]; });
   for (const turn of [0, 270, 180, 90]) {
-    $('.arrows').append(el('kbd', {}, svg(`<svg viewBox="0 0 12 12" aria-hidden="true"><path transform="rotate(${turn} 6 6)" d="M6 10V2M2.5 5.5 6 2l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`)));
+    $('.arrows').append(el('kbd', {}, arrow(turn)));
   }
-  $('#play').textContent = texts.start.knopf;
+  $('#controls summary').textContent = texts.start.steuerung;
+  $('#skip').textContent = texts.start.ueberspringen;
+  $('#check-title').textContent = texts.systemcheck.titel;
   $('#letter').replaceChildren(...texts.start.geschichte.map((t) => el('p', { textContent: t })));
   for (const n of document.querySelectorAll('.list-title')) n.textContent = texts.start.liste;
   $('#clear').textContent = texts.start.loeschen;
@@ -122,8 +130,8 @@ export function createUi(texts, learning, tuning) {
 
   /** Zeilen der Aufgabenliste: Kästchen, Aufgabe, Raum. fresh ist der Eintrag, der gerade abgehakt wurde. */
   function taskRows(tasks, current, choose, fresh = null) {
-    return tasks.map(({ id, name, aufgabe, done }) => {
-      const button = el('button', { type: 'button', className: done ? 'done' : '' },
+    return tasks.map(({ id, name, aufgabe, done, locked }) => {
+      const button = el('button', { type: 'button', className: done ? 'done' : '', disabled: !!locked },
         svg('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="17" height="17" rx="3"/><path pathLength="1" d="m6 11.5 5 5.5L22 3"/></svg>'),
         el('span', { className: 'task', textContent: aufgabe ?? name }), el('span', { className: 'place', textContent: name }));
       if (done) button.append(el('span', { className: 'sr-only', textContent: ', erledigt' }));
@@ -138,15 +146,18 @@ export function createUi(texts, learning, tuning) {
     onNext: (fn) => $('#next').addEventListener('click', fn),
     onAgain: (fn) => $('#again').addEventListener('click', fn),
     onClear: (fn) => $('#clear').addEventListener('click', () => { fn(); $('#play').focus(); }),
+    onSkip: (fn) => $('#skip').addEventListener('click', () => { fn(); $('#play').focus(); }),
     onToggle: (fn) => $('#tuning-toggle').addEventListener('click', (e) => { e.currentTarget.blur(); fn(); }),
 
     /** Nach dem Raumwechsel: Zettel und Texte des Raums. */
     setRoom(text) {
       $('#hint').textContent = text.hinweis ?? '';
+      $('#play').textContent = text.knopf ?? texts.start.knopf;
       $('#scene').setAttribute('aria-label', `Spielfeld: ${text.name}`);
     },
     /** tasks: [{ id, name, aufgabe, done }], choose(id) wählt einen Raum. */
     setTaskList(tasks, current, choose) {
+      $('#skip').hidden = !tasks.some((t) => t.locked);
       const list = $('#task-list');
       const focused = [...list.children].findIndex((li) => li.contains(document.activeElement));
       list.replaceChildren(...taskRows(tasks, current, choose));
@@ -164,6 +175,37 @@ export function createUi(texts, learning, tuning) {
       $('#hud').hidden = false;
       document.activeElement?.blur();
     },
+    /** Liste der Übungen beim Systemcheck, null blendet sie aus. Sonst steht dort der Stand der Aufgabenliste. */
+    setCheck(tutorial) {
+      $('#check').hidden = !tutorial;
+      $('#tasks-done').hidden = !!tutorial;
+      if (!tutorial) {
+        $('#coach').hidden = $('#speech').hidden = true;
+        return;
+      }
+      $('#check-list').replaceChildren(...tutorial.steps.map((step) => {
+        const row = el('li', { className: step.done ? 'done' : '' }, svg('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="17" height="17" rx="3"/><path pathLength="1" d="m6 11.5 5 5.5L22 3"/></svg>'), texts.systemcheck.schritte[step.id].name);
+        if (step === tutorial.current) row.setAttribute('aria-current', 'step');
+        return row;
+      }));
+    },
+    /** Hinweis unten: { tasten, gamepad, text }, pad zeigt die Gamepad-Taste statt der Tastatur. good: Lob statt Aufgabe. */
+    coach({ tasten = [], gamepad = '', text }, pad = false, good = false) {
+      $('#coach').hidden = false;
+      $('#coach').classList.toggle('good', good);
+      $('#coach-keys').replaceChildren(...(pad ? (gamepad ? [keycap(gamepad)] : []) : tasten.map(keycap)));
+      $('#coach-text').textContent = text;
+    },
+    /** Sprechblase an einer Bildschirmstelle, ohne Text verschwindet sie. */
+    speech(text, x = 0, y = 0) {
+      $('#speech').hidden = !text;
+      if (!text) return;
+      if ($('#speech').textContent !== text) $('#speech').textContent = text;
+      const half = $('#speech').offsetWidth / 2 + 12;
+      const left = Math.min(innerWidth - half, Math.max(half, x));
+      $('#speech').style.transform = `translate(${left}px, ${Math.max(80, y)}px) translate(-50%, -100%)`;
+      $('#speech').style.setProperty('--tip', `${Math.min(half - 30, Math.max(30 - half, x - left))}px`);
+    },
     /** done: je Aufgabe true oder false. */
     setParts(done) {
       $('#parts').replaceChildren(...done.map((d) => el('i', { className: d ? 'found' : '' })));
@@ -174,7 +216,7 @@ export function createUi(texts, learning, tuning) {
     setTubes(tubes) {
       $('#tubes').hidden = !tubes.length;
       const families = new Set(tubes.map((t) => t.family));
-      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel, families.has('plunger') && texts.anzeige.poempel, families.has('magazine') && texts.anzeige.zeitschriften].filter(Boolean).join(', ');
+      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel, families.has('plunger') && texts.anzeige.poempel, families.has('powerCell') && texts.anzeige.akku, families.has('magazine') && texts.anzeige.zeitschriften].filter(Boolean).join(', ');
       const magazines = tubes.filter((t) => t.family === 'magazine');
       const got = magazines.filter((t) => t.state !== 'lying').length;
       const shelved = magazines.every((t) => t.state === 'sorted');
@@ -185,13 +227,15 @@ export function createUi(texts, learning, tuning) {
     },
     showEnd({ roomId, room, next, minutes, virusHits, tasks, choose }) {
       const t = texts.abschluss;
-      const hits = room.treffer ?? t.viren;
+      const hits = room.treffer === null ? null : room.treffer ?? t.viren; // null: In diesem Raum kann nichts passieren
+      ui.setCheck(null);
+      $('#end-virus').hidden = room.treffer === null;
       ui.hideToast();
       $('#hud').hidden = true;
       $('#end-list').replaceChildren(...taskRows(tasks, null, choose, roomId));
       $('#end-title').textContent = room.titel;
       $('#end-text').textContent = fill(room.text, { uhr: formatTime(minutes) });
-      $('#end-virus').textContent = fill(virusHits === 0 ? hits.null : virusHits === 1 ? hits.einer : hits.viele, { zahl: virusHits });
+      if (hits) $('#end-virus').textContent = fill(virusHits === 0 ? hits.null : virusHits === 1 ? hits.einer : hits.viele, { zahl: virusHits });
       $('#next').hidden = !next;
       $('#next').textContent = next ? fill(t.weiter, { aufgabe: next.aufgabe, raum: next.name }) : '';
       $('#end-next').hidden = !!next;

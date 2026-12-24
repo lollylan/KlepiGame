@@ -18,7 +18,10 @@ async function get(path) {
   if (!response.ok) throw new Error(`Datei ${path} nicht gefunden (HTTP ${response.status}).`);
   return readJson(await response.text());
 }
-export const listRooms = async () => (await get('levels/index.json')).rooms;
+export const listRooms = async () => {
+  const { tutorial, rooms } = await get('levels/index.json');
+  return tutorial ? [tutorial, ...rooms] : rooms;
+};
 export const loadRoom = (file) => get(`levels/${file}`);
 export const loadGameSettings = () => get('content/spiel.json');
 

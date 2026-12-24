@@ -23,7 +23,11 @@ export function createPhysics(level) {
   const addBox = (b, group) => world.createCollider(
     RAPIER.ColliderDesc.cuboid(b.hx, b.hy, b.hz).setTranslation(b.x, b.y, b.z).setCollisionGroups(group),
   );
-  for (const box of level.solids) addBox(box, groups(SOLID, PLAYER));
+  const gates = []; // Schleusentüren: verschwinden aus der Physik, sobald sie offen sind
+  for (const box of level.solids) {
+    const collider = addBox(box, groups(SOLID, PLAYER));
+    if (box.gate) gates.push({ id: box.gate, collider });
+  }
   for (const box of level.cameraWalls) addBox(box, groups(CAMERA_WALL, CAMERA));
 
   const cameraBall = new RAPIER.Ball(0.22);
@@ -33,6 +37,10 @@ export function createPhysics(level) {
   return {
     step: () => world.step(),
     dispose: () => world.free(),
+    /** ids: Menge der offenen Schleusentüren. */
+    setOpenGates(ids) {
+      for (const { id, collider } of gates) if (collider.isEnabled() === ids.has(id)) collider.setEnabled(!ids.has(id));
+    },
 
     createCharacter({ radius, height, position }) {
       const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(position.x, position.y, position.z));

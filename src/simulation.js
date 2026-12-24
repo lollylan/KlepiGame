@@ -38,6 +38,7 @@ export function createSimulation(level) {
       power.update(STEP);
       water.update(STEP);
       const events = [...faxes.update(STEP, player), ...tasks.update(player)];
+      physics.setOpenGates(tasks.openGates);
       if (tasks.done) return events;
       if (virusField.touches(player)) {
         player.respawn(safePoint, intent);
@@ -63,6 +64,7 @@ export function createSimulation(level) {
       safePoint = { ...level.start };
       virusField.restart();
       tasks.restart();
+      physics.setOpenGates(tasks.openGates);
       machines.restart();
       power.restart();
       faxes.restart();

@@ -1,6 +1,6 @@
 // Einstieg: lädt Inhalte und verbindet die Module. Spielregeln stehen in simulation.js.
 import * as THREE from 'three';
-import { initPhysics } from './physics.js';
+import { initPhysics, STEP } from './physics.js';
 import { loadLevel, parseLevel } from './level-loader.js';
 import { createSimulation } from './simulation.js';
 import { createLevelView } from './level-view.js';
@@ -9,6 +9,8 @@ import { createRobotView } from './robot-view.js';
 import { createFollowCamera } from './camera.js';
 import { createInput } from './input.js';
 import { createUi, showError } from './ui.js';
+import { createTutorial } from './tutorial.js';
+import { farewellLength, speakerAt } from './front-view.js';
 import { createTuning, progress } from './storage.js';
 import { startLoop } from './loop.js';
 import { robotShadow } from './shapes.js';
@@ -21,6 +23,7 @@ const LINES = {
   tube: { take: 'mitgenommen', put: 'einsortiert', wrong: 'falscherStaender', all: 'alleEinsortiert', open: 'verschlossen', kind: tubeKind },
   cable: { take: 'kabelGenommen', put: 'eingesteckt', wrong: 'falscheBuchse', all: 'alleEingesteckt', open: 'kabelFehlen', kind: cableKind },
   plunger: { take: 'poempelGenommen', put: 'freigepoempelt', all: 'alleFrei', open: 'kloVerstopft' },
+  powerCell: { take: 'akkuGenommen', put: 'akkuLaedt', all: 'alleAkkus', open: 'akkuFehlt' },
   magazine: { put: 'zeitschriftenAbgelegt', all: 'alleZeitschriften', open: 'zeitschriftenFehlen' },
 };
 const NO_INTENT = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
@@ -91,6 +94,10 @@ async function main() {
 
   // ---------- Räume ----------
   const rooms = index.rooms.map((file) => ({ file, id: file.replace(/\.json$/, '') }));
+  // Der Systemcheck steht oben auf der Liste. Erst danach (oder nach Überspringen) sind die Aufgaben frei.
+  const checkRoom = index.tutorial ? { file: index.tutorial, id: index.tutorial.replace(/\.json$/, '') } : null;
+  const wish = new URLSearchParams(location.search).get('raum'); // z. B. index.html?raum=labor zum Testen
+  const isBooted = () => !checkRoom || !!progress.check() || rooms.some((r) => r.id === wish);
   const textOf = (id) => ({ name: id, ...texts.raeume[id] });
   const finishedRooms = () => rooms.filter((r) => progress.parts().includes(r.id));
   let room = null; // { id, sim, levelView, virusView }
@@ -126,10 +133,14 @@ async function main() {
   }
   /** Die Aufgabenliste: ein Eintrag je Raum, die Reihenfolge ist frei. */
   const listTasks = () => rooms.map((r) => ({ id: r.id, ...textOf(r.id), done: finishedRooms().includes(r) }));
-  const roomById = (id) => rooms.find((r) => r.id === id);
+  const listAll = () => [
+    ...(checkRoom ? [{ id: checkRoom.id, ...textOf(checkRoom.id), done: progress.check() === 'fertig' }] : []),
+    ...listTasks().map((t) => ({ ...t, locked: !isBooted() })),
+  ];
+  const roomById = (id) => [checkRoom, ...rooms].find((r) => r?.id === id);
   function offerRooms() {
     ui.setRoom(textOf(room.id));
-    ui.setTaskList(listTasks(), room.id, (id) => open(roomById(id)));
+    ui.setTaskList(listAll(), room.id, (id) => open(roomById(id)));
   }
 
   const follow = createFollowCamera((...args) => room.sim.physics.cameraClearance(...args));
@@ -154,11 +165,42 @@ async function main() {
   let wasAiring = false;
   let groundY = 0; // Höhe der letzten Standfläche, dort liegt das Kabel
   let controls = null;
+  let tutorial = null;    // nur im Systemcheck
+  let coachKey = '';
+  let intro = Infinity;   // Sekunden seit Beginn des Abschieds, Infinity heißt: Das Team ist gegangen
+  let introEnd = 0;
   let intent = NO_INTENT;
   const shown = new THREE.Vector3(); // Position zwischen zwei Rechenschritten, für ruckelfreie Anzeige
   const minutes = () => Math.min(clockEnd, clockStart + played * game.spielminutenProSekunde);
 
-  const showTubes = () => ui.setTubes(room.sim.tasks.items);
+  const showTubes = () => ui.setTubes(tutorial ? [] : room.sim.tasks.items);
+
+  // ---------- Systemcheck ----------
+  const colleagues = () => room.sim.level.blocks.filter((b) => b.type === 'colleague').sort((a, b) => (a.params.order ?? 1) - (b.params.order ?? 1));
+  const spot = new THREE.Vector3();
+  /** Sprechblase über der Person, die sich gerade verabschiedet. */
+  function showFarewell() {
+    const people = colleagues();
+    const who = state === 'playing' ? speakerAt(intro, people.length) : -1;
+    const line = who < 0 ? null : texts.systemcheck.abschied[who];
+    if (!line) return ui.speech(null);
+    spot.set(people[who].x, people[who].y0 + 2.15, people[who].z).project(follow.camera);
+    ui.speech(line, ((spot.x + 1) / 2) * innerWidth, ((1 - spot.y) / 2) * innerHeight);
+  }
+  /** Hinweis und Übungsliste, nur wenn sich etwas geändert hat. */
+  function showCoach() {
+    const { current, praising } = tutorial;
+    const pad = input.device === 'pad';
+    const carrying = !!room.sim.tasks.carried;
+    const key = [intro < introEnd, current.id, praising, pad, carrying, tutorial.steps.map((s) => s.done)].join();
+    if (key === coachKey) return;
+    coachKey = key;
+    ui.setCheck(tutorial);
+    const step = texts.systemcheck.schritte[current.id];
+    if (intro < introEnd) ui.coach(texts.systemcheck.abschiedUeberspringen, pad);
+    else if (praising) ui.coach({ text: step.lob }, pad, true);
+    else ui.coach(carrying && step.unterwegs ? { text: step.unterwegs } : step, pad);
+  }
 
   function play() {
     const { sim } = room;
@@ -172,6 +214,11 @@ async function main() {
     follow.snap(shown, player, tuning.values);
     input.setEnabled(true);
     ui.showGame();
+    tutorial = !probe && room.id === checkRoom?.id && sim.level.steps ? createTutorial(sim.level) : null;
+    introEnd = tutorial && colleagues().length ? farewellLength(colleagues().length) : 0;
+    intro = tutorial ? 0 : Infinity;
+    coachKey = '';
+    ui.setCheck(tutorial);
     showDone();
     showTubes();
     ui.hideToast();
@@ -187,10 +234,12 @@ async function main() {
       ui.setParts([true]);
       return probe.finished({ seconds: played, virusHits });
     }
-    progress.add(room.id);
+    if (tutorial) showCoach();
+    if (room.id === checkRoom?.id) progress.setCheck('fertig');
+    else progress.add(room.id);
     showDone();
     const next = nextRoom();
-    const result = { roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, tasks: listTasks(), choose: (id) => open(roomById(id), play) };
+    const result = { roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, tasks: listAll(), choose: (id) => open(roomById(id), play) };
     setTimeout(() => ui.showEnd(result), 900);
   }
   /** Die nächste offene Aufgabe auf der Liste, nach dem Ende geht es oben weiter. */
@@ -201,8 +250,15 @@ async function main() {
   const showDone = () => ui.setParts(probe ? [false] : listTasks().map((t) => t.done));
 
   function handle(event) {
+    if (tutorial) {
+      // Hier spricht nur der Hinweis unten, Meldungen lägen darüber
+      if (event === 'goal') finish();
+      if (event === 'fell') robot.reset();
+      return;
+    }
     if (event === 'ventilate') ui.toast(texts.meldungen.lueften);
     const say = texts.meldungen;
+    if (event === 'open') ui.toast(say.tuerOffen);
     if (event === 'slow') ui.toast(say.bremsen);
     const { tasks } = room.sim;
     const missing = tasks.items.filter((t) => t.state !== 'sorted');
@@ -245,7 +301,8 @@ async function main() {
   ui.onPlay(play);
   ui.onAgain(play);
   ui.onNext(() => { const next = nextRoom(); if (next) open(next, play); });
-  ui.onClear(() => { progress.clear(); open(rooms[0], offerRooms); });
+  ui.onClear(() => { progress.clear(); open(checkRoom ?? rooms[0], offerRooms); });
+  ui.onSkip(() => { progress.setCheck('uebersprungen'); open(rooms[0], offerRooms); });
   ui.onToggle(() => ui.toggleTuning());
   input.onToggleTuning(() => ui.toggleTuning());
   input.onConfirm(() => {
@@ -259,8 +316,7 @@ async function main() {
   if (probe) {
     enter(parseLevel(probe.json, probe.file));
   } else {
-    const wish = new URLSearchParams(location.search).get('raum'); // z. B. index.html?raum=labor zum Testen
-    const first = rooms.find((r) => r.id === wish) ?? rooms.find((r) => !finishedRooms().includes(r)) ?? rooms[0];
+    const first = roomById(wish) ?? (isBooted() ? null : checkRoom) ?? rooms.find((r) => !finishedRooms().includes(r)) ?? rooms[0];
     enter(await loadLevel(first.file));
   }
 
@@ -278,12 +334,22 @@ async function main() {
       };
       time += dt;
       if (state === 'playing') played += dt;
+      if (state === 'playing' && intro < introEnd) {
+        // Während des Abschieds steht Klepi noch still, Springen überspringt ihn
+        intro = controls.jumpPressed ? introEnd : intro + dt;
+        intent = NO_INTENT;
+        if (intro >= introEnd) { intro = Infinity; robot.jumped(); }
+      }
     },
     step() {
       const { player, virusField } = room.sim;
       const events = room.sim.step(intent, tuning.values);
       intent.jumpPressed = false;
       if (state !== 'playing') return;
+      if (tutorial && intro >= introEnd) {
+        const left = tutorial.update(STEP, room.sim, follow.yaw);
+        if (left?.check === 'look') follow.center(); // sonst stimmt „nach rechts“ im nächsten Hinweis nicht
+      }
       if (player.events.jumped) robot.jumped();
       if (player.events.landed) robot.landed(player.events.landed);
       events.forEach(handle);
@@ -301,8 +367,15 @@ async function main() {
       const center = shown.y;
       if (state === 'menu') {
         // Blick in den ganzen Raum, solange der Zettel zu sehen ist
-        follow.camera.position.set(-5.5 + Math.sin(time * 0.15) * 0.8, 9.5, 14.5);
-        follow.camera.lookAt(-3.6, 0, 0.5);
+        const { start } = room.sim.level;
+        if (room.id === checkRoom?.id) {
+          // Klepi und das Team rechts neben dem Zettel
+          follow.camera.position.set(start.x - 1.4 + Math.sin(time * 0.15) * 0.5, 7.4, 9.8);
+          follow.camera.lookAt(start.x - 0.6, 0.2, 0.2);
+        } else {
+          follow.camera.position.set(-5.5 + Math.sin(time * 0.15) * 0.8, 9.5, 14.5);
+          follow.camera.lookAt(-3.6, 0, 0.5);
+        }
       } else {
         follow.update(dt, shown, player, controls, tuning.values);
       }
@@ -311,11 +384,12 @@ async function main() {
       robotShadow.value.set(shown.x, shown.y, shown.z, 0.36);
       robot.update(dt, shown, player, tuning.values.tempo);
       robot.root.visible = state === 'menu' || follow.distance > 1; // sonst steckt die Kamera im Roboter
-      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, robot: shown, groundY });
+      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, robot: shown, groundY, intro: state === 'menu' ? 0 : intro });
       room.virusView.update(time, shown);
       shown.y = center;
       if (state === 'playing') {
         ui.setTime(minutes());
+        if (tutorial) { showCoach(); showFarewell(); }
         ui.setTimer([
           { left: virusField.airing, total: virusField.airingTotal, label: 'fensterOffen', ending: 'virenKommen', danger: true },
           { left: machines.slowLeft, total: machines.slowTotal, label: 'gebremst', ending: 'gleichSchnell' },

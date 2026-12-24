@@ -8,6 +8,8 @@
     ],
     "liste": "Bis morgen früh",
     "knopf": "Schicht beginnen",
+    "steuerung": "Steuerung nachlesen",
+    "ueberspringen": "Systemcheck überspringen",
     "laufen": "Laufen",
     "springen": "Springen (halten: höher)",
     "kamera": "Kamera drehen, geht auch mit der Maus",
@@ -27,11 +29,17 @@
     "virenKommen": "Gleich kommen die Viren zurück!",
     "regler": "Einstellfeld",
     "zeitschriften": "Zeitschriften",
-    "poempel": "Pömpel"
+    "poempel": "Pömpel",
+    "akku": "Akku"
   },
   "meldungen": {
     "lueften": "Fenster auf, Viren raus! Jetzt schnell runter auf den Boden, solange die Luft rein ist.",
     "bremsen": "Zentrifugen gedrosselt! Jetzt steigt es sich gemütlicher ein.",
+    "tuerOffen": "Klack! Die Schleusentür ist offen und bleibt es auch.",
+    "akkuGenommen": "Akku eingepackt! Jetzt zur Ladestation mit dem Blitz.",
+    "akkuLaedt": ["Klick, lädt! Es fehlen aber noch welche."],
+    "alleAkkus": "Alles geladen! Jetzt noch auf dem Klemmbrett abhaken.",
+    "akkuFehlt": "Abhaken gilt noch nicht. Akkus, die noch fehlen: {zahl}.",
     "vorbei": "Fenster zu, Viren wieder da. Der Knopf geht beliebig oft.",
     "virus": [
       "Hatschi! Der Boden war besetzt. Bleib auf den Möbeln.",
@@ -102,7 +110,64 @@
     "nochmal": "Nochmal spielen",
     "ende": "Die ganze Liste ist abgehakt. Das Team wird morgen Augen machen. Feierabend, Klepi!"
   },
+  "systemcheck": {
+    "titel": "Systemcheck",
+    "abschied": [
+      "Tschüss, Klepi! Ab jetzt ist die Praxis deine Aufgabe.",
+      "Mach erst mal deinen Systemcheck. Nicht dass wieder ein Rad klemmt.",
+      "Und danach die Liste, ja? Schönen Feierabend! Also uns, nicht dir."
+    ],
+    "abschiedUeberspringen": {"tasten": ["Leertaste"], "gamepad": "A", "text": "Abschied überspringen"},
+    "schritte": {
+      "laufen": {
+        "name": "Fahrwerk", "tasten": ["W", "A", "S", "D"], "gamepad": "linker Stick",
+        "text": "Dreh eine kleine Runde. Die Pfeiltasten gehen auch.",
+        "lob": "Rollt! Kein Quietschen, kein Eiern."
+      },
+      "umsehen": {
+        "name": "Kamera", "tasten": ["Q", "E"], "gamepad": "rechter Stick",
+        "text": "Schau dich um, das geht auch mit gedrückter Maus. C stellt den Blick wieder gerade.",
+        "lob": "Scharfes Bild! Ich stelle den Blick wieder gerade."
+      },
+      "springen": {
+        "name": "Sprungfedern", "tasten": ["Leertaste"], "gamepad": "A",
+        "text": "Papierkram im Weg! Lauf nach rechts und spring über die Kartons.",
+        "lob": "Papierkram übersprungen. Davon träumt das ganze Team."
+      },
+      "klettern": {
+        "name": "Klettern", "tasten": ["Leertaste"], "gamepad": "A",
+        "text": "Der Tresen ist zu hoch für einen Sprung. Hüpf erst auf den Hocker. Lange drücken springt höher, und auf Blau kannst du stehen.",
+        "lob": "Oben drüber! Stufe für Stufe kommst du fast überall hin."
+      },
+      "knopf": {
+        "name": "Türöffner", "tasten": ["Leertaste"], "gamepad": "A",
+        "text": "Über die Schleusentür kommst du nicht. Hüpf auf den gelben Knopf, der öffnet sie.",
+        "lob": "Offen! Gelb heißt immer: Damit kannst du etwas tun."
+      },
+      "tragen": {
+        "name": "Tragen", "tasten": [], "gamepad": "",
+        "text": "Dein Ersatzakku liegt hinten rechts in der Ecke. Lauf einfach hin, dann nimmst du ihn von selbst mit.",
+        "unterwegs": "Hab ihn! Bring ihn zur Ladestation, da, wo der gelbe Pfeil wippt.",
+        "lob": "Klick, lädt! Volle Energie für die Nachtschicht."
+      },
+      "abhaken": {
+        "name": "Abhaken", "tasten": [], "gamepad": "",
+        "text": "Alle Systeme laufen. Geh zum leuchtenden Klemmbrett und hake den Check ab.",
+        "lob": "Klepi ist hochgefahren!"
+      }
+    }
+  },
   "raeume": {
+    "systemcheck": {
+      "name": "Empfang",
+      "aufgabe": "Systemcheck durchführen",
+      "uhrStart": "17:50",
+      "knopf": "Klepi einschalten",
+      "hinweis": "Das Team geht gleich nach Hause. Bevor du dich an die Liste machst, fährst du hoch und probierst einmal alles aus.",
+      "titel": "Klepi ist hochgefahren!",
+      "text": "Es ist {uhr} Uhr. Alle Systeme laufen, das Team ist weg, und die Praxis gehört dir. Jetzt die Liste!",
+      "treffer": null
+    },
     "wartezimmer": {
       "name": "Wartezimmer",
       "aufgabe": "Zeitschriften einsammeln",

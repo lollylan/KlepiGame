@@ -34,7 +34,7 @@
       </svg>
       <time id="time">18:00</time>
     </div>
-    <div class="parts"><span id="parts-label"></span><span id="parts" class="parts-row"></span></div>
+    <div class="parts" id="tasks-done"><span id="parts-label"></span><span id="parts" class="parts-row"></span></div>
     <div class="parts" id="tubes" hidden><span id="tubes-label"></span><span id="tubes-row" class="parts-row"></span></div>
     <div id="airing" hidden>
       <span id="airing-label"></span>
@@ -42,6 +42,9 @@
     </div>
   </div>
   <button id="tuning-toggle" type="button" hidden><kbd>T</kbd> <span></span></button>
+  <section id="check" aria-labelledby="check-title" hidden><h2 id="check-title"></h2><ol id="check-list"></ol></section>
+  <div id="coach" role="status" hidden><span id="coach-keys" class="keys"></span><p id="coach-text"></p></div>
+  <p id="speech" role="status" hidden></p>
   <p id="toast" role="status"></p>
 
   <main id="start" class="sheet" hidden>
@@ -50,14 +53,15 @@
     <h2 class="list-title"></h2>
     <ul id="task-list" class="tasks"></ul>
     <p id="hint" class="letter" aria-live="polite"></p>
-    <dl class="controls">
+    <details id="controls"><summary></summary><dl class="controls">
       <dt><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="keys arrows" aria-label="Pfeiltasten"></span></dt><dd data-text="laufen"></dd>
       <dt><kbd class="wide">Leertaste</kbd></dt><dd data-text="springen"></dd>
       <dt><span class="keys"><kbd>Q</kbd><kbd>E</kbd></span></dt><dd data-text="kamera"></dd>
     </dl>
-    <p class="gamepad" data-text="gamepad"></p>
+    <p class="gamepad" data-text="gamepad"></p></details>
     <p class="touch" data-text="touch"></p>
     <button id="play" class="primary" type="button"></button>
+    <button id="skip" class="link" type="button" hidden></button>
     <button id="clear" class="link" type="button" hidden></button>
   </main>
 

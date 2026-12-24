@@ -72,6 +72,12 @@ export class ShapeBuilder {
   }
 }
 
+/** Flacher Blitz, etwa 1 hoch, blickt nach +z. */
+export function boltGeometry() {
+  const points = [[0.12, 0.5], [-0.3, -0.08], [-0.03, -0.08], [-0.12, -0.5], [0.3, 0.1], [0.03, 0.1]];
+  return new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.04, bevelEnabled: false });
+}
+
 // Gemeinsame Werte für den Schatten unter dem Roboter: x, Fußhöhe, z, Radius.
 export const robotShadow = { value: new THREE.Vector4(0, 0, 0, 0.36) };
 

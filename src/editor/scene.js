@@ -108,6 +108,7 @@ function planSymbols(level, layer) {
       b.add(new THREE.CylinderGeometry(0.34, 0.34, 0.02, 24), COLORS.ink, 0, 0.02, 0.1).add(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 24), COLORS.paper, 0, 0.04, 0.1);
       b.box(0.05, 0.02, 0.2, COLORS.ink, 0, 0.06, 0.02).box(0.16, 0.02, 0.05, COLORS.virus, 0.06, 0.06, 0.1);
     }
+    if (params.decor === 'door') b.box(1.7, 0.02, 0.26, COLORS.ink, 0, 0.02, 0.3).box(0.74, 0.02, 0.14, '#8fd3e8', -0.4, 0.04, 0.3).box(0.74, 0.02, 0.14, '#8fd3e8', 0.4, 0.04, 0.3);
     if (params.decor === 'poster') b.box(0.74, 0.02, 0.3, COLORS.ink, 0, 0.02, 0.3).box(0.64, 0.02, 0.2, COLORS.paper, 0, 0.04, 0.3).box(0.2, 0.02, 0.12, '#e2574c', 0, 0.06, 0.3);
   }
   return b.mesh(new THREE.MeshBasicMaterial({ vertexColors: true }));

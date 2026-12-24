@@ -21,8 +21,14 @@ export function createFollowCamera(clearance) {
 
   const direction = (p) => dir.set(Math.sin(yaw) * Math.cos(p), Math.sin(p), Math.cos(yaw) * Math.cos(p));
 
+  /** Dreht auf dem kürzesten Weg zurück in den normalen Blick. */
+  function center() {
+    yawGoal = Math.round(yawGoal / (Math.PI * 2)) * Math.PI * 2;
+    pitchOffset = 0;
+  }
+
   function update(dt, position, player, input, tuning) {
-    if (input.camReset) { yawGoal = Math.round(yawGoal / (Math.PI * 2)) * Math.PI * 2; pitchOffset = 0; }
+    if (input.camReset) center();
     yawGoal += input.dragYaw - input.camX * 2.4 * dt;
     pitchOffset = THREE.MathUtils.clamp(pitchOffset + input.camY * 1.2 * dt + input.dragPitch, -0.45, 0.6);
     yaw = damp(yaw, yawGoal, 14, dt);
@@ -64,7 +70,7 @@ export function createFollowCamera(clearance) {
   }
 
   return {
-    camera, update,
+    camera, update, center,
     get yaw() { return yaw; },
     get distance() { return distance; },
     snap(position, player, tuning) {

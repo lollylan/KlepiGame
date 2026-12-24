@@ -2,7 +2,7 @@
 // Größe und Kollision stehen in block-types.js. Farbregel: Wo eine blaue Fläche obenauf liegt, kann man
 // stehen (dazu Holztisch und Papierstapel). Hindernisse sind oben spitz, rund oder schmal und nie blau.
 import * as THREE from 'three';
-import { COLORS } from './shapes.js';
+import { COLORS, boltGeometry } from './shapes.js';
 import { drawRack } from './lab-view.js';
 import { drawSocket } from './server-view.js';
 
@@ -338,6 +338,13 @@ export const FURNITURE = {
     for (const x of [-0.07, 0.07]) b.box(0.03, 0.24, 0.04, COLORS.metal, x, 1, 0.44);
     b.box(0.3, 0.3, 0.02, '#a9c3a0', -0.24, 1.5, 0.43).add(new THREE.SphereGeometry(0.09, 10, 8), COLORS.paper, -0.24, 1.48, 0.44, null, [1, 1, 0.2]).add(new THREE.ConeGeometry(0.06, 0.12, 10), COLORS.paper, -0.24, 1.57, 0.44, null, [1, 1, 0.2]);
     pad(b, 2);
+  },
+  // Säule mit Mulde für den Akku und großem Blitz, Leuchtband und Pfeil zeichnet front-view.js
+  chargeDock(b) {
+    b.soft(0.86, 0.3, 0.5, COLORS.ink, 0, 0.15, 0, null, 0.04).soft(0.78, 1.36, 0.2, COLORS.robot, 0, 0.98, -0.1, null, 0.06);
+    for (const x of [-0.27, 0.27]) b.soft(0.08, 0.34, 0.34, COLORS.robotDark, x, 0.42, 0.08, null, 0.03);
+    b.box(0.5, 0.46, 0.02, COLORS.screen, 0, 1.34, 0.005);
+    b.add(boltGeometry(), COLORS.action, 0, 1.34, 0.01, null, [0.4, 0.4, 0.4]);
   },
   stallWall(b) {
     b.box(1.02, 1.6, 0.08, '#d9a679', 0, 1.02, 0).box(1.02, 0.06, 0.11, COLORS.metal, 0, 1.84, 0);

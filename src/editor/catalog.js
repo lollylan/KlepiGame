@@ -14,6 +14,7 @@ export const NAMES = {
   cable: 'Kabel', socket: 'Buchse', powerFloor: 'Stromplatte', fax: 'Faxgerät',
   tube: 'Röhrchen', rack: 'Röhrchenständer', centrifuge: 'Zentrifuge', button: 'Knopf', robotStart: 'Start', goal: 'Aufgabenliste',
   looseMagazine: 'Lose Zeitschrift', magazineShelf: 'Lesezirkel-Regal', waterFloor: 'Wasser', plunger: 'Pömpel', cloggedToilet: 'Verstopftes Klo', fish: 'Fisch zum Mitreiten',
+  gate: 'Schleusentür', powerCell: 'Akku', chargeDock: 'Ladestation', colleague: 'Kollege beim Abschied',
   toilet: 'Klo', bucket: 'Putzeimer', paperRolls: 'Klopapier', sink: 'Waschbecken', towelRack: 'Handtuchhalter', hygieneCabinet: 'Hygieneschrank', stallWall: 'Kabinenwand',
 };
 
@@ -56,6 +57,10 @@ const groups = [
     items: [item('Start', 'robotStart'), item('Aufgaben\u00adliste', 'goal'), item('Lose Zeitschrift', 'looseMagazine'), item('Lesezirkel-Regal', 'magazineShelf'), item('Knopf', 'button', { id: 'knopf', action: 'ventilate', target: 'fenster', duration: 9 }), item('Fenster', 'window', { id: 'fenster' })],
   },
   {
+    title: 'Empfang',
+    items: [item('Schleusen\u00adtür', 'gate', { id: 'schleuse' }), item('Türöffner', 'button', { id: 'tueroeffner', action: 'open', target: 'schleuse' }), item('Akku', 'powerCell'), item('Lade\u00adstation', 'chargeDock'), item('Team beim Abschied', 'colleague')],
+  },
+  {
     title: 'Toilette',
     items: [item('Pömpel', 'plunger'), item('Verstopftes Klo', 'cloggedToilet'), item('Fisch zum Mitreiten', 'fish')],
   },
@@ -73,7 +78,7 @@ const groups = [
   },
   {
     title: 'Wände',
-    items: [item('Wand', 'wall'), item('Niedrige Wand', 'wall', { height: 0.9 }), item('Wand mit Uhr', 'wall', { decor: 'clock' }), item('Wand mit Plakat', 'wall', { decor: 'poster' })],
+    items: [item('Wand', 'wall'), item('Niedrige Wand', 'wall', { height: 0.9 }), item('Wand mit Uhr', 'wall', { decor: 'clock' }), item('Wand mit Plakat', 'wall', { decor: 'poster' }), item('Praxistür', 'wall', { decor: 'door' })],
   },
 ];
 const known = new Set(groups.flatMap((g) => g.items.map((i) => i.spec.type)));
@@ -83,7 +88,7 @@ if (others.length) groups.push({ title: 'Weitere', items: others.map((type) => i
 export const PALETTE = groups;
 export const LAYER_NAMES = ['Boden', 'Möbel und Wände', 'Obendrauf'];
 
-const WITH_FRONT = new Set(['window', 'toyBox', 'aquarium', 'counter', 'shelf', 'showcase', 'vending', 'waterDispenser', 'brochures', 'divider', 'transportBox', 'labBench', 'fridge', 'microscope', 'wasteBin', 'rack', 'paperBox', 'switchCabinet', 'serverRack', 'battery', 'serverTower', 'acUnit', 'socket', 'fax', 'toilet', 'cloggedToilet', 'sink', 'towelRack', 'hygieneCabinet', 'stallWall', 'magazineShelf', 'paperRolls', 'fish']);
+const WITH_FRONT = new Set(['window', 'toyBox', 'aquarium', 'counter', 'shelf', 'showcase', 'vending', 'waterDispenser', 'brochures', 'divider', 'transportBox', 'labBench', 'fridge', 'microscope', 'wasteBin', 'rack', 'paperBox', 'switchCabinet', 'serverRack', 'battery', 'serverTower', 'acUnit', 'socket', 'fax', 'toilet', 'cloggedToilet', 'sink', 'towelRack', 'hygieneCabinet', 'stallWall', 'magazineShelf', 'paperRolls', 'fish', 'gate', 'chargeDock']);
 /** Hat der Baustein eine Vorderseite? */
 export const canTurn = ({ type, params }) => WITH_FRONT.has(type) || (type === 'chair' && params.back !== false) || (type === 'wall' && !!params.decor);
 /** Hängt an der Wand und soll am Raumrand von selbst nach innen zeigen. */
@@ -91,6 +96,6 @@ export const facesInward = ({ type, params }) => type === 'window' || (type === 
 export const nameOf = (spec) => PALETTE.flatMap((g) => g.items).find((i) => i.spec.type === spec.type
   && i.spec.params.back === spec.params.back && i.spec.params.decor === spec.params.decor
   && (spec.type !== 'powerFloor' || !i.spec.params.pulse === !spec.params.pulse) && (spec.type !== 'fax' || !i.spec.params.aim === !spec.params.aim)
-  && (spec.type !== 'button' || (i.spec.params.action === 'slow') === (spec.params.action === 'slow'))
+  && (spec.type !== 'button' || (i.spec.params.action ?? 'ventilate') === (spec.params.action ?? 'ventilate'))
   && (spec.type !== 'centrifuge' || (i.spec.params.turn === 'right') === (spec.params.turn === 'right'))
   && (i.spec.params.height ?? 0) === (spec.params.height ?? 0))?.label ?? NAMES[spec.type] ?? spec.type;

@@ -2,9 +2,10 @@
 const GRAB = 0.7;     // so nah kommt man an ein Röhrchen heran, um es mitzunehmen
 const DELIVER = 0.95; // so nah muss der Ständer sein; bloßes Vorbeilaufen zählt nicht
 const SHELVE = 1.4;   // Zeitschriften ablegen geht von allen Seiten
-const PLUNGE = 1.3;   // der Pömpel hat einen langen Stiel: Davorstehen genügt
+const PLUNGE = 1.3;   // Pömpel mit langem Stiel und Akku: Davorstehen genügt
 
 export function createTasks(level, virusField, machines) {
+  const openGates = new Set(); // Namen der offenen Schleusentüren
   // Was ein Knopf auslösen kann. Neue Rätsel bekommen hier einen Eintrag.
   const actions = {
     ventilate(button) {
@@ -14,6 +15,11 @@ export function createTasks(level, virusField, machines) {
     slow(button) {
       machines.slow(button.duration);
       return 'slow';
+    },
+    open(button) {
+      if (openGates.has(button.target)) return null; // bleibt für immer offen
+      openGates.add(button.target);
+      return 'open';
     },
   };
   const buttons = level.buttons.map((b) => ({
@@ -28,7 +34,8 @@ export function createTasks(level, virusField, machines) {
   const ofType = (type) => level.blocks.filter((b) => b.type === type);
   const plungers = ofType('plunger').map(item('plunger', ofType('cloggedToilet')));
   const magazines = ofType('looseMagazine').map(item('magazine', ofType('magazineShelf'))); // Klepi trägt beliebig viele auf einmal
-  const items = [...tubes, ...cables, ...plungers, ...magazines];
+  const powerCells = ofType('powerCell').map(item('powerCell', ofType('chargeDock')));
+  const items = [...tubes, ...cables, ...plungers, ...powerCells, ...magazines];
   let atRack = null;   // Ständer, an dem gerade abgelehnt wurde: erst weggehen, dann gibt es wieder einen Hinweis
   let atGoal = false;
 
@@ -65,7 +72,7 @@ export function createTasks(level, virusField, machines) {
     const plunging = tasks.carried.family === 'plunger';
     // Welcher Pömpel für welches Klo ist egal, aber jedes braucht nur einen
     const free = plunging ? tasks.carried.places.filter((r) => !plungers.some((p) => p.rack === r)) : tasks.carried.places;
-    const rack = free.filter((r) => near(r, plunging ? PLUNGE : DELIVER, -0.3, 1.4))
+    const rack = free.filter((r) => near(r, plunging || tasks.carried.family === 'powerCell' ? PLUNGE : DELIVER, -0.3, 1.4))
       .sort((a, b) => Math.hypot(player.pos.x - a.x, player.pos.z - a.z) - Math.hypot(player.pos.x - b.x, player.pos.z - b.z))[0] ?? null;
     if (rack !== atRack) atRack = null;
     if (!rack || atRack) return;
@@ -84,11 +91,12 @@ export function createTasks(level, virusField, machines) {
   }
 
   const tasks = {
-    buttons, tubes, items,
+    buttons, tubes, items, openGates,
+    hold: false, // true: Abhaken gesperrt, solange im Systemcheck noch Übungen fehlen
     carried: null,
     lastSorted: null,
     /** Abhaken geht erst, wenn alles erledigt ist. */
-    get goalOpen() { return items.every((t) => t.state === 'sorted'); },
+    get goalOpen() { return !tasks.hold && items.every((t) => t.state === 'sorted'); },
     /** Stecken alle Kabel dieser Sorte? Dann ist ihr Strom aus. */
     isPlugged: (kind) => cables.some((c) => c.kind === kind) && cables.every((c) => c.kind !== kind || c.state === 'sorted'),
     /** Ist der Abfluss wieder frei? */
@@ -104,6 +112,7 @@ export function createTasks(level, virusField, machines) {
     done: false,
     restart() {
       tasks.done = false;
+      openGates.clear();
       for (const b of buttons) b.pressed = false;
       for (const t of items) Object.assign(t, { state: 'lying', rack: null, slot: 0 });
       tasks.carried = tasks.lastSorted = atRack = null;
@@ -111,7 +120,7 @@ export function createTasks(level, virusField, machines) {
     },
     isOpen: (windowId) => virusField.airing > 0 && buttons.some((b) => b.action === 'ventilate' && b.target === windowId),
     /** Wirkt der Knopf gerade noch? */
-    isBusy: (button) => (button.action === 'slow' ? machines.slowLeft > 0 : tasks.isOpen(button.target)),
+    isBusy: (button) => ({ slow: machines.slowLeft > 0, open: openGates.has(button.target) }[button.action] ?? tasks.isOpen(button.target)),
     /** Liefert Ereignisse dieses Schritts, z. B. ['ventilate'] oder ['goal']. */
     update(player) {
       const events = [];
@@ -119,7 +128,8 @@ export function createTasks(level, virusField, machines) {
         const reach = 0.5 * level.cellSize;
         const on = player.grounded && Math.abs(player.pos.x - b.x) < reach && Math.abs(player.pos.z - b.z) < reach
           && Math.abs(player.feetY - b.top) < 0.12;
-        if (on && !b.pressed) events.push(actions[b.action](b));
+        const event = on && !b.pressed ? actions[b.action](b) : null;
+        if (event) events.push(event);
         b.pressed = on;
       }
       if (items.length) updateItems(player, events);

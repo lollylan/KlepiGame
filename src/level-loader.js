@@ -1,6 +1,7 @@
 // Level-Lader: macht aus einem Level-JSON geprüfte Spieldaten.
 // Reine Datenverarbeitung ohne Grafik. Spiel und Editor nutzen dieselbe Prüfung.
 import { CORNERS, BLOCKS, BUTTON_ACTIONS, FACINGS, THEMES, TURNS } from './block-types.js';
+import { stepProblems } from './tutorial.js';
 
 export class LevelError extends Error {
   constructor(name, problems) {
@@ -45,6 +46,7 @@ export function inspectLevel(json, file = 'unbenannt') {
   if (json.theme !== undefined && !Object.hasOwn(THEMES, json.theme)) problems.push(`„theme“ muss eines davon sein: ${Object.keys(THEMES).join(', ')}.`);
 
   const legend = readLegend(json.legend, problems);
+  if (json.steps !== undefined) problems.push(...stepProblems(json.steps, legend));
   const layers = json.layers;
   if (!Array.isArray(layers) || !layers.length || !layers.every((l) => Array.isArray(l) && l.length && l.every((r) => typeof r === 'string'))) {
     problems.push('„layers“ muss eine Liste von Ebenen sein, jede Ebene eine Liste von Textzeilen.');
@@ -74,10 +76,13 @@ export function inspectLevel(json, file = 'unbenannt') {
     if (count > 1) problems.push(`${label} („${type}“) darf es nur einmal geben, gefunden: ${count}.`);
   }
   const windowIds = new Set(blocks.filter((b) => b.type === 'window').map((b) => b.params.id));
+  const gateIds = new Set(blocks.filter((b) => b.type === 'gate').map((b) => b.params.id));
   for (const b of blocks) {
     if (b.type !== 'button') continue;
     if (b.params.action === 'slow') {
       if (!blocks.some((o) => o.type === 'centrifuge')) problems.push(`Knopf „${b.params.id}“ soll Zentrifugen bremsen, aber im Raum steht keine.`);
+    } else if (b.params.action === 'open') {
+      if (b.params.target && !gateIds.has(b.params.target)) problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so eine Schleusentür gibt es im Raum nicht.`);
     } else if (b.params.target && !windowIds.has(b.params.target)) {
       problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so ein Fenster gibt es im Raum nicht.`);
     }
@@ -89,6 +94,7 @@ export function inspectLevel(json, file = 'unbenannt') {
     }
   }
   if (blocks.some((b) => b.type === 'looseMagazine') && !blocks.some((b) => b.type === 'magazineShelf')) problems.push('Für die losen Zeitschriften fehlt ein Lesezirkel-Regal, in das Klepi sie legen kann.');
+  if (blocks.some((b) => b.type === 'powerCell') && !blocks.some((b) => b.type === 'chargeDock')) problems.push('Für den Akku fehlt eine Ladestation.');
   const plungers = blocks.filter((b) => b.type === 'plunger').length;
   const clogged = blocks.filter((b) => b.type === 'cloggedToilet').length;
   if (plungers !== clogged) problems.push(`Pömpel: ${plungers}, verstopfte Klos: ${clogged}. Es müssen gleich viele sein, jedes Klo braucht einen.`);
@@ -117,7 +123,7 @@ function readLegend(source, problems) {
     if (type === 'button' && params.action !== undefined && !Object.hasOwn(BUTTON_ACTIONS, params.action)) problems.push(`${at}: „action“ muss eines davon sein: ${Object.keys(BUTTON_ACTIONS).join(', ')}.`);
     if (type === 'centrifuge' && params.turn !== undefined && !Object.hasOwn(TURNS, params.turn)) problems.push(`${at}: „turn“ muss left oder right sein.`);
     if (type === 'fish' && params.corners !== undefined && !CORNERS.test(params.corners)) problems.push(`${at}: „corners“ muss aussehen wie "right 3, left 2".`);
-    if (def.needsTarget && params.action !== 'slow' && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters).`);
+    if (def.needsTarget && params.action !== 'slow' && !params.target) problems.push(`${at}: „${type}“ braucht ein „target“ (die id des Fensters oder der Schleusentür).`);
     if (def.kinds && !(def.kindOptional && params.kind === undefined) && !(typeof params.kind === 'string' && params.kind)) problems.push(`${at}: „${type}“ braucht eine Sorte, z. B. "kind": "a" (siehe content/${def.kinds === 'cable' ? 'kabel' : 'roehrchen'}.json).`);
     for (const key of def.numbers ?? []) {
       if (params[key] !== undefined && !(typeof params[key] === 'number' && params[key] > 0)) problems.push(`${at}: „${key}“ muss eine Zahl größer als 0 sein.`);
@@ -152,7 +158,7 @@ function buildLevel(json, file, cs, width, depth, blocks) {
       if (!mergeable.has(group)) mergeable.set(group, []);
       mergeable.get(group).push(b);
     } else {
-      for (const box of def.boxes(b.params)) solids.push(turnBox(box, b, cs));
+      for (const box of def.boxes(b.params)) solids.push({ ...turnBox(box, b, cs), gate: def.gate ? b.params.id : undefined });
     }
   }
   // Benachbarte gleich hohe Felder zu großen Kästen verschmelzen: An Fugen könnte der Roboter hängen bleiben.
@@ -175,7 +181,7 @@ function buildLevel(json, file, cs, width, depth, blocks) {
   }
 
   return {
-    id: file.replace(/\.json$/, ''), name: json.name, theme: json.theme ?? 'wartezimmer', cellSize: cs, width, depth, blocks, solids, cameraWalls,
+    id: file.replace(/\.json$/, ''), name: json.name, theme: json.theme ?? 'wartezimmer', cellSize: cs, width, depth, blocks, solids, steps: json.steps ?? null, cameraWalls,
     start: start ? { x: start.x, y: start.y0, z: start.z } : null, // null nur im Editor
     goal: goal ? { x: goal.x, y: goal.y0, z: goal.z } : null,
     hazards: blocks.filter((b) => b.def.hazard),

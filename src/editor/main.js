@@ -183,13 +183,14 @@ async function main() {
       params = { ...params, facing };
     }
     if (brush.type === 'button' && params.action !== 'slow') {
-      // Der Knopf öffnet ein vorhandenes Fenster, auch wenn es einen anderen Namen hat
-      const ids = windowIds();
+      // Der Knopf öffnet ein vorhandenes Fenster (oder eine Tür), auch wenn es einen anderen Namen hat
+      const ids = targetIds(params.action);
       if (ids.length && !ids.includes(params.target)) params = { ...params, target: ids[0] };
     }
     return { type: brush.type, params };
   }
-  const windowIds = () => [...new Set(inspectLevel(doc.json).level?.windows.map((w) => w.id) ?? [])];
+  /** Was ein Knopf mit dieser Wirkung öffnen kann: Schleusentüren oder Fenster. */
+  const targetIds = (action) => [...new Set(inspectLevel(doc.json).level?.blocks.filter((b) => b.type === (action === 'open' ? 'gate' : 'window')).map((b) => b.params.id) ?? [])];
 
   function paint(cells, erase) {
     let next = doc;
@@ -314,7 +315,7 @@ async function main() {
     const fields = [];
     if (type === 'wall') {
       fields.push(range('Höhe', 'height', params.height ?? WALL_HEIGHT, [0.5, 3, 0.1], 'Felder'));
-      fields.push(select('Schmuck', 'decor', params.decor, [['', 'keiner'], ['clock', 'Uhr'], ['poster', 'Plakat']]));
+      fields.push(select('Schmuck', 'decor', params.decor, [['', 'keiner'], ['clock', 'Uhr'], ['poster', 'Plakat'], ['door', 'Praxistür']]));
     }
     const { heightRange } = BLOCKS[type];
     if (heightRange) {
@@ -400,29 +401,30 @@ async function main() {
       input.addEventListener('change', () => change({ back: input.checked ? undefined : false }, true));
       fields.push(el('label', { className: 'field check' }, input, el('span', { textContent: 'mit Lehne' })));
     }
-    if (type === 'window') {
+    if (type === 'window' || type === 'gate') {
       const input = el('input', { type: 'text', value: params.id, maxLength: 24, spellcheck: false, autocomplete: 'off' });
       input.addEventListener('change', () => {
         const id = input.value.trim();
         if (id) change({ id }, true);
         else input.value = params.id;
       });
-      fields.push(el('label', { className: 'field' }, el('span', { textContent: 'Name' }), input), el('p', { className: 'note', textContent: 'Fenster mit gleichem Namen gehen gemeinsam auf.' }));
+      fields.push(el('label', { className: 'field' }, el('span', { textContent: 'Name' }), input), el('p', { className: 'note', textContent: type === 'gate' ? 'Türen mit gleichem Namen gehen gemeinsam auf und bleiben offen.' : 'Fenster mit gleichem Namen gehen gemeinsam auf.' }));
     }
     if (type === 'button') {
-      const ids = windowIds();
+      const ids = targetIds(params.action);
       const slow = params.action === 'slow';
+      const gate = params.action === 'open';
       const what = select('Wirkung', 'action', params.action ?? 'ventilate', Object.entries(BUTTON_ACTIONS));
       what.querySelector('select').addEventListener('change', (event) => {
         // Zum Lüften braucht der Knopf ein Fenster, zum Bremsen nicht
         event.stopImmediatePropagation();
-        change({ action: event.target.value, target: event.target.value === 'slow' ? undefined : ids[0] ?? 'fenster' }, true);
+        change({ action: event.target.value, target: event.target.value === 'slow' ? undefined : targetIds(event.target.value)[0] ?? (event.target.value === 'open' ? 'schleuse' : 'fenster') }, true);
       }, { capture: true });
       fields.push(what);
       if (slow) fields.push(el('p', { className: 'note', textContent: 'Bremst alle Zentrifugen im Raum.' }));
-      else if (!ids.length) fields.push(el('p', { className: 'note', textContent: 'Noch kein Fenster im Raum. Setze eins, der Knopf öffnet es dann.' }));
+      else if (!ids.length) fields.push(el('p', { className: 'note', textContent: gate ? 'Noch keine Schleusentür im Raum. Setze eine, der Knopf öffnet sie dann.' : 'Noch kein Fenster im Raum. Setze eins, der Knopf öffnet es dann.' }));
       else fields.push(select('Öffnet', 'target', params.target, [...new Set(ids.includes(params.target) || !selected ? ids : [params.target, ...ids])].map((id) => [id, ids.includes(id) ? id : `${id} (fehlt)`])));
-      fields.push(range(slow ? 'Bremst' : 'Lüften', 'duration', params.duration ?? 12, [3, 30, 1], 's'));
+      if (!gate) fields.push(range(slow ? 'Bremst' : 'Lüften', 'duration', params.duration ?? 12, [3, 30, 1], 's'));
     }
     if (canTurn(spec)) {
       const auto = !selected && facesInward(spec) && autoFacing;

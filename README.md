@@ -1,7 +1,7 @@
 # Roboter rettet das Quartal (Arbeitstitel)
 
 Kleines 3D-Hüpfspiel im Browser. Das Praxisteam ist am Quartalsende völlig fertig und überlässt Klepi eine Aufgabenliste.
-Stand: Etappe 4, dazu die Aufgabenliste und die Patiententoilette. Räume: Wartezimmer, Patiententoilette, Labor, Serverraum. Dazu ein Level-Editor.
+Stand: Etappe 4, dazu die Aufgabenliste, die Patiententoilette und der Systemcheck als Übungslevel. Räume: Empfang (Systemcheck), Wartezimmer, Patiententoilette, Labor, Serverraum. Dazu ein Level-Editor.
 Reine statische Seite ohne Server, ohne Build-Schritt, ohne Tracking und Cookies. Der Spielstand bleibt im Browser.
 
 ## Lokal starten
@@ -25,6 +25,17 @@ Sieht nach einer Änderung etwas alt aus oder startet nicht: Strg+F5 lädt alle 
 | Kamera drehen | Q und E, Maus ziehen | rechter Stick |
 | Kamera zurücksetzen | C | rechten Stick drücken |
 | Einstellfeld | T | |
+
+## Systemcheck (Übungslevel)
+
+Beim ersten Start verabschiedet sich das Team, danach übt Klepi im Empfang alles einmal: laufen, umschauen, springen, klettern, Tür per Knopf öffnen, tragen, abhaken.
+Erst dann ist die Aufgabenliste frei. „Systemcheck überspringen“ gibt sie sofort frei, wiederholen geht jederzeit über den ersten Eintrag der Liste.
+Wer schon einen Raum geschafft hat, muss den Systemcheck nicht machen. „Spielstand löschen“ setzt auch ihn zurück.
+
+- Texte, Lob und Abschied: `content/texte.json` unter `systemcheck`.
+- Raum: `levels/systemcheck.json`, eingetragen als `tutorial` in `levels/index.json`. Ohne diesen Eintrag startet das Spiel direkt mit der Liste.
+- Reihenfolge der Übungen: `steps` in der Level-Datei. `id` verweist auf den Text, `check` sagt, was verlangt wird: `walk`, `look`, `past` (dazu das Zeichen
+  des Hindernisses, an dem er rechts vorbei sein muss), `open`, `deliver`, `finish`. Der Editor lässt `steps` unverändert; im Probespiel laufen die Übungen nicht mit.
 
 ## Spielgefühl einstellen
 
@@ -119,7 +130,7 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 |---|---|
 | `floor`, `virusFloor` | |
 | `waterFloor` (Wasser) | Berührt Klepi es, gibt es einen Kurzschluss. Läuft im ganzen Raum ab, sobald alle Klos frei sind. |
-| `wall` | `height` (sichtbare Höhe, normal 3), `decor`: `clock` oder `poster`, dazu `facing` |
+| `wall` | `height` (sichtbare Höhe, normal 3), `decor`: `clock`, `poster` oder `door` (Praxistür), dazu `facing` |
 | `window` | `id` (Pflicht); benachbarte Felder mit gleicher `id` ergeben ein Fenster; getrennte Fenster mit gleicher `id` gehen gemeinsam auf; `facing` wie beim Stuhl |
 | `chair` | `facing`: `north`, `east`, `south`, `west`; `back: false` für einen Hocker |
 | `table`, `toyBox` | Höhe 0.5 |
@@ -133,7 +144,10 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 | `microscope`, `wasteBin` (Abwurfeimer) | nicht erklimmbar, dazu `facing` |
 | `tube` (Röhrchen), `rack` (Ständer) | `kind`: Kürzel aus `content/roehrchen.json`; abhaken geht erst, wenn alle Röhrchen stecken |
 | `centrifuge` | `turn`: `left` (normal) oder `right`, `radius` (normal 2.5), `seconds` je Runde (11), `height` der Becher (0.75). Zum Umsteigen zwei gegenläufige mit gleicher Rundenzeit aufstellen, Naben 7 Felder auseinander. Im Schwenkbereich nichts Hohes aufstellen, die Becher gehen hindurch. |
-| `button` | `id`, `duration` in Sekunden, `action`: `ventilate` (normal, dazu `target` mit dem Fenster) oder `slow` (bremst alle Zentrifugen im Raum) |
+| `button` | `id`, `duration` in Sekunden, `action`: `ventilate` (normal, dazu `target` mit dem Fenster) oder `slow` (bremst alle Zentrifugen im Raum) oder `open` (öffnet die Schleusentür in `target` für immer). Klepi muss hinaufhüpfen. |
+| `gate` (Schleusentür) | `id` (Pflicht), dazu `facing`. Zu hoch zum Drüberspringen, versinkt nach dem Knopfdruck im Boden. Felder mit gleicher `id` öffnen gemeinsam. |
+| `powerCell` (Akku), `chargeDock` (Ladestation) | Klepi trägt einen Akku auf einmal zur Ladestation, die Station mit `facing` |
+| `colleague` (Team beim Abschied) | nur Kulisse; `order` ist die Reihenfolge beim Sprechen. Geht zur Wand mit `decor: "door"` hinaus. |
 | `paperBox` (Papierkarton), `switchCabinet` (Netzwerkschrank), `serverRack` (Serverschrank) | Höhe 0.5, 1.25 und 2, dazu `facing` |
 | `battery` (Notstrom-Batterie), `serverTower` (hoher Server), `acUnit` (Klimagerät) | nicht erklimmbar, dazu `facing` |
 | `cable` (Kabel), `socket` (Buchse) | `kind`: Kürzel aus `content/kabel.json`; abhaken geht erst, wenn alle Kabel stecken |
@@ -174,10 +188,11 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `physics.js`, `player.js` | Kollisionen; Laufen und Springen |
 | `level-loader.js`, `block-types.js` | Level prüfen; Katalog der Bausteine |
 | `enemies.js`, `tasks.js` | Virenboden, Wasser, Stromplatten und Faxgeräte; Knöpfe, alles zum Einsammeln und Abgeben, Aufgabenliste |
+| `tutorial.js` | Übungen des Systemchecks |
 | `machines.js`, `tube-kinds.js`, `cable-kinds.js` | Zentrifugen und Fische; Röhrchensorten; Kabelsorten |
 | `input.js`, `camera.js` | Eingabe; Kamera |
 | `ui.js`, `style.css` | Oberfläche |
-| `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
+| `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |

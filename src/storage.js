@@ -22,7 +22,13 @@ export const progress = {
   add(roomId) {
     write('stand', { teile: [...new Set([...progress.parts(), roomId])] });
   },
-  clear: () => write('stand', { teile: [] }),
+  clear() {
+    write('stand', { teile: [] });
+    write('systemcheck', null);
+  },
+  /** Systemcheck: 'fertig', 'uebersprungen' oder null. Wer schon Räume geschafft hat, braucht ihn nicht mehr. */
+  check: () => read('systemcheck', null) ?? (progress.parts().length ? 'uebersprungen' : null),
+  setCheck: (value) => write('systemcheck', value),
 };
 
 /** Arbeitsstand des Level-Editors, damit beim Neuladen nichts verloren geht. */
