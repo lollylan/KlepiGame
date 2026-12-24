@@ -18,7 +18,9 @@ import { robotShadow } from './shapes.js';
 import { WARN_TIME } from './enemies.js';
 import { cableKind, loadCableKinds } from './cable-kinds.js';
 import { crateKind, loadCrateKinds } from './crate-kinds.js';
+import { diagnosisKind, loadDiagnosisKinds } from './diagnosis-kinds.js';
 import { formKind, loadFormKinds } from './form-kinds.js';
+import { DAYS, loadRoster, staffKind, weekWishes } from './roster.js';
 import { loadTubeKinds, tubeKind } from './tube-kinds.js';
 
 // Je Aufgabenart die passenden Einträge aus texte.json, Abschnitt „meldungen“
@@ -26,11 +28,14 @@ const LINES = {
   tube: { take: 'mitgenommen', put: 'einsortiert', wrong: 'falscherStaender', all: 'alleEinsortiert', open: 'verschlossen', kind: tubeKind },
   cable: { take: 'kabelGenommen', put: 'eingesteckt', wrong: 'falscheBuchse', all: 'alleEingesteckt', open: 'kabelFehlen', kind: cableKind },
   form: { put: 'abgeheftet', all: 'alleAbgeheftet', open: 'formulareFehlen', kind: formKind },
+  letter: { take: 'briefGenommen', put: 'briefEinsortiert', wrong: 'falscheDiagnose', all: 'alleBriefe', open: 'briefeFehlen', kind: diagnosisKind },
+  shift: { take: 'schildGenommen', put: 'planSteht', all: 'planFertig', open: 'planLuecken', kind: staffKind },
   crate: { put: 'eingeraeumt', all: 'alleEingeraeumt', open: 'kartonsFehlen', kind: crateKind },
   plunger: { take: 'poempelGenommen', put: 'freigepoempelt', all: 'alleFrei', open: 'kloVerstopft' },
   powerCell: { take: 'akkuGenommen', put: 'akkuLaedt', all: 'alleAkkus', open: 'akkuFehlt' },
   magazine: { put: 'zeitschriftenAbgelegt', all: 'alleZeitschriften', open: 'zeitschriftenFehlen' },
 };
+const PLAN_EVENTS = ['placed', 'swapped', 'takenDown', 'grumble', 'faxCard']; // danach sieht der Dienstplan anders aus
 const BOOT_ZOOM = 1.1;  // Sekunden, die die Kamera in Klepis Gesicht fliegt
 const WORLD = 34;       // Radius, bei dem das ganze Trainingsprogramm zu sehen ist
 const NO_INTENT = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
@@ -85,7 +90,7 @@ async function main() {
   const renderer = createRenderer(canvas);
   const [game, texts, learning, defaults, index] = await Promise.all([
     loadJson('content/spiel.json'), loadJson('content/texte.json'), loadJson('content/lernen.json'),
-    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(),
+    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(), loadDiagnosisKinds(), loadRoster(),
   ]);
   const robot = await createRobotView(game.figur);
   const tuning = createTuning(defaults);
@@ -198,6 +203,8 @@ async function main() {
   let virusHits = 0;
   let wrongRacks = 0;
   let sortedCount = 0;
+  let letterRound = 0;    // welcher von mehreren Briefen je Diagnose (oder welche Woche im Dienstplan) diesmal dran ist
+  const hinted = new Set(); // Briefe, die schon einmal falsch lagen: Dort steht jetzt der Tipp
   let wasAiring = false;
   let groundY = 0; // Höhe der letzten Standfläche, dort liegt das Kabel
   let controls = null;
@@ -242,6 +249,25 @@ async function main() {
   }
 
   const showTubes = () => ui.setTubes(tutorial ? [] : room.sim.tasks.items);
+  /** Den Arztbrief, den Klepi gerade trägt, zum Lesen aufschlagen. */
+  function showLetter() {
+    const { carried } = room.sim.tasks;
+    if (carried?.family !== 'letter') return ui.letter(null);
+    const { briefe, tipp } = diagnosisKind(carried.kind);
+    if (briefe) ui.letter({ ...briefe[letterRound % briefe.length], tipp: hinted.has(carried) ? tipp : '' });
+  }
+
+  /** Wunschzettel aller, deren Namensschild Klepi schon gefunden hat, und wer damit gerade hadert. */
+  function showRoster() {
+    const { items, unhappy } = room.sim.tasks;
+    const cards = items.filter((t) => t.family === 'shift').sort((a, b) => (a.kind < b.kind ? -1 : 1));
+    if (!cards.length) return ui.roster(null);
+    const wishes = weekWishes(letterRound);
+    ui.roster(cards.map((c) => ({
+      ...staffKind(c.kind), wunsch: wishes[c.kind]?.wunsch, seen: c.seen, carried: c.state === 'carried',
+      tag: DAYS[c.rack?.params.day], mood: c.state === 'sorted' ? 'happy' : unhappy.includes(c.kind) ? 'angry' : 'calm',
+    })));
+  }
 
   // ---------- Systemcheck ----------
   const colleagues = () => room.sim.level.blocks.filter((b) => b.type === 'colleague').sort((a, b) => (a.params.order ?? 1) - (b.params.order ?? 1));
@@ -342,6 +368,9 @@ async function main() {
     sim.restart();
     robot.reset();
     played = virusHits = wrongRacks = sortedCount = 0;
+    letterRound = Math.floor(Math.random() * 60);
+    sim.tasks.round = letterRound;
+    hinted.clear();
     wasAiring = false;
     state = 'playing';
     shown.copy(player.pos);
@@ -355,6 +384,8 @@ async function main() {
     ui.setCheck(tutorial);
     showDone();
     showTubes();
+    showLetter();
+    showRoster();
     ui.hideToast();
     if (!probe && textOf(room.id).auftrag) ui.toast(textOf(room.id).auftrag, 6);
   }
@@ -411,6 +442,10 @@ async function main() {
     if (event === 'wrongRack') {
       const list = say[LINES[tasks.carried.family].wrong];
       ui.toast(list[wrongRacks++ % list.length]);
+      if (tasks.carried.family === 'letter') {
+        hinted.add(tasks.carried);
+        virusHits++; // Fehldiagnosen stehen auf dem Abschlusszettel
+      }
     }
     if (event === 'sorted') {
       const { put, kind } = LINES[tasks.lastSorted.family];
@@ -418,23 +453,38 @@ async function main() {
       const fact = wofuer && !wofuer.startsWith('[PLATZHALTER') ? ` ${wofuer}` : '';
       ui.toast(say[put][sortedCount++ % say[put].length] + fact, fact ? 7 : 3, { name: kind?.(tasks.lastSorted.kind).name });
     }
-    if (event === 'allSorted') ui.toast(say[LINES[tasks.lastSorted.family].all], 5);
+    if (event === 'allSorted') {
+      const { all, kind } = LINES[tasks.lastSorted.family];
+      ui.toast(say[all], 5, { name: kind?.(tasks.lastSorted.kind).name });
+    }
+    if (event === 'placed') ui.toast(say.schildHaengt[sortedCount++ % say.schildHaengt.length], 3);
+    if (event === 'swapped') ui.toast(say.schildGetauscht, 4, { name: staffKind(tasks.carried.kind).name });
+    if (event === 'takenDown') ui.toast(say.schildAbgenommen, 3, { name: staffKind(tasks.carried.kind).name });
+    if (event === 'grumble') {
+      ui.toast(say.gemecker[wrongRacks++ % say.gemecker.length], 4.5, { name: staffKind(tasks.lastGrumbler).name });
+      virusHits++; // Gemecker steht auf dem Abschlusszettel
+    }
     if (event === 'locked') {
       const same = missing.filter((t) => t.family === missing[0].family);
       const lying = same.filter((t) => t.state === 'lying').length;
       // Alle eingesammelt, aber noch auf dem Kopf: dann fehlt nur der Weg zum Regal
       if (missing[0].family === 'magazine') ui.toast(lying ? say.zeitschriftenFehlen : say.nochAblegen, 4, { zahl: lying });
-      else ui.toast(say[LINES[missing[0].family].open], 4, { zahl: same.length });
+      else if (missing[0].family === 'shift') {
+        const open = same.filter((t) => t.state !== 'placed').length;
+        ui.toast(open ? say.planLuecken : say.planUnzufrieden, 4, { zahl: open });
+      } else ui.toast(say[LINES[missing[0].family].open], 4, { zahl: same.length });
     }
     if (event === 'slide') ui.toast(say.rutscht, 4.5);
     if (event === 'crateBlocked') ui.toast(say.klemmt[wrongRacks++ % say.klemmt.length]);
     if (event === 'crateLost') ui.toast(say.festgefahren, 6);
     if (event === 'recall') ui.toast(say.zurueckgeholt);
     if (event === 'jam') ui.toast(say.papierstau, 3.5);
-    if (['pickup', 'magazine', 'lastMagazine', 'form', 'sorted', 'allSorted', 'faxCable', 'faxForm'].includes(event)) showTubes();
+    if (['pickup', 'magazine', 'lastMagazine', 'form', 'sorted', 'allSorted', 'faxCable', 'faxForm', ...PLAN_EVENTS].includes(event)) showTubes();
+    if (['pickup', 'sorted', 'allSorted', ...PLAN_EVENTS].includes(event)) showRoster();
+    if (['pickup', 'wrongRack', 'sorted', 'allSorted'].includes(event)) showLetter();
     if (event === 'fell') ui.toast(texts.meldungen.gefallen);
     if (event === 'goal') finish();
-    const hit = { virus: say.virus, shock: say.strom, fax: say.fax, faxCable: say.faxKabel, faxForm: say.faxFormular, splash: say.wasser }[event];
+    const hit = { virus: say.virus, shock: say.strom, fax: say.fax, faxCable: say.faxKabel, faxForm: say.faxFormular, faxCard: say.faxSchild, splash: say.wasser }[event];
     if (hit) {
       ui.toast(hit[virusHits % hit.length], 3.5);
       virusHits++;

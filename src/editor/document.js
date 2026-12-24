@@ -203,7 +203,7 @@ export function adviseLevel(level) {
     if (cells.some((c) => !at(c, (b) => b.type === 'waterFloor'))) tips.push('Die Strecke des Fisches führt aus dem Wasser heraus.');
     else if (cells.some((c) => at(c, (b) => b.layer > 0 && !b.def.marker))) tips.push('Auf der Strecke des Fisches steht etwas im Weg, er schwimmt hindurch.');
   }
-  if (level.hazards.length && !has('looseMagazine') && !has('form') && !airing.length && !level.tubes.length && !level.cables.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
+  if (level.hazards.length && !has('looseMagazine') && !has('form') && !has('letter') && !airing.length && !level.tubes.length && !level.cables.length) tips.push('Es gibt Virenboden, aber keinen Knopf zum Lüften.');
   const floating = level.blocks.filter((b) => b.layer > 0 && !b.def.marker && !b.def.merge
     && !level.blocks.some((o) => o.row === b.row && o.col === b.col && o.layer < b.layer && !o.def.marker && Math.abs(o.y1 - b.y0) < 0.01));
   if (floating.length) tips.push(floating.length === 1 ? 'Ein Baustein schwebt in der Luft.' : `${floating.length} Bausteine schweben in der Luft.`);

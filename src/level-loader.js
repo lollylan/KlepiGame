@@ -1,5 +1,6 @@
 // Level-Lader: macht aus einem Level-JSON geprüfte Spieldaten.
 // Reine Datenverarbeitung ohne Grafik. Spiel und Editor nutzen dieselbe Prüfung.
+import { DAYS } from './roster.js';
 import { CORNERS, BLOCKS, BUTTON_ACTIONS, FACINGS, KIND_FILES, THEMES, TURNS } from './block-types.js';
 import { stepProblems } from './tutorial.js';
 
@@ -89,7 +90,7 @@ export function inspectLevel(json, file = 'unbenannt') {
       problems.push(`Knopf „${b.params.id}“ (Zeichen „${b.char}“) zeigt auf „${b.params.target}“, aber so ein Fenster gibt es im Raum nicht.`);
     }
   }
-  for (const [type, target, label, place] of [['tube', 'rack', 'Röhrchen', 'ein Ständer'], ['cable', 'socket', 'Kabel', 'eine Buchse'], ['form', 'binder', 'Formulare', 'ein Ordner'], ['crate', 'stockSpot', 'Kartons', 'ein Platz am Boden']]) {
+  for (const [type, target, label, place] of [['tube', 'rack', 'Röhrchen', 'ein Ständer'], ['cable', 'socket', 'Kabel', 'eine Buchse'], ['form', 'binder', 'Formulare', 'ein Ordner'], ['letter', 'diagnosis', 'Arztbriefe', 'ein Karteischrank'], ['crate', 'stockSpot', 'Kartons', 'ein Platz am Boden']]) {
     const targets = new Set(blocks.filter((b) => b.type === target).map((b) => b.params.kind));
     for (const b of blocks) {
       if (b.type === type && b.params.kind && !targets.has(b.params.kind)) problems.push(`Für ${label} der Sorte „${b.params.kind}“ fehlt ${place}.`);
@@ -97,6 +98,16 @@ export function inspectLevel(json, file = 'unbenannt') {
   }
   if (blocks.some((b) => b.type === 'looseMagazine') && !blocks.some((b) => b.type === 'magazineShelf')) problems.push('Für die losen Zeitschriften fehlt ein Lesezirkel-Regal, in das Klepi sie legen kann.');
   if (blocks.some((b) => b.type === 'powerCell') && !blocks.some((b) => b.type === 'chargeDock')) problems.push('Für den Akku fehlt eine Ladestation.');
+  // Dienstplan: fünf Personen, fünf Tage, jeder genau einmal, sonst geht er nie auf
+  const cards = blocks.filter((b) => b.type === 'shiftCard').map((b) => b.params.kind);
+  const days = blocks.filter((b) => b.type === 'shiftDay').map((b) => b.params.day);
+  if (cards.length || days.length) {
+    const count = Object.keys(DAYS).length;
+    const missing = Object.keys(DAYS).filter((d) => !days.includes(d)).map((d) => DAYS[d]);
+    if (missing.length) problems.push(`Auf der Dienstplan-Tafel fehlt noch: ${missing.join(', ')}.`);
+    if (new Set(days).size < days.length) problems.push('Ein Wochentag kommt auf der Dienstplan-Tafel doppelt vor.');
+    if (cards.length !== count || new Set(cards).size !== count) problems.push(`Der Dienstplan braucht ${count} Namensschilder von ${count} verschiedenen Personen, gefunden: ${cards.length} von ${new Set(cards).size}.`);
+  }
   const perKind = (type, kind) => blocks.filter((b) => b.type === type && b.params.kind === kind).length;
   for (const kind of new Set(blocks.filter((b) => b.type === 'crate').map((b) => b.params.kind))) {
     const [crates, spots] = [perKind('crate', kind), perKind('stockSpot', kind)];
@@ -126,6 +137,7 @@ function readLegend(source, problems) {
       continue;
     }
     if (params.facing !== undefined && !Object.hasOwn(FACINGS, params.facing)) problems.push(`${at}: „facing“ muss north, east, south oder west sein.`);
+    if (def.day && !Object.hasOwn(DAYS, params.day)) problems.push(`${at}: „day“ muss eines davon sein: ${Object.keys(DAYS).join(', ')}.`);
     if (def.needsId && !params.id) problems.push(`${at}: „${type}“ braucht eine „id“.`);
     if (type === 'button' && params.action !== undefined && !Object.hasOwn(BUTTON_ACTIONS, params.action)) problems.push(`${at}: „action“ muss eines davon sein: ${Object.keys(BUTTON_ACTIONS).join(', ')}.`);
     if (type === 'centrifuge' && params.turn !== undefined && !Object.hasOwn(TURNS, params.turn)) problems.push(`${at}: „turn“ muss left oder right sein.`);

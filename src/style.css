@@ -152,6 +152,33 @@ kbd svg { width: .8rem; height: .8rem; }
 #check svg path { display: none; stroke: #2c7443; stroke-width: 3.8; stroke-dasharray: 1; }
 #check .done svg path { display: block; }
 #check [aria-current] svg path { stroke: #8fe0a4; animation: check .5s var(--ease) backwards; }
+/* Arztzimmer: der Brief, den Klepi gerade trägt. Er liegt unten links, damit die Schilder an der Wand frei bleiben */
+#brief {
+  position: fixed; left: 1rem; bottom: 1.6rem; width: min(21rem, calc(100vw - 2rem)); padding: 1.1rem 1.3rem 1.2rem; background: var(--paper);
+  border-radius: 3px 3px 22px 3px; box-shadow: var(--shadow); transform: rotate(-.8deg); transform-origin: bottom left; pointer-events: none; animation: unfold .45s var(--ease);
+}
+@keyframes unfold { from { transform: translateY(1.5rem) rotate(3deg) scale(.9); } }
+#brief h2 { padding-bottom: .4rem; font-size: 1.15rem; font-weight: 800; border-bottom: 1.5px solid var(--ink); }
+#brief p { font: 1.3rem/1.28 'Patrick Hand', cursive; text-wrap: pretty; }
+#brief-text { margin-top: .6rem; }
+#brief #brief-tip { margin-top: .6rem; color: var(--virus); }
+#brief #brief-open { display: flex; align-items: baseline; gap: .5rem; margin-top: .9rem; font: 700 1rem/1.2 'Baloo 2', sans-serif; }
+#brief-open::after { content: ''; flex: 1; height: 1.3rem; background: var(--note); border-bottom: 1.5px dashed var(--ink); }
+/* Büro: Wunschzettel des Teams, wächst mit jedem gefundenen Namensschild */
+#roster {
+  position: fixed; left: 1rem; bottom: 1.6rem; width: min(20rem, calc(100vw - 2rem)); padding: .8rem 1.1rem .9rem; background: var(--paper);
+  border-radius: 3px 3px 22px 3px; box-shadow: var(--shadow); transform: rotate(-.5deg); transform-origin: bottom left; pointer-events: none; animation: unfold .45s var(--ease);
+}
+#roster h2 { padding-bottom: .35rem; font-size: 1.15rem; font-weight: 800; border-bottom: 1.5px solid var(--ink); }
+#roster ul { display: grid; gap: .15rem; margin: .35rem -.5rem 0; padding: 0; list-style: none; }
+#roster li { display: grid; grid-template-columns: 1.7rem 1fr; column-gap: .55rem; padding: .25rem .5rem .3rem; border-radius: 4px; }
+#roster li svg { grid-row: span 2; width: 1.7rem; height: 1.7rem; margin-top: .1rem; }
+#roster h3 { display: flex; justify-content: space-between; gap: .5rem; font-size: .95rem; font-weight: 700; line-height: 1.2; }
+#roster p { font: 1.08rem/1.15 'Patrick Hand', cursive; text-wrap: pretty; }
+#roster .held { background: var(--note); }
+#roster .happy h3 span { color: #2c7443; }
+#roster .angry h3, #roster .angry p { color: var(--virus); }
+#roster #roster-open { margin-top: .45rem; color: var(--ink-soft); }
 #coach {
   position: fixed; left: 50%; bottom: 1.6rem; display: flex; align-items: center; gap: 1rem; width: max-content; max-width: min(44rem, calc(100vw - 2rem)); padding: .8rem 1.4rem;
   background: var(--note); border-radius: 3px 3px 14px 3px; box-shadow: var(--shadow); transform: translateX(-50%) rotate(-.4deg); pointer-events: none;
@@ -237,6 +264,10 @@ kbd svg { width: .8rem; height: .8rem; }
   .primary { margin-top: .7rem; font-size: 1.15rem; }
   #hint { margin: .5rem 0 .6rem; }
   #clear, #skip { margin-top: .4rem; }
+  #brief { width: min(19rem, calc(100vw - 2rem)); padding: .8rem 1.1rem .9rem; }
+  #brief p { font-size: 1.15rem; }
+  #roster { width: min(18.5rem, calc(100vw - 2rem)); padding: .6rem .9rem .7rem; }
+  #roster p { font-size: 1rem; }
   #check { top: 4.7rem; padding: .5rem .8rem .55rem .6rem; font-size: .92rem; }
   #coach p { font-size: 1.25rem; }
   .digital #coach p { font-size: 1.1rem; }
@@ -247,6 +278,7 @@ kbd svg { width: .8rem; height: .8rem; }
 }
 @media (max-width: 1100px) {
   #tubes-label { display: none; }
+  #brief, #roster { bottom: 7.5rem; } /* über den Meldungen */
 }
 @media (max-width: 760px) {
   #airing { top: 4rem; }

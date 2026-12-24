@@ -2,6 +2,7 @@
 import { cableKind } from './cable-kinds.js';
 import { crateKind } from './crate-kinds.js';
 import { formKind } from './form-kinds.js';
+import { staffKind } from './roster.js';
 import { SHAPES, signColor, tubeKind } from './tube-kinds.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -24,12 +25,20 @@ const FINE_SLIDERS = {
 
 /** Röhrchenkappe oder Kabelstecker als kleines Bild: Farbe, Zeichen und Zustand. */
 const PICTURES = {
+  letter: ['#cdebc9', '<path d="M8.5 6h11v16h-11z" fill="#fffdf4" stroke="#16324f" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 14h6M11 16.500h6M11 19h4" stroke="#16324f" stroke-width="1.3"/><path d="M14 8v4M12 10h4" stroke="#d8433b" stroke-width="1.7"/>'],
   magazine: ['#e2574c', '<path d="M9 7h10v14H9z" fill="#fffdf4"/><path d="M11 10h6M11 13h6M11 16h4" stroke="#16324f" stroke-width="1.4"/>'],
   powerCell: ['#cdebc9', '<path d="M10.5 8.5h7v13h-7zM12.5 6.5h3v2h-3z" fill="#3f9a58"/><path d="m14.8 10.5-3 5h2.2l-.8 4 3-5H14z" fill="#ffc531"/>'],
   plunger: ['#f0c39a', '<path d="M14 4.5v11" stroke="#7a4d28" stroke-width="2.4" stroke-linecap="round"/><path d="M8.5 21.5c0-4.5 2-7 5.5-7s5.5 2.5 5.5 7z" fill="#b5301f"/>'],
 };
+/** Gesicht vom Namensschild als kleines Bild. mood: calm, happy oder angry. */
+const MOUTHS = { calm: 'M10.5 18h7', happy: 'M9.500 16.500c1.500 3.500 7.500 3.500 9 0', angry: 'M10 19.500c1.500-3 6.500-3 8 0M8.500 9.500l3.500 1.600M19.500 9.500 16 11.100' };
+const face = (color, mood) => {
+  const ink = signColor(color);
+  return `<circle class="cap" cx="14" cy="14" r="12" fill="${color}"/><circle cx="10.5" cy="12.8" r="1.6" fill="${ink}"/><circle cx="17.5" cy="12.8" r="1.6" fill="${ink}"/><path d="${MOUTHS[mood]}" fill="none" stroke="${ink}" stroke-width="1.8" stroke-linecap="round"/>`;
+};
 function capIcon({ kind, state, family }) {
   const tick = state === 'sorted' ? '<circle class="tick-back" cx="23" cy="23" r="6.5"/><path class="tick" d="m20 23 2.2 2.3 4-4.6" style="stroke-width:2.2"/>' : '';
+  if (family === 'shift') return el('i', { className: state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true">${face(state === 'lying' ? '#fffdf4' : staffKind(kind).farbe, state === 'sorted' ? 'happy' : 'calm')}${tick}</svg>`));
   if (PICTURES[family]) {
     const [color, picture] = PICTURES[family];
     return el('i', { className: state === 'lying' ? 'open' : state }, svg(`<svg viewBox="0 0 28 28" aria-hidden="true"><circle class="cap" cx="14" cy="14" r="12.5" fill="${color}"/>${picture}${tick}</svg>`));
@@ -71,6 +80,8 @@ export function createUi(texts, learning, tuning) {
   $('#clear').textContent = texts.start.loeschen;
   $('#parts-label').textContent = texts.anzeige.teile;
   $('#tuning-toggle span').textContent = texts.anzeige.regler;
+  $('#brief-open').textContent = texts.anzeige.diagnose;
+  $('#roster-title').textContent = texts.anzeige.wunschzettel;
   $('#again').textContent = texts.abschluss.nochmal;
 
   buildTuning();
@@ -212,6 +223,27 @@ export function createUi(texts, learning, tuning) {
       $('#coach-keys').replaceChildren(...(pad ? (gamepad ? [keycap(gamepad)] : []) : tasten.map(keycap)));
       $('#coach-text').textContent = text;
     },
+    /** Arztbrief zum Lesen: { von, text, tipp }, null klappt ihn zu. */
+    letter(brief) {
+      $('#brief').hidden = !brief;
+      if (!brief) return;
+      $('#brief-from').textContent = brief.von;
+      $('#brief-text').textContent = brief.text;
+      $('#brief-tip').hidden = !brief.tipp;
+      $('#brief-tip').textContent = brief.tipp;
+    },
+    /** Wunschzettel zum Dienstplan: [{ name, farbe, wunsch, seen, carried, tag, mood }], null blendet ihn aus. */
+    roster(people) {
+      $('#roster').hidden = !people;
+      if (!people) return;
+      const found = people.filter((p) => p.seen);
+      $('#roster-list').replaceChildren(...found.map((p) => el('li', { className: `${p.mood}${p.carried ? ' held' : ''}` },
+        svg(`<svg viewBox="0 0 28 28" aria-hidden="true">${face(p.farbe, p.mood)}</svg>`),
+        el('h3', {}, p.name, p.tag ? el('span', { textContent: p.tag }) : ''), el('p', { textContent: p.wunsch ?? '' }))));
+      const open = people.length - found.length;
+      $('#roster-open').hidden = !open;
+      $('#roster-open').textContent = fill(open === 1 ? texts.anzeige.einSchildFehlt : texts.anzeige.schilderFehlen, { zahl: open });
+    },
     /** Sprechblase an einer Bildschirmstelle, ohne Text verschwindet sie. */
     speech(text, x = 0, y = 0) {
       $('#speech').hidden = !text;
@@ -232,11 +264,11 @@ export function createUi(texts, learning, tuning) {
     setTubes(tubes) {
       $('#tubes').hidden = !tubes.length;
       const families = new Set(tubes.map((t) => t.family));
-      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel, families.has('plunger') && texts.anzeige.poempel, families.has('form') && texts.anzeige.formulare, families.has('crate') && texts.anzeige.kartons, families.has('powerCell') && texts.anzeige.akku, families.has('magazine') && texts.anzeige.zeitschriften].filter(Boolean).join(', ');
+      $('#tubes-label').textContent = [families.has('tube') && texts.anzeige.roehrchen, families.has('cable') && texts.anzeige.kabel, families.has('plunger') && texts.anzeige.poempel, families.has('form') && texts.anzeige.formulare, families.has('letter') && texts.anzeige.briefe, families.has('shift') && texts.anzeige.dienstplan, families.has('crate') && texts.anzeige.kartons, families.has('powerCell') && texts.anzeige.akku, families.has('magazine') && texts.anzeige.zeitschriften].filter(Boolean).join(', ');
       const magazines = tubes.filter((t) => t.family === 'magazine');
       const got = magazines.filter((t) => t.state !== 'lying').length;
       const shelved = magazines.every((t) => t.state === 'sorted');
-      $('#tubes-row').replaceChildren(...tubes.filter((t) => t.family !== 'magazine' && t.family !== 'form').map(capIcon));
+      $('#tubes-row').replaceChildren(...tubes.filter((t) => t.family !== 'magazine' && t.family !== 'form').sort((a, b) => (a.family === 'shift' && b.family === 'shift' ? a.kind.localeCompare(b.kind) : 0)).map(capIcon));
       // Formulare: je Sorte ein Zeichen und wie viele schon im Ordner sind
       const forms = tubes.filter((t) => t.family === 'form');
       for (const kind of [...new Set(forms.map((t) => t.kind))].sort()) {
@@ -253,6 +285,8 @@ export function createUi(texts, learning, tuning) {
       const t = texts.abschluss;
       const hits = room.treffer === null ? null : room.treffer ?? t.viren; // null: In diesem Raum kann nichts passieren
       ui.setCheck(null);
+      ui.letter(null);
+      ui.roster(null);
       $('#end-virus').hidden = room.treffer === null;
       ui.hideToast();
       $('#hud').hidden = true;

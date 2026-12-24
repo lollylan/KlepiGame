@@ -1,4 +1,6 @@
-// Aufgaben: Knöpfe, Fenster, Röhrchen, Kabel, Zeitschriften, Pömpel, Formulare, Kartons und die Liste zum Abhaken. Reine Logik, keine Grafik.
+// Aufgaben: Knöpfe, Fenster, Röhrchen, Kabel, Zeitschriften, Pömpel, Formulare, Arztbriefe, Dienstplan, Kartons und die Liste zum Abhaken. Reine Logik, keine Grafik.
+import { unhappy, weekWishes } from './roster.js';
+
 const GRAB = 0.7;     // so nah kommt man an ein Röhrchen heran, um es mitzunehmen
 const DELIVER = 0.95; // so nah muss der Ständer sein; bloßes Vorbeilaufen zählt nicht
 const SHELVE = 1.4;   // Zeitschriften ablegen geht von allen Seiten
@@ -38,11 +40,15 @@ export function createTasks(level, virusField, machines, crates) {
   const plungers = ofType('plunger').map(item('plunger', ofType('cloggedToilet')));
   const magazines = ofType('looseMagazine').map(item('magazine', ofType('magazineShelf'))); // Klepi trägt beliebig viele auf einmal
   const powerCells = ofType('powerCell').map(item('powerCell', ofType('chargeDock')));
+  const letters = ofType('letter').map(item('letter', ofType('diagnosis')));
   const forms = ofType('form').map(item('form', ofType('binder'))); // bis zu MAX_FORMS auf einmal, beliebig gemischt
-  const single = [...tubes, ...cables, ...plungers, ...powerCells]; // davon trägt Klepi immer nur eins
+  const shiftDays = ofType('shiftDay');
+  const shifts = ofType('shiftCard').map(item('shift', shiftDays)); // hängt eins an der Tafel, heißt der Zustand „placed“
+  const single = [...tubes, ...cables, ...plungers, ...powerCells, ...letters, ...shifts]; // davon trägt Klepi immer nur eins
   const items = [...single, ...magazines, ...forms, ...crates.goods]; // Kartons schiebt crates.js
   let atRack = null;   // Ständer, an dem gerade abgelehnt wurde: erst weggehen, dann gibt es wieder einen Hinweis
   let atBinder = null; // Ordner, an dem schon abgeheftet oder abgelehnt wurde
+  let atDay = null;    // Wochentag, an dem gerade ein Schild auf- oder abgehängt wurde: erst weggehen, dann wieder
   let atForm = null;   // Formular, das nicht mehr auf den Stapel passte
   let atGoal = false;
 
@@ -82,6 +88,36 @@ export function createTasks(level, virusField, machines, crates) {
     events.push('wrongBinder');
   }
 
+  const unhappyNow = () => unhappy(weekWishes(tasks.round), new Map(shifts.filter((s) => s.rack).map((s) => [s.kind, s.rack.params.day])));
+  /** An der Tafel: aufhängen, tauschen oder mit leeren Händen abnehmen. Sind alle zufrieden, steht der Plan fest. */
+  function updateShifts(near, events) {
+    const day = shiftDays.find((d) => near(d, DELIVER, -0.3, 1.4)) ?? null;
+    if (day !== atDay) atDay = null;
+    if (!day || atDay || shifts.every((s) => s.state === 'sorted')) return;
+    const held = tasks.carried;
+    if (held && held.family !== 'shift') return;
+    const hanging = shifts.find((s) => s.rack === day) ?? null;
+    if (!held && !hanging) return;
+    atDay = day;
+    const before = unhappyNow();
+    if (hanging) Object.assign(hanging, { state: 'carried', rack: null });
+    if (held) Object.assign(held, { state: 'placed', rack: day });
+    tasks.carried = hanging;
+    const now = unhappyNow();
+    const full = shifts.every((s) => s.rack);
+    if (full && !now.length) {
+      for (const s of shifts) s.state = 'sorted';
+      tasks.lastSorted = held;
+      events.push(tasks.goalOpen ? 'allSorted' : 'sorted');
+      return;
+    }
+    const grumbler = now.find((id) => !before.includes(id)) ?? (full ? now[0] : null);
+    if (held && grumbler) {
+      tasks.lastGrumbler = grumbler;
+      events.push('grumble');
+    } else events.push(!held ? 'takenDown' : hanging ? 'swapped' : 'placed');
+  }
+
   function updateItems(player, events) {
     const cs = level.cellSize;
     const near = (b, reach, low, high) => Math.hypot(player.pos.x - b.x, player.pos.z - b.z) < reach * cs
@@ -104,15 +140,17 @@ export function createTasks(level, virusField, machines, crates) {
       events.push(tasks.goalOpen ? 'allSorted' : 'sorted');
     }
     if (forms.length) updateForms(near, events);
+    if (shifts.length) updateShifts(near, events);
     if (!tasks.carried) {
       tasks.carried = single.find((t) => t.state === 'lying' && near(t.block, GRAB, -0.5, 0.8)) ?? null;
       if (tasks.carried) {
         tasks.carried.state = 'carried';
+        tasks.carried.seen = true;
         events.push('pickup');
         return; // Einstecken frühestens im nächsten Schritt, damit beide Meldungen stimmen
       }
     }
-    if (!tasks.carried) return;
+    if (!tasks.carried || tasks.carried.family === 'shift') return;
     const plunging = tasks.carried.family === 'plunger';
     // Welcher Pömpel für welches Klo ist egal, aber jedes braucht nur einen
     const free = plunging ? tasks.carried.places.filter((r) => !plungers.some((p) => p.rack === r)) : tasks.carried.places;
@@ -140,18 +178,27 @@ export function createTasks(level, virusField, machines, crates) {
     carried: null,
     lastSorted: null,
     lastTaken: null, // zuletzt aufgehobenes Formular
+    lastGrumbler: null, // wer zuletzt mit seinem Dienst unzufrieden war
+    round: 0, // Nummer der Woche, deren Wünsche gelten
+    /** Kürzel aller, die mit ihrem Tag gerade unzufrieden sind. */
+    get unhappy() { return shifts.length ? unhappyNow() : []; },
     /** Abhaken geht erst, wenn alles erledigt ist. */
     get goalOpen() { return !tasks.hold && items.every((t) => t.state === 'sorted'); },
     /** Stecken alle Kabel dieser Sorte? Dann ist ihr Strom aus. */
     isPlugged: (kind) => cables.some((c) => c.kind === kind) && cables.every((c) => c.kind !== kind || c.state === 'sorted'),
     /** Ist der Abfluss wieder frei? */
     isDrained: () => plungers.length > 0 && plungers.every((p) => p.state === 'sorted'),
-    /** Ein Faxtreffer: Das getragene Kabel schnurrt zurück, vom Formularstapel fliegt das oberste davon. Röhrchen bleiben in der Hand. */
+    /** Ein Faxtreffer: Das getragene Kabel schnurrt zurück, Namensschild und oberstes Formular flattern an ihren Platz. Röhrchen bleiben in der Hand. */
     faxHit() {
       if (tasks.carried?.family === 'cable') {
         tasks.carried.state = 'lying';
         tasks.carried = null;
         return 'faxCable';
+      }
+      if (tasks.carried?.family === 'shift') {
+        tasks.carried.state = 'lying';
+        tasks.carried = null;
+        return 'faxCard';
       }
       const top = formStack().at(-1);
       if (!top) return 'fax';
@@ -169,8 +216,8 @@ export function createTasks(level, virusField, machines, crates) {
       tasks.done = false;
       openGates.clear();
       for (const b of buttons) b.pressed = false;
-      for (const t of items) Object.assign(t, { state: 'lying', rack: null, slot: 0 });
-      tasks.carried = tasks.lastSorted = tasks.lastTaken = atRack = atBinder = atForm = null;
+      for (const t of items) Object.assign(t, { state: 'lying', rack: null, slot: 0, seen: false });
+      tasks.carried = tasks.lastSorted = tasks.lastTaken = tasks.lastGrumbler = atRack = atBinder = atForm = atDay = null;
       atGoal = false;
     },
     isOpen: (windowId) => virusField.airing > 0 && buttons.some((b) => b.action === 'ventilate' && b.target === windowId),

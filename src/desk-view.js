@@ -65,8 +65,20 @@ function createLabel(block, group) {
 /** Formulare: Liegende schweben, getragene stapeln sich auf Klepis Kopf, abgeheftete stecken oben im Ordner. */
 export function createFormViews(level, group, material) {
   for (const block of level.blocks) if (block.type === 'binder') createLabel(block, group);
-  const views = level.blocks.filter((o) => o.type === 'form').map((block) => {
-    const mesh = sheetMesh(block.params.kind, material);
+  return createSheetViews(level, group, {
+    type: 'form', mesh: (kind) => sheetMesh(kind, material), carried: 1.36,
+    park(rack, slot, turn, goal, pose) {
+      const x = ((slot % 5) - 2) * 0.13;
+      goal.set(rack.x + Math.cos(turn) * x, rack.y0 + 1.3, rack.z - Math.sin(turn) * x);
+      pose.set(0, turn + HALF, 0);
+    },
+  });
+}
+
+/** Blätter zum Mitnehmen. mesh(kind) zeichnet eins, carried ist die Höhe über Klepi, park(rack, slot, turn, goal, pose) legt den Platz am Ziel fest. */
+export function createSheetViews(level, group, { type, mesh: draw, carried, park }) {
+  const views = level.blocks.filter((o) => o.type === type).map((block) => {
+    const mesh = draw(block.params.kind);
     mesh.userData.moves = true;
     mesh.position.set(block.x, block.y0 + 0.55, block.z);
     const ring = new THREE.Mesh(
@@ -88,14 +100,10 @@ export function createFormViews(level, group, material) {
       v.flight = Math.min(1, v.flight + dt * 2.8);
       v.ring.visible = state === 'lying';
       if (state === 'carried') {
-        goal.set(robot.x, robot.y + 1.36 + item.slot * 0.07, robot.z);
+        goal.set(robot.x, robot.y + carried + item.slot * 0.07, robot.z);
         pose.set(-HALF, 0, v.phase * 0.06 - 0.15);
       } else if (state === 'sorted') {
-        const { rack, slot } = item;
-        const turn = rack.facing * HALF;
-        const x = ((slot % 5) - 2) * 0.13;
-        goal.set(rack.x + Math.cos(turn) * x, rack.y0 + 1.3, rack.z - Math.sin(turn) * x);
-        pose.set(0, turn + HALF, 0);
+        park(item.rack, item.slot, item.rack.facing * HALF, goal, pose);
       } else {
         goal.set(v.block.x, v.block.y0 + 0.55 + Math.sin(time * 2.4 + v.phase) * 0.05, v.block.z);
         pose.set(-0.25, Math.sin(time * 1.1 + v.phase) * 0.5, 0); // pendelt nur, damit das Zeichen lesbar bleibt

@@ -17,6 +17,8 @@ export const NAMES = {
   gate: 'Schleusentür', powerCell: 'Akku', chargeDock: 'Ladestation', colleague: 'Kollege beim Abschied',
   crate: 'Karton', rollStool: 'Rollhocker', stockSpot: 'Platz für Kartons', slickFloor: 'Gewischter Boden', storeShelf: 'Lagerregal', palletRack: 'Schwerlastregal', wetSign: 'Aufsteller Rutschgefahr',
   form: 'Formular', binder: 'Ordner', fileCabinet: 'Karteischrank', monitor: 'Bildschirm',
+  letter: 'Arztbrief', diagnosis: 'Diagnosenschrank', examCouch: 'Untersuchungsliege', skeleton: 'Skelett',
+  shiftCard: 'Namensschild', shiftDay: 'Dienstplan-Tafel', safe: 'Tresor', coffeeMachine: 'Kaffeemaschine',
   toilet: 'Klo', bucket: 'Putzeimer', paperRolls: 'Klopapier', sink: 'Waschbecken', towelRack: 'Handtuchhalter', hygieneCabinet: 'Hygieneschrank', stallWall: 'Kabinenwand',
 };
 
@@ -28,8 +30,8 @@ const groups = [
     items: [
       item('Stuhl', 'chair'), item('Hocker', 'chair', { back: false }), item('Tisch', 'table'),
       item('Zeitschriften', 'magazines'), item('Spielzeug\u00adkiste', 'toyBox'), item('Riesen\u00adbaustein', 'brick'),
-      item('Transport\u00adbox', 'transportBox'), item('Papier\u00adkarton', 'paperBox'),
-      item('Klo', 'toilet'), item('Putzeimer', 'bucket'), item('Klopapier', 'paperRolls'),
+      item('Transport\u00adbox', 'transportBox'), item('Papier\u00adkarton', 'paperBox'), item('Unter\u00adsuchungs\u00adliege', 'examCouch'), item('Liege, Kopfende', 'examCouch', { head: true }),
+      item('Tresor', 'safe'), item('Klo', 'toilet'), item('Putzeimer', 'bucket'), item('Klopapier', 'paperRolls'),
     ],
   },
   {
@@ -51,7 +53,7 @@ const groups = [
       item('Pflanze', 'plant'), item('Wasser\u00adspender', 'waterDispenser'), item('Garderobe', 'coatRack'),
       item('Stehlampe', 'floorLamp'), item('Prospekt\u00adständer', 'brochures'), item('Raumteiler', 'divider'),
       item('Mikroskop', 'microscope'), item('Abwurfeimer', 'wasteBin'),
-      item('Notstrom-Batterie', 'battery'), item('Hoher Server', 'serverTower'), item('Klimagerät', 'acUnit'), item('Kabinen\u00adwand', 'stallWall'), item('Bildschirm', 'monitor'), item('Schwerlast\u00adregal', 'palletRack'), item('Aufsteller Rutsch\u00adgefahr', 'wetSign'),
+      item('Notstrom-Batterie', 'battery'), item('Hoher Server', 'serverTower'), item('Klimagerät', 'acUnit'), item('Kabinen\u00adwand', 'stallWall'), item('Bildschirm', 'monitor'), item('Kaffee\u00admaschine', 'coffeeMachine'), item('Skelett', 'skeleton'), item('Schwerlast\u00adregal', 'palletRack'), item('Aufsteller Rutsch\u00adgefahr', 'wetSign'),
     ],
   },
   {
@@ -65,6 +67,14 @@ const groups = [
   {
     title: 'Anmeldung',
     items: [item('Formular', 'form', { kind: 'a' }), item('Ordner', 'binder', { kind: 'a' })],
+  },
+  {
+    title: 'Arztzimmer',
+    items: [item('Arztbrief', 'letter', { kind: 'a' }), item('Diagnosen\u00adschrank', 'diagnosis', { kind: 'a' })],
+  },
+  {
+    title: 'Büro',
+    items: [item('Namens\u00adschild', 'shiftCard', { kind: 'a' }), item('Dienstplan-Tafel', 'shiftDay', { day: 'mo' })],
   },
   {
     title: 'Lager',
@@ -98,13 +108,14 @@ if (others.length) groups.push({ title: 'Weitere', items: others.map((type) => i
 export const PALETTE = groups;
 export const LAYER_NAMES = ['Boden', 'Möbel und Wände', 'Obendrauf'];
 
-const WITH_FRONT = new Set(['window', 'toyBox', 'aquarium', 'counter', 'shelf', 'showcase', 'vending', 'waterDispenser', 'brochures', 'divider', 'transportBox', 'labBench', 'fridge', 'microscope', 'wasteBin', 'rack', 'paperBox', 'switchCabinet', 'serverRack', 'battery', 'serverTower', 'acUnit', 'socket', 'fax', 'toilet', 'cloggedToilet', 'sink', 'towelRack', 'hygieneCabinet', 'stallWall', 'magazineShelf', 'paperRolls', 'fish', 'gate', 'chargeDock', 'binder', 'fileCabinet', 'monitor', 'storeShelf', 'palletRack', 'wetSign']);
+const WITH_FRONT = new Set(['window', 'toyBox', 'aquarium', 'counter', 'shelf', 'showcase', 'vending', 'waterDispenser', 'brochures', 'divider', 'transportBox', 'labBench', 'fridge', 'microscope', 'wasteBin', 'rack', 'paperBox', 'switchCabinet', 'serverRack', 'battery', 'serverTower', 'acUnit', 'socket', 'fax', 'toilet', 'cloggedToilet', 'sink', 'towelRack', 'hygieneCabinet', 'stallWall', 'magazineShelf', 'paperRolls', 'fish', 'gate', 'chargeDock', 'binder', 'fileCabinet', 'monitor', 'storeShelf', 'palletRack', 'wetSign', 'diagnosis', 'examCouch', 'skeleton', 'shiftDay', 'safe', 'coffeeMachine']);
 /** Hat der Baustein eine Vorderseite? */
 export const canTurn = ({ type, params }) => WITH_FRONT.has(type) || (type === 'chair' && params.back !== false) || (type === 'wall' && !!params.decor);
 /** Hängt an der Wand und soll am Raumrand von selbst nach innen zeigen. */
 export const facesInward = ({ type, params }) => type === 'window' || (type === 'wall' && !!params.decor);
 export const nameOf = (spec) => PALETTE.flatMap((g) => g.items).find((i) => i.spec.type === spec.type
   && i.spec.params.back === spec.params.back && i.spec.params.decor === spec.params.decor
+  && !i.spec.params.head === !spec.params.head
   && (spec.type !== 'powerFloor' || !i.spec.params.pulse === !spec.params.pulse) && (spec.type !== 'fax' || !i.spec.params.aim === !spec.params.aim)
   && (spec.type !== 'button' || (i.spec.params.action ?? 'ventilate') === (spec.params.action ?? 'ventilate'))
   && (spec.type !== 'centrifuge' || (i.spec.params.turn === 'right') === (spec.params.turn === 'right'))

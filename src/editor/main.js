@@ -4,9 +4,11 @@ import { createRobotView } from '../robot-view.js';
 import { editorDraft } from '../storage.js';
 import { cableKind, cableKindIds, loadCableKinds } from '../cable-kinds.js';
 import { crateKind, crateKindIds, loadCrateKinds } from '../crate-kinds.js';
+import { diagnosisKind, diagnosisKindIds, loadDiagnosisKinds } from '../diagnosis-kinds.js';
 import { formKind, formKindIds, loadFormKinds } from '../form-kinds.js';
 import { faxSettings } from '../enemies.js';
 import { fishSettings } from '../machines.js';
+import { DAYS, loadRoster, staffIds, staffKind } from '../roster.js';
 import { loadTubeKinds, tubeKind, tubeKindIds } from '../tube-kinds.js';
 import { BLOCKS, BUTTON_ACTIONS, FACINGS, KIND_FILES, THEMES, TURNS, WALL_HEIGHT } from '../block-types.js';
 import {
@@ -36,7 +38,7 @@ const VIEW_HINT = ' Mausrad zoomt, mit Leertaste verschieben.';
 
 async function main() {
   const canvas = $('#board');
-  const [settings] = await Promise.all([loadGameSettings(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds()]);
+  const [settings] = await Promise.all([loadGameSettings(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(), loadDiagnosisKinds(), loadRoster()]);
   const robot = await createRobotView(settings.figur);
   let board;
   try {
@@ -326,19 +328,26 @@ async function main() {
     }
     if (BLOCKS[type].kinds) {
       const family = BLOCKS[type].kinds;
-      const [ids, kind] = { tube: [tubeKindIds(), tubeKind], cable: [cableKindIds(), cableKind], form: [formKindIds(), formKind], crate: [crateKindIds(), crateKind] }[family];
+      const [ids, kind] = { tube: [tubeKindIds(), tubeKind], cable: [cableKindIds(), cableKind], form: [formKindIds(), formKind], crate: [crateKindIds(), crateKind], diagnosis: [diagnosisKindIds(), diagnosisKind], staff: [staffIds(), staffKind] }[family];
       const file = KIND_FILES[family];
       const options = [...new Set([params.kind, ...ids])].filter(Boolean).map((id) => [id, ids.includes(id) ? kind(id).name : `${id} (fehlt in ${file})`]);
       if (BLOCKS[type].kindOptional) options.unshift(['', 'kein Kabel']);
-      fields.push(select(type === 'powerFloor' ? 'Schaltet ab' : 'Sorte', 'kind', params.kind, options));
+      fields.push(select({ powerFloor: 'Schaltet ab', letter: 'Diagnose', diagnosis: 'Diagnose', shiftCard: 'Person' }[type] ?? 'Sorte', 'kind', params.kind, options));
       const notes = {
         tube: 'Klepi nimmt es im Vorbeigehen mit und steckt es in einen Ständer derselben Sorte.',
         cable: 'Klepi zieht es hinter sich her und steckt es in eine Buchse derselben Sorte.',
         form: 'Klepi trägt bis zu drei auf einmal und heftet jedes in den Ordner derselben Sorte.',
         crate: 'Klepi schiebt ihn auf den Platz derselben Sorte. Auf gewischtem Boden rutscht er, bis ihn etwas aufhält. Ein Rückholknopf im Raum hilft, wenn er sich festfährt.',
+        letter: 'Klepi trägt immer einen und liest ihn dabei. Den Text dazu nimmt das Spiel aus content/diagnosen.json. Er gehört in den Schrank mit dieser Diagnose.',
+        diagnosis: 'Name, Bild und Briefe stehen in content/diagnosen.json. Ein Schrank ohne passenden Brief ist eine falsche Fährte. Das Schild ist zwei Felder breit, also Platz daneben lassen.',
+        shiftCard: 'Klepi trägt immer eins und hängt es an einen Tag der Dienstplan-Tafel. Im Raum braucht es alle fünf Personen, jede einmal. Namen und Wünsche stehen in content/dienstplan.json.',
         powerFloor: 'Steckt dieses Kabel, ist die Platte für immer aus.',
       };
       fields.push(el('p', { className: 'note', textContent: notes[type] ?? `Farben und Namen stehen in content/${file}.` }));
+    }
+    if (type === 'shiftDay') {
+      fields.push(select('Wochentag', 'day', params.day, Object.entries(DAYS)));
+      fields.push(el('p', { className: 'note', textContent: 'Jeder Wochentag gehört genau einmal in den Raum. Ein Feld ist drei Felder breit: Mit zwei Feldern Abstand ergeben alle fünf eine durchgehende Tafel.' }));
     }
     if (type === 'powerFloor') {
       const beat = select('Strom', 'pulse', params.pulse ? 'takt' : '', [['', 'dauerhaft'], ['takt', 'im Takt']]);

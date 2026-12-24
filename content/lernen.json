@@ -16,6 +16,14 @@
     "thema": "Ordnung im Lager",
     "text": "[PLATZHALTER: Fachtext zu Lagerhaltung und Verfallsdaten, 1 bis 2 Sätze, von Florian auszufüllen]"
   },
+  "arztzimmer": {
+    "thema": "Vom Symptom zur Diagnose",
+    "text": "[PLATZHALTER: Fachtext, wie aus Beschwerden und Befunden eine Diagnose wird, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
+  "buero": {
+    "thema": "Ein fairer Dienstplan",
+    "text": "[PLATZHALTER: Fachtext zu Personalplanung und Dienstwünschen in der Praxis, 1 bis 2 Sätze, von Florian auszufüllen]"
+  },
   "anmeldung": {
     "thema": "Welches Formular wofür",
     "text": "[PLATZHALTER: Fachtext zu Rezept, Überweisung, Einweisung und Krankmeldung, 1 bis 2 Sätze, von Florian auszufüllen]"

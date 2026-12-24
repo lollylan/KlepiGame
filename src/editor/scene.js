@@ -7,7 +7,9 @@ import { createVirusField } from '../enemies.js';
 import { inspectLevel } from '../level-loader.js';
 import { cableKind } from '../cable-kinds.js';
 import { crateKind } from '../crate-kinds.js';
+import { diagnosisKind } from '../diagnosis-kinds.js';
 import { formKind } from '../form-kinds.js';
+import { staffKind } from '../roster.js';
 import { SHAPES, signColor, signTurn, tubeKind } from '../tube-kinds.js';
 import { fishPath, fishSettings } from '../machines.js';
 import { isClimbable } from '../block-types.js';
@@ -71,12 +73,16 @@ function planSymbols(level, layer) {
       const shape = new THREE.CylinderGeometry(0.15, 0.15, 0.02, SHAPES[kind.zeichen]).rotateY(signTurn(kind.zeichen));
       b.place(x, y0 + 1.1, z).add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24), kind.farbe, 0, 0, 0).add(shape, signColor(kind.farbe), 0, 0.02, 0);
     }
+    // Diagnosen erkennt man von oben an der Farbe
+    if (type === 'letter') b.place(x, y0 + 1.1, z).add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24), diagnosisKind(params.kind).farbe, 0, 0, 0).box(0.24, 0.02, 0.32, COLORS.paper, 0, 0.02, 0);
+    if (type === 'diagnosis') b.place(x, y0 + 2.4, z, facing * turn).box(0.8, 0.02, 0.6, diagnosisKind(params.kind).farbe, 0, 0, 0);
+    if (type === 'shiftCard') b.place(x, y0 + 1.1, z).add(new THREE.CylinderGeometry(0.3, 0.3, 0.02, 24), staffKind(params.kind).farbe, 0, 0, 0).box(0.4, 0.02, 0.22, COLORS.paper, 0, 0.02, 0);
     const kindOf = { rack: tubeKind, socket: cableKind, binder: formKind }[type];
     if (kindOf) {
       const kind = kindOf(params.kind);
       const round = new THREE.CylinderGeometry(0.2, 0.2, 0.02, SHAPES[kind.zeichen]).rotateY(signTurn(kind.zeichen));
       b.place(x, y0 + 2.1, z).box(0.8, 0.02, 0.6, kind.farbe, 0, 0, 0).add(round, signColor(kind.farbe), 0, 0.02, 0);
-    } else if (o.layer && o.def.blocked) {
+    } else if (o.layer && o.def.blocked && type !== 'diagnosis') {
       // Kreuz: Hier kommt niemand hinauf
       b.place(x, y0 + 2.1, z);
       for (const a of [1, -1]) b.box(0.5, 0.02, 0.13, COLORS.ink, 0, 0, 0, [0, (a * turn) / 2, 0]).box(0.46, 0.02, 0.07, COLORS.paper, 0, 0.02, 0, [0, (a * turn) / 2, 0]);

@@ -7,6 +7,8 @@ import { createCentrifugeView, createTubeViews } from './lab-view.js';
 import { createFishViews, createMagazineViews, createPlungerViews, createWaterView } from './bath-view.js';
 import { createColleagueViews, createDoorViews, createGateViews, createPowerCellViews } from './front-view.js';
 import { createFormViews } from './desk-view.js';
+import { createLetterViews } from './office-view.js';
+import { createRosterViews } from './roster-view.js';
 import { createStoreViews } from './store-view.js';
 import { createDigitalRoom } from './digital-view.js';
 import { createCableViews, createFaxViews, createPowerView, drawPowerFloor } from './server-view.js';
@@ -72,7 +74,7 @@ export function createLevelView(level) {
   const list = level.goal && createChecklist(level.goal, group);
   const updates = [createCableViews(level, group, material), createPowerView(level, group), createFaxViews(level, group, material),
     createWaterView(level, group, material), createFishViews(level, group, material), createPlungerViews(level, group, material), createMagazineViews(level, group, material),
-    createDoorViews(level, group, material), createColleagueViews(level, group, material), digital ? () => {} : createGateViews(level, group, material), createPowerCellViews(level, group, material), createFormViews(level, group, material), createStoreViews(level, group, material)];
+    createDoorViews(level, group, material), createColleagueViews(level, group, material), digital ? () => {} : createGateViews(level, group, material), createPowerCellViews(level, group, material), createFormViews(level, group, material), createLetterViews(level, group, material), createRosterViews(level, group), createStoreViews(level, group, material)];
   const tubes = createTubeViews(level, group, material);
   const centrifuges = level.blocks.filter((o) => o.type === 'centrifuge').map((o) => createCentrifugeView(o, cs, group, material));
   for (const child of [...group.children, ...shell.children]) {

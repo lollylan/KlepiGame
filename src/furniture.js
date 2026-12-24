@@ -6,6 +6,8 @@ import { COLORS, boltGeometry } from './shapes.js';
 import { drawRack } from './lab-view.js';
 import { drawSocket } from './server-view.js';
 import { drawBinder } from './desk-view.js';
+import { drawDiagnosis } from './office-view.js';
+import { drawShiftDay } from './roster-view.js';
 
 const BOOKS = ['#e2574c', '#f2f0e6', '#2f6fc4', '#ffc531', '#3f9a58'];
 const TOYS = ['#e2574c', '#ffc531', '#3f9a58', '#f2f0e6'];
@@ -272,6 +274,49 @@ export const FURNITURE = {
   rack: (b, p) => drawRack(b, p),
   socket: (b, p) => drawSocket(b, p),
   binder: (b, p) => drawBinder(b, p),
+  diagnosis: (b, p) => drawDiagnosis(b, p),
+  shiftDay: (b) => drawShiftDay(b),
+  // Tresor mit Drehrad: Darin wohnt die Kaffeekasse
+  safe(b) {
+    b.soft(0.92, 0.42, 0.88, COLORS.robotDark, 0, 0.21, 0, null, 0.04).soft(0.74, 0.32, 0.04, COLORS.metal, 0, 0.21, 0.44, null, 0.02);
+    cylinder(b, 0.1, 0.1, 0.06, COLORS.ink, -0.12, 0.22, 0.48, 16, [HALF, 0, 0]);
+    for (const turn of [0, HALF]) b.box(0.26, 0.03, 0.03, COLORS.robot, -0.12, 0.22, 0.52, [0, 0, turn + 0.4]);
+    b.box(0.04, 0.16, 0.05, COLORS.ink, 0.24, 0.22, 0.48);
+    pad(b, 0.5);
+  },
+  // Kaffeemaschine mit halb voller Kanne
+  coffeeMachine(b) {
+    b.soft(0.46, 0.06, 0.42, COLORS.ink, 0, 0.03, 0, null, 0.02).soft(0.46, 0.56, 0.14, COLORS.robotDark, 0, 0.3, -0.13, null, 0.03).soft(0.46, 0.16, 0.4, COLORS.robotDark, 0, 0.52, 0, null, 0.03);
+    cylinder(b, 0.12, 0.14, 0.14, '#5a3520', 0, 0.13, 0.06, 14);
+    cylinder(b, 0.11, 0.12, 0.12, '#cfe3e6', 0, 0.26, 0.06, 14);
+    b.box(0.03, 0.18, 0.08, COLORS.ink, 0.17, 0.2, 0.06).box(0.06, 0.05, 0.01, '#d9673f', 0.13, 0.52, 0.203);
+  },
+  // Untersuchungsliege: mehrere Felder hintereinander ergeben eine lange, head ist das Kopfende mit Papierrolle
+  examCouch(b, p) {
+    for (const x of [-0.36, 0.36]) for (const z of [-0.36, 0.36]) b.box(0.06, 0.34, 0.06, COLORS.metal, x, 0.17, z);
+    b.box(0.86, 0.08, 1, COLORS.robot, 0, 0.36, 0).soft(1, 0.12, 1, COLORS.chair, 0, 0.44, 0, null, 0.03);
+    b.box(0.5, 0.006, 1, COLORS.paper, 0, 0.502, 0);
+    if (p.head) cylinder(b, 0.07, 0.07, 0.62, COLORS.paper, 0, 0.4, 0.55, 12, [0, 0, HALF]);
+  },
+  // Klapperdürres Skelett am Ständer, grüßt mit einer Hand
+  skeleton(b) {
+    const bone = '#f4ecd2';
+    cylinder(b, 0.28, 0.32, 0.06, COLORS.robotDark, 0, 0.03, 0, 14);
+    b.box(0.04, 1.75, 0.04, COLORS.metal, 0, 0.9, -0.14);
+    b.add(new THREE.SphereGeometry(0.17, 14, 10), bone, 0, 1.76, 0.02, null, [1, 1.08, 1]).soft(0.2, 0.12, 0.17, bone, 0, 1.6, 0.06, null, 0.03);
+    for (const x of [-0.065, 0.065]) b.add(new THREE.SphereGeometry(0.045, 8, 6), COLORS.ink, x, 1.76, 0.165);
+    for (const x of [-0.05, 0, 0.05]) b.box(0.012, 0.05, 0.01, COLORS.ink, x, 1.59, 0.147);
+    b.box(0.06, 0.72, 0.06, bone, 0, 1.2, 0).box(0.46, 0.05, 0.05, bone, 0, 1.46, 0.02);
+    for (const [y, r] of [[1.36, 0.17], [1.26, 0.19], [1.16, 0.18], [1.07, 0.15]]) b.add(new THREE.TorusGeometry(r, 0.022, 5, 16).rotateX(HALF), bone, 0, y, 0.02, null, [1, 1, 0.65]);
+    b.soft(0.34, 0.13, 0.15, bone, 0, 0.86, 0, null, 0.05);
+    for (const x of [-0.11, 0.11]) {
+      b.box(0.055, 0.34, 0.055, bone, x, 0.64, 0).box(0.045, 0.32, 0.045, bone, x, 0.29, 0).box(0.08, 0.05, 0.2, bone, x, 0.11, 0.06);
+      b.add(new THREE.SphereGeometry(0.045, 8, 6), bone, x, 0.46, 0.01);
+    }
+    b.box(0.045, 0.32, 0.045, bone, -0.25, 1.3, 0.02, [0, 0, -0.15]).box(0.04, 0.3, 0.04, bone, -0.28, 1, 0.04).box(0.07, 0.1, 0.04, bone, -0.28, 0.82, 0.04);
+    b.box(0.045, 0.32, 0.045, bone, 0.33, 1.36, 0.02, [0, 0, 0.8]).box(0.04, 0.3, 0.04, bone, 0.45, 1.6, 0.04, [0, 0, -0.1]);
+    for (const x of [-0.04, 0, 0.04]) b.box(0.02, 0.12, 0.03, bone, 0.47 + x, 1.8, 0.04, [0, 0, -x * 5]);
+  },
   // Karteischrank: Schubladen mit Beschriftung, in einer klemmt noch Papier
   fileCabinet(b, p, seed) {
     const height = p.height ?? 1.25;

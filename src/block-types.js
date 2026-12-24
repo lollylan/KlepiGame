@@ -7,13 +7,13 @@
 
 export const FACINGS = { south: 0, east: 1, north: 2, west: 3 };
 export const WALL_HEIGHT = 3;
-export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer', toilette: 'Salbei', lager: 'Sand', digital: 'Trainingsprogramm' }; // Wandfarben, Werte in shapes.js
+export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer', toilette: 'Salbei', lager: 'Sand', arztzimmer: 'Lavendel', buero: 'Oliv', digital: 'Trainingsprogramm' }; // Wandfarben, Werte in shapes.js
 export const BUTTON_ACTIONS = { ventilate: 'Fenster öffnen', slow: 'Zentrifugen bremsen', open: 'Schleusentür öffnen', recall: 'Kartons zurückholen' }; // was ein Knopf auslöst, siehe tasks.js
 /** Ecken einer Fischstrecke, z. B. "right 3, left 2": abbiegen, dann so viele Felder weiter. */
 export const CORNERS = /^(left|right) [1-9]\d?(, (left|right) [1-9]\d?)*$/;
 export const TURNS = { left: 'linksherum', right: 'rechtsherum' };
 /** Wo Farben und Namen der Sorten stehen. */
-export const KIND_FILES = { tube: 'roehrchen.json', cable: 'kabel.json', form: 'formulare.json', crate: 'waren.json' };
+export const KIND_FILES = { tube: 'roehrchen.json', cable: 'kabel.json', form: 'formulare.json', crate: 'waren.json', diagnosis: 'diagnosen.json', staff: 'dienstplan.json' };
 const COLLISION_HEIGHT = 8; // unsichtbar höher, damit niemand über die Wand hüpft
 
 // Höhenstufen: Klepi springt 1 Feld hoch. Stufe 1 (bis 0,6) geht vom Boden aus, Stufe 2 (1,25) erst
@@ -96,6 +96,16 @@ export const BLOCKS = {
   binder: { ...obstacle(0.9, 1.6, 0.7), kinds: 'form' },
   fileCabinet: adjustable(1, [0.5, 2.5, 0.05, 1.25]),
   monitor: obstacle(0.5, 0.65, 0.3),
+  // Arztzimmer: Klepi liest den Brief und bringt ihn zum Karteischrank mit der passenden Diagnose
+  letter: { marker: true, kinds: 'diagnosis', shown: 0.95 },
+  diagnosis: { ...obstacle(0.94, 2.15, 0.7), kinds: 'diagnosis' },
+  examCouch: fixed(0.5),
+  skeleton: obstacle(0.6, 1.95),
+  // Büro: Jedes Namensschild kommt an einen Wochentag der Wandtafel. Wer wann kann, steht im Wunschzettel (siehe roster.js)
+  shiftCard: { marker: true, kinds: 'staff', shown: 1 },
+  shiftDay: { ...obstacle(0.94, 2.4, 0.5), day: true },
+  safe: fixed(0.5),
+  coffeeMachine: obstacle(0.5, 0.6),
   // Lager: push ist die Höhe dessen, was Klepi schiebt (siehe crates.js). Auf gewischtem Boden rutscht es weiter.
   crate: { marker: true, kinds: 'crate', push: 0.6, shown: 0.6 },
   rollStool: { marker: true, push: 0.5, shown: 0.5 },

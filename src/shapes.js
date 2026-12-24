@@ -20,6 +20,8 @@ export const LOOKS = {
   serverraum: { wall: '#93a3ae', wallTop: '#5f7280', wallLow: '#b9c4cb', floorA: '#eceae2', floorB: '#dcdad0' },
   toilette: { wall: '#a9c3a0', wallTop: '#6d8c69', wallLow: '#c6d8c0', floorA: '#f0ede4', floorB: '#d9d8cd' },
   lager: { wall: '#cbb994', wallTop: '#8d7a55', wallLow: '#ddcfb2', floorA: '#e4e1d9', floorB: '#d5d1c7' },
+  arztzimmer: { wall: '#a9a3c4', wallTop: '#6b6390', wallLow: '#c8c3da', floorA: '#eee8df', floorB: '#dfd7cb' },
+  buero: { wall: '#b5b78c', wallTop: '#757a4b', wallLow: '#d0d2b0', floorA: '#ede8dc', floorB: '#ddd6c6' },
   // Im Inneren von Klepis Rechner, gezeichnet in digital-view.js
   digital: { digital: true, wall: '#0d3b45', wallTop: '#19b9b4', wallLow: '#0d3b45', floorA: '#062430', floorB: '#082b38' },
 };

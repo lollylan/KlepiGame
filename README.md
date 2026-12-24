@@ -1,7 +1,7 @@
 # Roboter rettet das Quartal (Arbeitstitel)
 
 Kleines 3D-Hüpfspiel im Browser. Das Praxisteam ist am Quartalsende völlig fertig und überlässt Klepi eine Aufgabenliste.
-Stand: Etappe 4, dazu die Aufgabenliste, die Patiententoilette, der Systemcheck als Übungslevel, die Anmeldung und das Lager. Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, Labor, Lager, Serverraum, Anmeldung. Dazu ein Level-Editor.
+Stand: Etappe 4, dazu die Aufgabenliste, die Patiententoilette, der Systemcheck als Übungslevel, die Anmeldung, das Lager, das Arztzimmer und das Büro des Praxismanagers. Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, Labor, Lager, Serverraum, Arztzimmer, Praxismanagement, Anmeldung. Dazu ein Level-Editor.
 Reine statische Seite ohne Server, ohne Build-Schritt, ohne Tracking und Cookies. Der Spielstand bleibt im Browser.
 
 ## Lokal starten
@@ -98,6 +98,36 @@ Namen und Farben sind Vorschläge ohne fachliche Bedeutung. Die Texte unter `wof
 `content/formulare.json` ist ebenso aufgebaut und gilt für Formulare, Ordner, Anzeige und Editor. Der Name steht auf dem Ordnerrücken.
 `\u00ad` im Namen erlaubt dort eine Trennung (`"Über\u00adweisung"`). Farben sind Vorschläge, die Texte unter `wofuer` noch Platzhalter.
 
+## Diagnosen und Arztbriefe
+
+`content/diagnosen.json` gilt für Karteischränke, Arztbriefe und Editor. Im Arztzimmer hebt Klepi einen Brief auf, der Text erscheint unten links, und wer ihn gelesen hat, bringt ihn zum Schrank mit der passenden Diagnose. Nach einem falschen Schrank steht ein Tipp im Brief, der Versuch zählt auf dem Abschlusszettel als Fehldiagnose.
+
+| Feld | |
+|---|---|
+| `name` | steht auf dem Schild, `\u00ad` erlaubt dort eine Trennung |
+| `farbe`, `bild` | Farbe des Schranks; `kopf`, `herz`, `knochen`, `blume`, `fuss` oder `thermometer` |
+| `briefe` | ein oder mehrere Briefe mit `von` und `text`, bei jedem Start wählt das Spiel einen aus. Höchstens etwa 200 Zeichen, die Diagnose nicht verraten. |
+| `tipp` | erscheint nach einer falschen Zuordnung |
+| `wofuer` | kurzer Fachtext beim Einsortieren, noch Platzhalter |
+
+Die Briefe sind Entwürfe mit erfundenen Personen und fachlich noch zu prüfen.
+
+## Dienstplan
+
+`content/dienstplan.json` gilt für das Büro des Praxismanagers. Fünf Namensschilder liegen herum, jedes kommt an einen Wochentag der Wandtafel. Mit jedem gefundenen Schild erscheint links dessen Wunsch. Umhängen und Tauschen geht beliebig oft, jedes neue Gemecker zählt auf dem Abschlusszettel. Sind alle fünf zufrieden, steht der Plan.
+
+- `sorten`: genau fünf Personen (`a` bis `e`) mit `name` und `farbe`. Alle sind erfunden.
+- `wochen`: ein oder mehrere Rätsel, bei jedem Start wählt das Spiel eins aus. Je Person `wunsch` (der Text) und `regeln` (was das Spiel prüft). Beides muss zusammenpassen.
+
+| Regel | |
+|---|---|
+| `"nur": ["mo", "mi"]`, `"nicht": ["fr"]` | Tage, an denen es geht oder nicht geht: `mo`, `di`, `mi`, `do`, `fr` |
+| `"vor": "e"`, `"nach": "e"` | irgendwann früher oder später in der Woche als diese Person |
+| `"direktVor": "e"`, `"direktNach": "e"` | genau am Tag davor oder danach |
+| `"nichtNeben": "e"` | nicht am Tag direkt davor oder danach |
+
+Gibt es mehrere Lösungen, gilt jede. Geht eine Woche gar nicht auf, sagt es das Spiel beim Start.
+
 ## Waren im Lager
 
 `content/waren.json` ist ebenso aufgebaut und gilt für Kartons, Plätze am Boden, Anzeige und Editor. Namen und Farben sind Vorschläge, die Texte unter `wofuer` noch Platzhalter.
@@ -176,6 +206,12 @@ Gegenüber dem ursprünglichen Entwurf ist das Format in drei Punkten erweitert:
 | `powerFloor` (Stromplatte) | `kind`: Stecken alle Kabel dieser Sorte, ist die Platte aus. `pulse`: Strom im Takt, so viele Sekunden an und aus; `phase: 0.5` läuft gegengleich. Ohne Angaben ist der Strom immer an. |
 | `fax` (Faxgerät) | spuckt alle `seconds` (2.6) ein Blatt in Richtung `facing`; `aim: true` zielt auf Klepi, wenn er näher als `range` (6 Felder) ist. Ein Sprung aufs Dach gibt `duration` Sekunden (10) Papierstau. Ein Treffer lässt ein getragenes Kabel zurückschnurren. |
 | `form` (Formular), `binder` (Ordner) | `kind`: Kürzel aus `content/formulare.json`. Klepi trägt bis zu drei Formulare gemischt und heftet im Vorbeigehen alle passenden ab. Ein Faxtreffer schickt das oberste zurück an seinen Platz. Der Ordner ist nicht erklimmbar, dazu `facing`. |
+| `letter` (Arztbrief), `diagnosis` (Diagnosenschrank) | `kind`: Kürzel aus `content/diagnosen.json`. Klepi trägt immer einen Brief und liest ihn dabei. Der Schrank ist nicht erklimmbar, dazu `facing`; sein Schild ist zwei Felder breit. Schränke ohne Brief sind falsche Fährten. |
+| `shiftCard` (Namensschild) | `kind`: Kürzel der Person aus `content/dienstplan.json`. Alle fünf müssen im Raum sein, jede einmal. Klepi trägt immer eins, ein Faxtreffer schickt es zurück an seinen Platz. |
+| `shiftDay` (Dienstplan-Tafel) | `day`: `mo`, `di`, `mi`, `do` oder `fr`, jeder genau einmal, dazu `facing`. Nicht erklimmbar. Ein Feld der Tafel ist drei Felder breit, mit zwei Feldern Abstand ergibt sich eine durchgehende Tafel. |
+| `safe` (Tresor), `coffeeMachine` (Kaffeemaschine) | Höhe 0.5; die Kaffeemaschine ist nicht erklimmbar und passt auf Tische, beide mit `facing` |
+| `examCouch` (Untersuchungsliege) | Höhe 0.5, dazu `facing`; mehrere Felder hintereinander ergeben eine lange Liege, `head: true` ist das Kopfende |
+| `skeleton` (Skelett) | nicht erklimmbar, dazu `facing` |
 | `fileCabinet` (Karteischrank) | `height`, normal 1.25, dazu `facing` |
 | `monitor` (Bildschirm) | nicht erklimmbar, dazu `facing`; passt auf Tisch und Tresen |
 | `crate` (Karton), `stockSpot` (Platz am Boden) | `kind`: Kürzel aus `content/waren.json`. Klepi schiebt den Karton, tragen geht nicht. Höhe 0.6, er taugt auch als Stufe. Mindestens so viele Plätze wie Kartons je Sorte. In die vorderste Reihe nichts Wichtiges legen, die Wand verdeckt sie. |
@@ -219,12 +255,13 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `level-loader.js`, `block-types.js` | Level prüfen; Katalog der Bausteine |
 | `enemies.js`, `tasks.js` | Virenboden, Wasser, Stromplatten und Faxgeräte; Knöpfe, alles zum Einsammeln und Abgeben, Aufgabenliste |
 | `tutorial.js` | Übungen des Systemchecks |
+| `roster.js` | Personen und Wünsche des Dienstplans, prüft den Plan |
 | `crates.js` | Kartons und Rollhocker schieben, rutschen, zurückholen |
-| `machines.js`, `tube-kinds.js`, `cable-kinds.js`, `form-kinds.js`, `crate-kinds.js` | Zentrifugen und Fische; Sorten der Röhrchen, Kabel, Formulare und Waren |
+| `machines.js`, `tube-kinds.js`, `cable-kinds.js`, `form-kinds.js`, `diagnosis-kinds.js`, `crate-kinds.js` | Zentrifugen und Fische; Sorten der Röhrchen, Kabel, Formulare, Diagnosen und Waren |
 | `input.js`, `camera.js` | Eingabe; Kamera |
 | `ui.js`, `style.css` | Oberfläche |
 | `digital-view.js` | Gitterwelt und Zeichenregen im Trainingsprogramm |
-| `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `desk-view.js`, `store-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
+| `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `desk-view.js`, `office-view.js`, `roster-view.js`, `store-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |

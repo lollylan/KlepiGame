@@ -1,0 +1,58 @@
+{
+  "_hinweis": "Je Diagnose Name (steht auf dem Schild, \\u00ad erlaubt dort eine Trennung), Farbe (#rrggbb), Bild (kopf, herz, knochen, blume, fuss oder thermometer), ein oder mehrere Arztbriefe (das Spiel wählt bei jedem Start einen aus), ein Tipp nach einer falschen Zuordnung und ein Fachtext eintragen. Die Kürzel a bis f stehen in den Level-Dateien. Blau vermeiden, das heißt im Spiel „hier darf man stehen“. Solange wofuer mit [PLATZHALTER beginnt, zeigt das Spiel den Text nicht an. Alle Personen sind erfunden, die Briefe sind Entwürfe und von Florian fachlich zu prüfen.",
+  "sorten": {
+    "a": {
+      "name": "Knochen\u00adbruch", "farbe": "#e8833a", "bild": "knochen",
+      "briefe": [
+        { "von": "Unfallambulanz", "text": "Herr Ast wollte nur den letzten Apfel pflücken. Seit dem Sturz von der Leiter ist das Handgelenk dick und steht schief. Im Röntgenbild verläuft eine Linie, wo keine hingehört." },
+        { "von": "Skihütte, Erste Hilfe", "text": "Frau Piste fuhr bis zur Tanne sehr elegant. Nun ist der Unterschenkel geschwollen, auftreten kann sie nicht. Das Röntgenbild zeigt zwei Teile, wo eines sein sollte." }
+      ],
+      "tipp": "Im Röntgenbild ist etwas durch, das ganz sein sollte.",
+      "wofuer": "[PLATZHALTER: Kurzer Fachtext zum Knochenbruch, von Florian auszufüllen]"
+    },
+    "b": {
+      "name": "Blut\u00adhochdruck", "farbe": "#d8433b", "bild": "herz",
+      "briefe": [
+        { "von": "Betriebsarzt", "text": "Herr Kessel fühlt sich prächtig und versteht die Aufregung nicht. Trotzdem steht zu Hause jeden Morgen 165 zu 100 auf dem Messgerät, und das seit Wochen." },
+        { "von": "Apotheke am Eck", "text": "Frau Dampf wollte nur Hustenbonbons. Beim Messen kamen 170 zu 105 heraus, an drei verschiedenen Tagen und immer in Ruhe. Beschwerden hat sie keine." }
+      ],
+      "tipp": "Zwei Zahlen verraten alles: Die Manschette am Oberarm hat sie gemessen.",
+      "wofuer": "[PLATZHALTER: Kurzer Fachtext zum Bluthochdruck, von Florian auszufüllen]"
+    },
+    "c": {
+      "name": "Heu\u00adschnupfen", "farbe": "#7a55c7", "bild": "blume",
+      "briefe": [
+        { "von": "HNO-Praxis", "text": "Frau Wiese niest in Serie, die Nase läuft, die Augen jucken. Fieber hat sie nie. Das geht jedes Frühjahr so, sobald die Birken blühen, und bei Regen ist es besser." },
+        { "von": "Augenarztpraxis", "text": "Herr Halm hat juckende, tränende Augen und niest beim Rasenmähen zwanzigmal am Stück. Im Winter ist er völlig beschwerdefrei. Er fragt, ob er den Rasen verklagen kann." }
+      ],
+      "tipp": "Die Nase läuft, aber achte auf die Jahreszeit und das Jucken.",
+      "wofuer": "[PLATZHALTER: Kurzer Fachtext zum Heuschnupfen, von Florian auszufüllen]"
+    },
+    "d": {
+      "name": "Migräne", "farbe": "#f2a3b3", "bild": "kopf",
+      "briefe": [
+        { "von": "Neurologische Praxis", "text": "Frau Blitz sieht erst flimmernde Zickzacklinien, dann pocht es auf einer Seite des Kopfes. Ihr ist übel, Licht und Lärm sind unerträglich. Am nächsten Tag ist alles vorbei." },
+        { "von": "Hausärztlicher Notdienst", "text": "Herr Dunkel liegt alle paar Wochen einen Tag im abgedunkelten Zimmer. Es hämmert halbseitig, Treppensteigen macht es schlimmer, und schon das Ticken der Uhr ist zu laut." }
+      ],
+      "tipp": "Halbseitig, pochend, und das Licht soll bitte aus bleiben.",
+      "wofuer": "[PLATZHALTER: Kurzer Fachtext zur Migräne, von Florian auszufüllen]"
+    },
+    "e": {
+      "name": "Gicht", "farbe": "#3f9a58", "bild": "fuss",
+      "briefe": [
+        { "von": "Rheumatologische Praxis", "text": "Herr Grill feierte bis spät mit Steak und Bier. Nachts wurde das Grundgelenk der großen Zehe plötzlich rot, heiß und so empfindlich, dass selbst die Bettdecke zu viel ist." },
+        { "von": "Notaufnahme", "text": "Herr Haxe kommt auf einem Bein gehüpft, gestoßen hat er sich nicht. Über Nacht ist die große Zehe feuerrot angeschwollen. Die Harnsäure im Blut ist deutlich erhöht." }
+      ],
+      "tipp": "Harnsäure macht sich gern nachts an der großen Zehe bemerkbar.",
+      "wofuer": "[PLATZHALTER: Kurzer Fachtext zur Gicht, von Florian auszufüllen]"
+    },
+    "f": {
+      "name": "Erkältung", "farbe": "#f2e06a", "bild": "thermometer",
+      "briefe": [
+        { "von": "Kindergarten Rotznase", "text": "Die halbe Gruppe hustet, seit drei Tagen auch Erzieherin Frau Tuch. Hals kratzt, Nase läuft, die Temperatur ist leicht erhöht. Es wird schon wieder besser." }
+      ],
+      "tipp": "Husten, Halskratzen, und alle ringsum haben es auch.",
+      "wofuer": "[PLATZHALTER: Kurzer Fachtext zur Erkältung, von Florian auszufüllen]"
+    }
+  }
+}

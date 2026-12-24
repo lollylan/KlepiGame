@@ -32,7 +32,13 @@
     "poempel": "Pömpel",
     "akku": "Akku",
     "formulare": "Formulare",
-    "kartons": "Lieferung"
+    "kartons": "Lieferung",
+    "briefe": "Arztbriefe",
+    "diagnose": "Diagnose:",
+    "dienstplan": "Dienstplan",
+    "wunschzettel": "Wunschzettel",
+    "schilderFehlen": "Namensschilder, die noch herumliegen: {zahl}",
+    "einSchildFehlt": "Ein Namensschild liegt noch irgendwo."
   },
   "meldungen": {
     "lueften": "Fenster auf, Viren raus! Jetzt schnell runter auf den Boden, solange die Luft rein ist.",
@@ -96,6 +102,32 @@
     "faxFormular": [
       "Fax im Gesicht! Das oberste Formular ist dahin zurückgeflattert, wo es lag.",
       "Papier gegen Papier: Das Fax hat dir den obersten Zettel vom Kopf geschossen."
+    ],
+    "briefGenommen": "Ein Arztbrief, aber die Diagnose fehlt! Lies ihn und bring ihn zum passenden Karteischrank.",
+    "briefEinsortiert": ["{name}, ganz klar! Der Chef hätte es nicht schneller gewusst.", "{name}, stimmt! Und ganz ohne Suchmaschine.", "Richtig: {name}. Klepi, du hättest Medizin studieren können."],
+    "falscheDiagnose": [
+      "Da hebt selbst das Skelett die Augenbraue. Im Brief steht jetzt ein Tipp.",
+      "Knapp daneben diagnostiziert. Lies den Brief noch einmal, ein Tipp steht jetzt dabei.",
+      "Lieber eine Zweitmeinung einholen! Der Tipp steht im Brief."
+    ],
+    "alleBriefe": "{name}, und damit sind alle Briefe zugeordnet! Jetzt noch auf dem Klemmbrett abhaken.",
+    "briefeFehlen": "Abhaken gilt noch nicht. Arztbriefe, die noch ohne Diagnose sind: {zahl}.",
+    "schildGenommen": "{name} gefunden! Der Wunsch steht links auf dem Zettel. Häng das Schild an einen passenden Tag.",
+    "schildHaengt": ["Hängt! Noch meckert niemand.", "Klack, der Magnet hält. Weiter mit dem nächsten Schild.", "Sieht gut aus. Tauschen geht jederzeit."],
+    "schildGetauscht": "Getauscht! Jetzt hast du {name} in der Hand.",
+    "schildAbgenommen": "{name} wieder abgenommen. An welchen Tag damit?",
+    "gemecker": [
+      "{name} zieht eine Schnute. Lies den Wunschzettel noch einmal.",
+      "{name} hat an dem Tag schon etwas vor. Tauschen hilft: Lauf mit einem anderen Schild hin.",
+      "So wird {name} kündigen. Oder wenigstens seufzen. Der rote Wunsch passt noch nicht."
+    ],
+    "planSteht": ["Alle zufrieden, der Dienstplan steht!"],
+    "planFertig": "Alle fünf sind zufrieden, das gab es noch nie! Jetzt noch auf dem Klemmbrett abhaken.",
+    "planLuecken": "Abhaken gilt noch nicht. Namensschilder, die noch nicht an der Tafel hängen: {zahl}.",
+    "planUnzufrieden": "Abhaken gilt noch nicht. An der Tafel guckt noch jemand grimmig.",
+    "faxSchild": [
+      "Fax im Gesicht! Das Namensschild ist zurück an seinen Platz geflattert.",
+      "Schon wieder eine Werbung. Das Schild liegt wieder am Anfang, spring dem Fax aufs Dach."
     ],
     "eingeraeumt": ["{name}: steht! Der Lieferschein ist gerührt.", "{name}: eingerastet. Und morgen fragt trotzdem jemand, wo das liegt.", "{name}: am Platz. Rückenschonend geschoben, vorbildlich."],
     "alleEingeraeumt": "Die ganze Lieferung ist eingeräumt! Jetzt noch auf dem Klemmbrett abhaken.",
@@ -243,6 +275,34 @@
         "null": "Stromschläge und Faxtreffer: keiner. Vorbildlich!",
         "einer": "Stromschläge und Faxtreffer: einer.",
         "viele": "Stromschläge und Faxtreffer: {zahl}."
+      }
+    },
+    "arztzimmer": {
+      "name": "Arztzimmer",
+      "aufgabe": "Diagnosen zuordnen",
+      "uhrStart": "22:30",
+      "hinweis": "Fünf Arztbriefe liegen herum, und überall fehlt die Diagnose. Heb einen auf, lies ihn und bring ihn zum passenden Karteischrank an der hinteren Wand. Ein Schrank bleibt übrig. Dazwischen sitzen Viren: Hüpf über Liege und Hocker oder lüfte mit dem gelben Knopf.",
+      "auftrag": "Der erste Brief liegt links auf dem Schreibtisch. Hüpf hinauf, dann kannst du ihn lesen.",
+      "titel": "Diagnosen: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Alle Briefe sind zugeordnet. Der Chef schaut morgen trotzdem noch einmal drüber, gelernt ist gelernt.",
+      "treffer": {
+        "null": "Fehldiagnosen und Virenkontakte: keine. Vorbildlich!",
+        "einer": "Fehldiagnosen und Virenkontakte: zusammen 1.",
+        "viele": "Fehldiagnosen und Virenkontakte: zusammen {zahl}."
+      }
+    },
+    "buero": {
+      "name": "Praxismanagement",
+      "aufgabe": "Dienstplan fertig machen",
+      "uhrStart": "22:45",
+      "hinweis": "Wer macht nächste Woche den Spätdienst? Fünf Namensschilder liegen im Büro verstreut, und jeder hat einen Sonderwunsch. Häng an jeden Wochentag ein Schild, bis alle zufrieden sind. Umhängen und tauschen darfst du, so oft du willst. Vorsicht, die Faxgeräte machen Überstunden.",
+      "auftrag": "Das erste Namensschild liegt gleich neben dir. Lies den Wunsch und häng es hinten an die Tafel.",
+      "titel": "Dienstplan: abgehakt!",
+      "text": "Es ist {uhr} Uhr. Der Dienstplan steht, und alle sind zufrieden. Er hält bestimmt bis morgen früh um acht.",
+      "treffer": {
+        "null": "Gemecker und Faxtreffer: null. Vorbildlich!",
+        "einer": "Gemecker und Faxtreffer: zusammen 1.",
+        "viele": "Gemecker und Faxtreffer: zusammen {zahl}."
       }
     },
     "anmeldung": {
