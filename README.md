@@ -1,15 +1,17 @@
 # Roboter rettet das Quartal (Arbeitstitel)
 
 Kleines 3D-Hüpfspiel im Browser. Das Praxisteam ist am Quartalsende völlig fertig und überlässt Klepi eine Aufgabenliste.
-Stand: Etappe 4, dazu die Aufgabenliste, die Patiententoilette und der Systemcheck als Übungslevel. Räume: Empfang (Systemcheck), Wartezimmer, Patiententoilette, Labor, Serverraum. Dazu ein Level-Editor.
+Stand: Etappe 4, dazu die Aufgabenliste, die Patiententoilette und der Systemcheck als Übungslevel. Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, Labor, Serverraum. Dazu ein Level-Editor.
 Reine statische Seite ohne Server, ohne Build-Schritt, ohne Tracking und Cookies. Der Spielstand bleibt im Browser.
 
 ## Lokal starten
 
-Ein Doppelklick auf `index.html` reicht nicht, Browser blockieren das. Im Projektordner einen kleinen Webserver starten:
+Unter Windows: Doppelklick auf `start.bat`. Das Spiel öffnet sich im Browser, das schwarze Fenster dabei offen lassen. Python muss installiert sein. `start.bat editor` öffnet den Level-Editor.
+
+Von Hand: Ein Doppelklick auf `index.html` reicht nicht, Browser blockieren das. Im Projektordner einen kleinen Webserver starten:
 
 ```powershell
-python -m http.server 8000 --bind 127.0.0.1
+python server.py
 ```
 
 Dann <http://localhost:8000> öffnen. Beenden mit Strg+C.
@@ -28,12 +30,20 @@ Sieht nach einer Änderung etwas alt aus oder startet nicht: Strg+F5 lädt alle 
 
 ## Systemcheck (Übungslevel)
 
-Beim ersten Start verabschiedet sich das Team, danach übt Klepi im Empfang alles einmal: laufen, umschauen, springen, klettern, Tür per Knopf öffnen, tragen, abhaken.
+Beim ersten Start läuft das so ab:
+
+1. Empfang, echte Praxis: Das Team verabschiedet sich, Klepi ist noch ausgeschaltet.
+2. Klepi fährt hoch: Die Kamera fliegt in sein Gesicht, seine Augen gehen an.
+3. Trainingsprogramm in seinem Kopf, eine Gitterwelt mit Zeichenregen: laufen, umschauen, springen, klettern, Firewall per Knopf abschalten, tragen, abhaken.
+4. Er wacht in der echten Praxis auf. Dort ist keine Zeit vergangen, jetzt geht es an die Liste.
+
+Abschied und Hochfahren überspringt die Leertaste.
 Erst dann ist die Aufgabenliste frei. „Systemcheck überspringen“ gibt sie sofort frei, wiederholen geht jederzeit über den ersten Eintrag der Liste.
 Wer schon einen Raum geschafft hat, muss den Systemcheck nicht machen. „Spielstand löschen“ setzt auch ihn zurück.
 
-- Texte, Lob und Abschied: `content/texte.json` unter `systemcheck`.
-- Raum: `levels/systemcheck.json`, eingetragen als `tutorial` in `levels/index.json`. Ohne diesen Eintrag startet das Spiel direkt mit der Liste.
+- Texte, Lob, Abschied und die Zeilen beim Hochfahren: `content/texte.json` unter `systemcheck`.
+- Trainingsprogramm: `levels/systemcheck.json`, eingetragen als `tutorial` in `levels/index.json`. Ohne diesen Eintrag startet das Spiel direkt mit der Liste.
+- Empfang für Abschied und Aufwachen: `levels/empfang.json`, eingetragen als `intro`. Soll der Abschied später ein gerenderter Film werden, ersetzt er in `main.js` die Funktion `sayGoodbye`.
 - Reihenfolge der Übungen: `steps` in der Level-Datei. `id` verweist auf den Text, `check` sagt, was verlangt wird: `walk`, `look`, `past` (dazu das Zeichen
   des Hindernisses, an dem er rechts vorbei sein muss), `open`, `deliver`, `finish`. Der Editor lässt `steps` unverändert; im Probespiel laufen die Übungen nicht mit.
 
@@ -115,7 +125,7 @@ Der Arbeitsstand bleibt im Browser erhalten. Nach dem Neuladen fragt Speichern w
 2. In `levels/index.json` eintragen. Die Reihenfolge dort ist die Reihenfolge auf der Aufgabenliste. Alle Räume sind frei wählbar.
 3. In `content/texte.json` unter `raeume` und in `content/lernen.json` einen Eintrag mit dem Dateinamen ohne `.json` anlegen.
 
-Zum Testen startet `index.html?raum=labor` direkt in einem Raum. `"theme": "labor"` im Level (im Editor: Wandfarbe) färbt die Wände.
+Zum Testen startet `index.html?raum=labor` direkt in einem Raum. `"theme": "labor"` im Level (im Editor: Wandfarbe) färbt die Wände. `"theme": "digital"` zeichnet den Raum als Gitterwelt: Alles Feste wird zu leuchtenden Kästen in den Farben der Farbregel, `gate` wird zur Firewall.
 
 Ein Level besteht aus Ebenen, jede Ebene aus gleich langen Textzeilen. Oben in der Karte ist hinten im Raum.
 Ebene 1 ist der Boden, Ebene 2 steht darauf, Ebene 3 darüber. Leerzeichen heißt leer.
@@ -192,6 +202,7 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `machines.js`, `tube-kinds.js`, `cable-kinds.js` | Zentrifugen und Fische; Röhrchensorten; Kabelsorten |
 | `input.js`, `camera.js` | Eingabe; Kamera |
 | `ui.js`, `style.css` | Oberfläche |
+| `digital-view.js` | Gitterwelt und Zeichenregen im Trainingsprogramm |
 | `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
