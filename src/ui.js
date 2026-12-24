@@ -175,6 +175,20 @@ export function createUi(texts, learning, tuning) {
       $('#hud').hidden = false;
       document.activeElement?.blur();
     },
+    /** Erzählszene: nur das Bild, Sprechblasen und der Hinweis zum Überspringen. */
+    showStory() {
+      ui.showGame();
+      $('#hud').hidden = true;
+      ui.hideToast();
+    },
+    /** Im Trainingsprogramm sehen die Anzeigen anders aus, und eine Uhr gibt es dort nicht. */
+    setDigital: (on) => document.body.classList.toggle('digital', on),
+    /** Schwarzes Bild mit Klepis Augen und einer Zeile Text, null öffnet den Blick wieder. */
+    boot(line) {
+      const box = $('#boot');
+      box.classList.toggle('on', !!line);
+      if (line) $('#boot-text').textContent = line;
+    },
     /** Liste der Übungen beim Systemcheck, null blendet sie aus. Sonst steht dort der Stand der Aufgabenliste. */
     setCheck(tutorial) {
       $('#check').hidden = !tutorial;

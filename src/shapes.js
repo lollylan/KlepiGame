@@ -19,6 +19,8 @@ export const LOOKS = {
   labor: { wall: '#e0b094', wallTop: '#b57a5c', wallLow: '#e8c4ae', floorA: '#eef1f0', floorB: '#dbe3e6' },
   serverraum: { wall: '#93a3ae', wallTop: '#5f7280', wallLow: '#b9c4cb', floorA: '#eceae2', floorB: '#dcdad0' },
   toilette: { wall: '#a9c3a0', wallTop: '#6d8c69', wallLow: '#c6d8c0', floorA: '#f0ede4', floorB: '#d9d8cd' },
+  // Im Inneren von Klepis Rechner, gezeichnet in digital-view.js
+  digital: { digital: true, wall: '#0d3b45', wallTop: '#19b9b4', wallLow: '#0d3b45', floorA: '#062430', floorB: '#082b38' },
 };
 
 export class ShapeBuilder {

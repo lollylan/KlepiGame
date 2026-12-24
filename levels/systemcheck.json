@@ -1,5 +1,6 @@
 {
-  "name": "Empfang",
+  "name": "Trainingsprogramm",
+  "theme": "digital",
   "cellSize": 1,
   "steps": [
     {"id": "laufen", "check": "walk"},
@@ -11,27 +12,16 @@
     {"id": "abhaken", "check": "finish"}
   ],
   "legend": {
-    "#": "wall",
-    "=": {"type": "wall", "height": 0.9},
-    "|": {"type": "wall", "height": 2.2},
-    "D": {"type": "wall", "decor": "door"},
-    "U": {"type": "wall", "decor": "clock"},
-    "P": {"type": "wall", "decor": "poster"},
-    "W": {"type": "window", "id": "fenster"},
+    "#": {"type": "wall", "height": 0.3},
+    "|": {"type": "wall", "height": 2},
     ".": "floor",
-    "T": "plant",
-    "g": "coatRack",
-    "l": "floorLamp",
-    "x": "paperBox",
-    "s": {"type": "chair", "back": false},
-    "E": {"type": "counter", "facing": "west"},
-    "B": {"type": "button", "id": "tueroeffner", "action": "open", "target": "schleuse"},
-    "G": {"type": "gate", "id": "schleuse", "facing": "west"},
+    "x": {"type": "brick", "height": 0.5},
+    "s": {"type": "brick", "height": 0.5},
+    "E": {"type": "brick", "height": 1.25},
+    "B": {"type": "button", "id": "schalter", "action": "open", "target": "firewall"},
+    "G": {"type": "gate", "id": "firewall", "facing": "west"},
     "a": "powerCell",
     "L": "chargeDock",
-    "1": {"type": "colleague", "order": 1},
-    "2": {"type": "colleague", "order": 2},
-    "3": {"type": "colleague", "order": 3},
     "R": "robotStart",
     "Z": "goal"
   },
@@ -47,14 +37,14 @@
       ".............................."
     ],
     [
-      "####D##U###WWW##P#######WW####",
-      "#T     g x     E  T |T      l#",
+      "##############################",
+      "#        x     E    |        #",
       "#        x     E    | L    a #",
-      "#    1 2 x    sE  B |        #",
+      "#        x    sE  B |        #",
       "#        x    sE    G     Z  #",
       "# R      x     E    G        #",
-      "#    3   x     E    G        #",
-      "=============================="
+      "#        x     E    G        #",
+      "##############################"
     ]
   ]
 }

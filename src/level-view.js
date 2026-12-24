@@ -6,6 +6,7 @@ import { FURNITURE } from './furniture.js';
 import { createCentrifugeView, createTubeViews } from './lab-view.js';
 import { createFishViews, createMagazineViews, createPlungerViews, createWaterView } from './bath-view.js';
 import { createColleagueViews, createDoorViews, createGateViews, createPowerCellViews } from './front-view.js';
+import { createDigitalRoom } from './digital-view.js';
 import { createCableViews, createFaxViews, createPowerView, drawPowerFloor } from './server-view.js';
 
 const TURN = Math.PI / 2;
@@ -13,13 +14,17 @@ const TURN = Math.PI / 2;
 export function createLevelView(level) {
   const cs = level.cellSize;
   const look = LOOKS[level.theme] ?? LOOKS.wartezimmer;
-  const group = new THREE.Group();
+  const shell = new THREE.Group();
+  const group = new THREE.Group(); // alles außer der leuchtenden Hülle im Trainingsprogramm
+  shell.add(group);
+  const digital = look.digital ? createDigitalRoom(level, shell) : null;
   const material = worldMaterial();
   const b = new ShapeBuilder();
   const clocks = [];
 
   for (const block of level.blocks) {
     const { type, x, z, y0, y1, facing, params, row, col } = block;
+    if (digital?.draws(block)) continue;
     if (type === 'floor' || type === 'virusFloor' || type === 'waterFloor') {
       const tile = (row + col) % 2 ? look.floorA : look.floorB;
       // Vom untersten Boden sieht man nur die Oberseite, Seitenflächen gäben sichtbare Fugen
@@ -37,7 +42,7 @@ export function createLevelView(level) {
   }
   // Wände als durchgehende Stücke, damit keine Fugen zu sehen sind
   const walls = new Map();
-  for (const w of level.blocks.filter((o) => o.type === 'wall')) {
+  for (const w of level.blocks.filter((o) => o.type === 'wall' && !digital)) {
     const h = w.def.visibleHeight(w.params) * cs;
     const key = `${w.y0}|${h}`;
     if (!walls.has(key)) walls.set(key, { h, y0: w.y0, cells: [] });
@@ -52,23 +57,28 @@ export function createLevelView(level) {
     }
   }
   const room = b.mesh(material);
-  group.add(room, createContactShadows(level)); // weiche Schatten, damit Möbel nicht zu schweben scheinen
+  group.add(room);
+  if (!digital) group.add(createContactShadows(level)); // weiche Schatten, damit Möbel nicht zu schweben scheinen
 
   const windows = level.windows.map((w) => ({ id: w.id, view: createWindow(w, cs, group, material, look) }));
   const buttons = new Map(level.buttons.map((btn) => [btn, createButton(btn, group, material)]));
   const list = level.goal && createChecklist(level.goal, group);
   const updates = [createCableViews(level, group, material), createPowerView(level, group), createFaxViews(level, group, material),
     createWaterView(level, group, material), createFishViews(level, group, material), createPlungerViews(level, group, material), createMagazineViews(level, group, material),
-    createDoorViews(level, group, material), createColleagueViews(level, group, material), createGateViews(level, group, material), createPowerCellViews(level, group, material)];
+    createDoorViews(level, group, material), createColleagueViews(level, group, material), digital ? () => {} : createGateViews(level, group, material), createPowerCellViews(level, group, material)];
   const tubes = createTubeViews(level, group, material);
   const centrifuges = level.blocks.filter((o) => o.type === 'centrifuge').map((o) => createCentrifugeView(o, cs, group, material));
-  for (const child of group.children) child.matrixAutoUpdate = child.userData.moves === true;
-  group.children.forEach((c) => c.updateMatrix());
+  for (const child of [...group.children, ...shell.children]) {
+    child.matrixAutoUpdate = child.userData.moves === true;
+    child.updateMatrix();
+  }
 
   return {
-    group,
-    /** state: { time, minutes, tasks, machines, power, faxes, water, robot, groundY, intro }. Im Editor gibt es nur time, minutes und tasks. */
+    group: shell,
+    /** state: { time, minutes, tasks, machines, power, faxes, water, robot, groundY, intro, reveal, center }. Im Editor gibt es nur time, minutes und tasks. */
     update(dt, state) {
+      digital?.update(dt, state);
+      group.visible = (state.reveal ?? 1000) > 6;
       for (const { id, view } of windows) view.update(dt, state.tasks.isOpen(id));
       for (const t of state.tasks.buttons) buttons.get(t.block)?.update(dt, t.pressed, state.tasks.isBusy(t), state.time);
       for (const c of clocks) c(state.minutes);
@@ -78,7 +88,8 @@ export function createLevelView(level) {
       for (const update of updates) update(dt, state);
     },
     dispose() {
-      group.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
+      digital?.dispose();
+      shell.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
     },
   };
 }

@@ -7,7 +7,7 @@
 
 export const FACINGS = { south: 0, east: 1, north: 2, west: 3 };
 export const WALL_HEIGHT = 3;
-export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer', toilette: 'Salbei' }; // Wandfarben, Werte in shapes.js
+export const THEMES = { wartezimmer: 'Türkis', labor: 'Pfirsich', serverraum: 'Schiefer', toilette: 'Salbei', digital: 'Trainingsprogramm' }; // Wandfarben, Werte in shapes.js
 export const BUTTON_ACTIONS = { ventilate: 'Fenster öffnen', slow: 'Zentrifugen bremsen', open: 'Schleusentür öffnen' }; // was ein Knopf auslöst, siehe tasks.js
 /** Ecken einer Fischstrecke, z. B. "right 3, left 2": abbiegen, dann so viele Felder weiter. */
 export const CORNERS = /^(left|right) [1-9]\d?(, (left|right) [1-9]\d?)*$/;

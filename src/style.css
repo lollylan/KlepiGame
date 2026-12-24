@@ -164,6 +164,35 @@ kbd svg { width: .8rem; height: .8rem; }
 }
 #speech::after { content: ''; position: absolute; left: calc(50% + var(--tip, 0px)); top: calc(100% - 1px); width: 1.2rem; height: .8rem; margin-left: -.6rem; background: var(--paper); clip-path: polygon(0 0, 100% 0, 35% 100%); }
 
+/* Trainingsprogramm in Klepis Kopf: dieselben Anzeigen, aber aus dem Rechner statt vom Notizblock */
+.digital { --neon: #6ff0e0; --panel: #05202c; }
+.digital .clock, .digital #tubes { display: none; }
+.digital #check, .digital #coach { color: #dffcf7; background: var(--panel); border: 1.5px solid #1c7f80; border-radius: 6px; box-shadow: 0 10px 26px rgb(0 8 14 / .5); }
+.digital #coach { transform: translateX(-50%); }
+.digital #coach p { font: 600 1.2rem/1.35 'Baloo 2', sans-serif; }
+.digital #check li[aria-current] { color: #04202a; background: var(--neon); }
+.digital #check svg path { stroke: var(--neon); }
+.digital #check [aria-current] svg path { stroke: #0a5f52; }
+.digital #coach.good { color: #04202a; background: var(--neon); border-color: var(--neon); }
+.digital #coach kbd { color: #dffcf7; background: #0c3a49; border-color: var(--neon); }
+.digital #tuning-toggle { color: #dffcf7; background: var(--panel); }
+.digital #tuning-toggle:hover { background: #0c3a49; }
+
+/* Klepi fährt hoch und wacht auf: zwei Lider, dazwischen leuchten seine Augen */
+#boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 2.2rem; overflow: hidden; visibility: hidden; transition: visibility 0s .7s; pointer-events: none; }
+#boot::before, #boot::after { content: ''; position: absolute; left: -10%; right: -10%; height: 62%; background: #03131c; transition: transform .7s var(--ease); }
+#boot::before { top: 0; border-radius: 0 0 50% 50% / 0 0 18% 18%; transform: translateY(-101%); }
+#boot::after { bottom: 0; border-radius: 50% 50% 0 0 / 18% 18% 0 0; transform: translateY(101%); }
+#boot.on { visibility: visible; transition-delay: 0s; }
+#boot.on::before, #boot.on::after { transform: none; transition-duration: .35s; }
+#boot .eyes, #boot p { position: relative; z-index: 1; opacity: 0; transition: opacity .15s; }
+#boot.on .eyes, #boot.on p { opacity: 1; transition: opacity .3s .3s; }
+#boot .eyes { display: flex; gap: 3.4rem; }
+#boot .eyes i { width: 3.4rem; height: 5rem; background: #6ff0e0; border-radius: 50%; }
+#boot.on .eyes i { animation: wake 1.3s .3s var(--ease) backwards; }
+@keyframes wake { 0% { transform: scaleY(.04); } 30% { transform: scaleY(.04); } 48% { transform: scaleY(.55); } 58% { transform: scaleY(.04); } }
+#boot p { font-size: 1.7rem; font-weight: 700; color: #dffcf7; }
+
 /* Einstellfeld */
 #tuning {
   position: fixed; right: 1rem; top: 4.4rem; width: 18.5rem; max-width: calc(100vw - 2rem); max-height: calc(100vh - 5.4rem); overflow: auto;
@@ -207,6 +236,7 @@ kbd svg { width: .8rem; height: .8rem; }
   #clear, #skip { margin-top: .4rem; }
   #check { top: 4.7rem; padding: .5rem .8rem .55rem .6rem; font-size: .92rem; }
   #coach p { font-size: 1.25rem; }
+  .digital #coach p { font-size: 1.1rem; }
   .sheet .letter p + p { margin-top: .15rem; }
   .tasks button { min-height: 1.85rem; }
   .controls { row-gap: .3rem; font-size: .88rem; }

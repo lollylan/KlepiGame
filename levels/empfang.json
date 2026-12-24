@@ -1,0 +1,45 @@
+{
+  "name": "Empfang",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.2},
+    "D": {"type": "wall", "decor": "door"},
+    "U": {"type": "wall", "decor": "clock"},
+    "P": {"type": "wall", "decor": "poster"},
+    "W": {"type": "window", "id": "fenster"},
+    ".": "floor",
+    "T": "plant",
+    "g": "coatRack",
+    "l": "floorLamp",
+    "s": "chair",
+    "E": {"type": "counter", "facing": "west"},
+    "1": {"type": "colleague", "order": 1},
+    "2": {"type": "colleague", "order": 2},
+    "3": {"type": "colleague", "order": 3},
+    "R": "robotStart",
+    "Z": "goal"
+  },
+  "layers": [
+    [
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      ".................."
+    ],
+    [
+      "###WWW###D##U#P###",
+      "#T ss  g       lT#",
+      "#             E  #",
+      "#        1 2  E  #",
+      "#             E  #",
+      "#     R   3   E  #",
+      "#           Z E  #",
+      "=================="
+    ]
+  ]
+}

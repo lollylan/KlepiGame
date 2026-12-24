@@ -118,10 +118,12 @@
       "Und danach die Liste, ja? Schönen Feierabend! Also uns, nicht dir."
     ],
     "abschiedUeberspringen": {"tasten": ["Leertaste"], "gamepad": "A", "text": "Abschied überspringen"},
+    "hochfahren": ["Klepi fährt hoch …", "Trainingsprogramm wird geladen …"],
+    "aufwachen": "Systemcheck bestanden. Augen auf!",
     "schritte": {
       "laufen": {
         "name": "Fahrwerk", "tasten": ["W", "A", "S", "D"], "gamepad": "linker Stick",
-        "text": "Dreh eine kleine Runde. Die Pfeiltasten gehen auch.",
+        "text": "Willkommen in deinem Kopf! Dreh eine kleine Runde. Die Pfeiltasten gehen auch.",
         "lob": "Rollt! Kein Quietschen, kein Eiern."
       },
       "umsehen": {
@@ -131,28 +133,28 @@
       },
       "springen": {
         "name": "Sprungfedern", "tasten": ["Leertaste"], "gamepad": "A",
-        "text": "Papierkram im Weg! Lauf nach rechts und spring über die Kartons.",
-        "lob": "Papierkram übersprungen. Davon träumt das ganze Team."
+        "text": "Lauf nach rechts und spring über die blauen Datenblöcke.",
+        "lob": "Übersprungen! So hüpfst du heute Nacht auch über den Papierkram."
       },
       "klettern": {
         "name": "Klettern", "tasten": ["Leertaste"], "gamepad": "A",
-        "text": "Der Tresen ist zu hoch für einen Sprung. Hüpf erst auf den Hocker. Lange drücken springt höher, und auf Blau kannst du stehen.",
+        "text": "Der hohe Block ist zu viel für einen Sprung. Hüpf erst auf den kleinen davor. Lange drücken springt höher, und auf Blau kannst du immer stehen.",
         "lob": "Oben drüber! Stufe für Stufe kommst du fast überall hin."
       },
       "knopf": {
-        "name": "Türöffner", "tasten": ["Leertaste"], "gamepad": "A",
-        "text": "Über die Schleusentür kommst du nicht. Hüpf auf den gelben Knopf, der öffnet sie.",
-        "lob": "Offen! Gelb heißt immer: Damit kannst du etwas tun."
+        "name": "Schalter", "tasten": ["Leertaste"], "gamepad": "A",
+        "text": "Über die Firewall kommst du nicht. Hüpf auf den gelben Knopf, der schaltet sie ab.",
+        "lob": "Firewall aus! Gelb heißt immer: Damit kannst du etwas tun."
       },
       "tragen": {
         "name": "Tragen", "tasten": [], "gamepad": "",
-        "text": "Dein Ersatzakku liegt hinten rechts in der Ecke. Lauf einfach hin, dann nimmst du ihn von selbst mit.",
+        "text": "Hinten rechts in der Ecke liegt ein Akku. Lauf einfach hin, dann nimmst du ihn von selbst mit.",
         "unterwegs": "Hab ihn! Bring ihn zur Ladestation, da, wo der gelbe Pfeil wippt.",
         "lob": "Klick, lädt! Volle Energie für die Nachtschicht."
       },
       "abhaken": {
         "name": "Abhaken", "tasten": [], "gamepad": "",
-        "text": "Alle Systeme laufen. Geh zum leuchtenden Klemmbrett und hake den Check ab.",
+        "text": "Alle Systeme laufen. Geh zum leuchtenden Klemmbrett und hake den Check ab, dann wachst du auf.",
         "lob": "Klepi ist hochgefahren!"
       }
     }
@@ -163,9 +165,9 @@
       "aufgabe": "Systemcheck durchführen",
       "uhrStart": "17:50",
       "knopf": "Klepi einschalten",
-      "hinweis": "Das Team geht gleich nach Hause. Bevor du dich an die Liste machst, fährst du hoch und probierst einmal alles aus.",
+      "hinweis": "Das Team geht gleich nach Hause. Dann fährst du hoch und übst erst einmal in deinem Kopf, bevor es an die Liste geht.",
       "titel": "Klepi ist hochgefahren!",
-      "text": "Es ist {uhr} Uhr. Alle Systeme laufen, das Team ist weg, und die Praxis gehört dir. Jetzt die Liste!",
+      "text": "Geübt hast du nur in deinem Kopf, in der Praxis ist es immer noch {uhr} Uhr. Das Team ist weg, jetzt gehört sie dir. Auf zur Liste!",
       "treffer": null
     },
     "wartezimmer": {

@@ -19,8 +19,8 @@ async function get(path) {
   return readJson(await response.text());
 }
 export const listRooms = async () => {
-  const { tutorial, rooms } = await get('levels/index.json');
-  return tutorial ? [tutorial, ...rooms] : rooms;
+  const { intro, tutorial, rooms } = await get('levels/index.json');
+  return [intro, tutorial, ...rooms].filter(Boolean);
 };
 export const loadRoom = (file) => get(`levels/${file}`);
 export const loadGameSettings = () => get('content/spiel.json');

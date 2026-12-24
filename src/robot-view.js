@@ -57,6 +57,8 @@ export async function createRobotView(config) {
   let lastSpeed = 0;
   let lastFall = 0;
   let idleTime = 0;
+  let awake = true;
+  let droop = 0; // 1 = ausgeschaltet: Kopf und Fühler hängen
 
   let stretch = 0; // > 0 gestreckt, < 0 gestaucht
   let stretchSpeed = 0;
@@ -68,6 +70,8 @@ export async function createRobotView(config) {
     root,
     jumped() { stretchSpeed = 4.2; },
     landed(speed) { stretchSpeed = -Math.min(5, speed * 0.42); },
+    /** Ausgeschaltet lässt er Kopf und Fühler hängen. now: ohne Übergang. */
+    setAwake(on, now = false) { awake = on; if (now) droop = on ? 0 : 1; },
     reset() { stretch = -0.35; stretchSpeed = 0; },
     update(dt, position, player, tempo) {
       root.position.copy(position);
@@ -91,8 +95,9 @@ export async function createRobotView(config) {
       roll += (THREE.MathUtils.clamp(-turnRate * 0.03, -0.18, 0.18) - roll) * ease;
 
       if (!mixer) {
+        droop += ((awake ? 0 : 1) - droop) * (1 - Math.exp(-dt * 5));
         idleTime += dt;
-        const still = 1 - ratio;
+        const still = (1 - ratio) * (1 - droop);
         const push = THREE.MathUtils.clamp((speed - lastSpeed) * 0.5 + (player.vel.y - lastFall) * 0.22, -3, 3);
         lastSpeed = speed;
         lastFall = player.vel.y;
@@ -105,8 +110,8 @@ export async function createRobotView(config) {
           swing.x = THREE.MathUtils.clamp(swing.x + swing.vx * h, -0.8, 0.8);
           swing.z = THREE.MathUtils.clamp(swing.z + swing.vz * h, -0.8, 0.8);
         }
-        antennas.forEach((a, i) => a.rotation.set(swing.x, 0, swing.z + (i ? 1 : -1) * (0.1 + Math.sin(idleTime * 1.7 + i) * 0.05)));
-        head?.rotation.set(-swing.x * 0.15, Math.sin(idleTime * 0.7) * 0.25 * still, Math.sin(idleTime * 0.45) * 0.06 * still);
+        antennas.forEach((a, i) => a.rotation.set(swing.x + droop * 0.9, 0, swing.z + (i ? 1 : -1) * (0.1 + droop * 0.5 + Math.sin(idleTime * 1.7 + i) * 0.05 * (1 - droop))));
+        head?.rotation.set(droop * 0.3 - swing.x * 0.15, Math.sin(idleTime * 0.7) * 0.25 * still, Math.sin(idleTime * 0.45) * 0.06 * still);
       }
 
       if (mixer) {

@@ -12,6 +12,7 @@ import { createUi, showError } from './ui.js';
 import { createTutorial } from './tutorial.js';
 import { farewellLength, speakerAt } from './front-view.js';
 import { createTuning, progress } from './storage.js';
+import { VOID } from './digital-view.js';
 import { startLoop } from './loop.js';
 import { robotShadow } from './shapes.js';
 import { WARN_TIME } from './enemies.js';
@@ -26,6 +27,8 @@ const LINES = {
   powerCell: { take: 'akkuGenommen', put: 'akkuLaedt', all: 'alleAkkus', open: 'akkuFehlt' },
   magazine: { put: 'zeitschriftenAbgelegt', all: 'alleZeitschriften', open: 'zeitschriftenFehlen' },
 };
+const BOOT_ZOOM = 1.1;  // Sekunden, die die Kamera in Klepis Gesicht fliegt
+const WORLD = 34;       // Radius, bei dem das ganze Trainingsprogramm zu sehen ist
 const NO_INTENT = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
 
 async function loadJson(path) {
@@ -87,22 +90,33 @@ async function main() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#1f3d57');
-  scene.add(new THREE.HemisphereLight('#fff6e6', '#8fa9bd', 2.1));
+  const sky = new THREE.HemisphereLight('#fff6e6', '#8fa9bd', 2.1);
   const lamp = new THREE.DirectionalLight('#fff1d8', 1.7);
   lamp.position.set(-4, 9, 6);
-  scene.add(lamp, robot.root);
+  scene.add(sky, lamp, robot.root);
+  /** Im Trainingsprogramm ist es dunkel, nur Klepi und die Dinge zum Anfassen sind beleuchtet. */
+  function setMood(digital) {
+    scene.background.set(digital ? VOID : '#1f3d57');
+    sky.color.set(digital ? '#f1fffc' : '#fff6e6');
+    sky.groundColor.set(digital ? '#2c6b78' : '#8fa9bd');
+    sky.intensity = digital ? 2 : 2.1;
+    lamp.intensity = digital ? 1.6 : 1.7;
+    ui.setDigital(digital);
+  }
 
   // ---------- Räume ----------
   const rooms = index.rooms.map((file) => ({ file, id: file.replace(/\.json$/, '') }));
   // Der Systemcheck steht oben auf der Liste. Erst danach (oder nach Überspringen) sind die Aufgaben frei.
   const checkRoom = index.tutorial ? { file: index.tutorial, id: index.tutorial.replace(/\.json$/, '') } : null;
+  // Der Systemcheck hat zwei Räume: Die Bühne ist die echte Praxis (Abschied und Aufwachen), geübt wird im Trainingsprogramm.
+  const stageFile = checkRoom && index.intro;
   const wish = new URLSearchParams(location.search).get('raum'); // z. B. index.html?raum=labor zum Testen
   const isBooted = () => !checkRoom || !!progress.check() || rooms.some((r) => r.id === wish);
   const textOf = (id) => ({ name: id, ...texts.raeume[id] });
   const finishedRooms = () => rooms.filter((r) => progress.parts().includes(r.id));
-  let room = null; // { id, sim, levelView, virusView }
+  let room = null; // { id, stage, sim, levelView, virusView }
 
-  function enter(level) {
+  function enter(level, id = level.id, stage = false) {
     if (room) {
       scene.remove(room.levelView.group, room.virusView.group);
       room.levelView.dispose();
@@ -110,11 +124,26 @@ async function main() {
       room.sim.dispose();
     }
     const sim = createSimulation(level);
-    room = { id: level.id, sim, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
+    room = { id, stage, sim, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
     scene.add(room.levelView.group, room.virusView.group);
+    setMood(level.theme === 'digital');
+    if (stage) setStage(sim);
+    robot.setAwake(!stage, true);
+    intro = 0;
+    reveal = revealGoal = WORLD;
     offerRooms();
-    clockStart = toMinutes(textOf(level.id).uhrStart ?? '18:00');
+    clockStart = toMinutes(textOf(id).uhrStart ?? '18:00');
     played = 0;
+  }
+  /** In der echten Praxis schaut Klepi zur Kamera, und die Liste leuchtet erst, wenn er wach ist. */
+  function setStage(sim) {
+    sim.player.heading = 0.35;
+    sim.tasks.hold = true;
+  }
+  /** Lädt einen Raum für den Startzettel. Beim Systemcheck ist das die Bühne. */
+  async function show(target) {
+    const stage = target === checkRoom && !!stageFile;
+    enter(await loadLevel(stage ? stageFile : target.file), target.id, stage);
   }
   let loading = false;
   /** Lädt einen Raum; done läuft danach. Ein zweiter Klick währenddessen zählt nicht. */
@@ -122,16 +151,19 @@ async function main() {
     if (loading) return;
     loading = true;
     try {
-      if (room?.id !== target.id) enter(await loadLevel(target.file));
+      if (room?.id !== target.id) await show(target);
       done?.();
     } catch (error) {
-      showError(error);
-      console.error(error);
+      fail(error);
     } finally {
       loading = false;
     }
   }
   /** Die Aufgabenliste: ein Eintrag je Raum, die Reihenfolge ist frei. */
+  function fail(error) {
+    showError(error);
+    console.error(error);
+  }
   const listTasks = () => rooms.map((r) => ({ id: r.id, ...textOf(r.id), done: finishedRooms().includes(r) }));
   const listAll = () => [
     ...(checkRoom ? [{ id: checkRoom.id, ...textOf(checkRoom.id), done: progress.check() === 'fertig' }] : []),
@@ -156,7 +188,7 @@ async function main() {
   const clockEnd = toMinutes(game.uhrEnde) || 1439;
   let clockStart = 1080;
 
-  let state = 'menu'; // menu, playing, finished
+  let state = 'menu'; // menu, farewell, boot, playing, finished
   let played = 0;
   let time = 0;
   let virusHits = 0;
@@ -167,11 +199,43 @@ async function main() {
   let controls = null;
   let tutorial = null;    // nur im Systemcheck
   let coachKey = '';
-  let intro = Infinity;   // Sekunden seit Beginn des Abschieds, Infinity heißt: Das Team ist gegangen
-  let introEnd = 0;
+  let intro = 0;          // Sekunden seit Beginn des Abschieds, Infinity heißt: Das Team ist gegangen
+  let zoom = 0;           // 0 bis 1: Flug in Klepis Gesicht
+  let reveal = WORLD;     // Radius der sichtbaren Welt im Trainingsprogramm
+  let revealGoal = WORLD;
+  let skipPause = null;
+  let frame = 0;          // Dauer des letzten Bildes
   let intent = NO_INTENT;
   const shown = new THREE.Vector3(); // Position zwischen zwei Rechenschritten, für ruckelfreie Anzeige
   const minutes = () => Math.min(clockEnd, clockStart + played * game.spielminutenProSekunde);
+
+  const eye = new THREE.Vector3();
+  const gaze = new THREE.Vector3();
+  const from = new THREE.Vector3();
+  const lookingAt = new THREE.Vector3();
+  /** Kamera in der echten Praxis: neben dem Zettel, beim Abschied näher dran, zuletzt in Klepis Gesicht. */
+  function stageCamera() {
+    const { x, z } = room.sim.level.start;
+    const telling = state === 'farewell' || state === 'boot';
+    if (telling) {
+      eye.set(x + 2.6, 3.6, z + 6.4);
+      gaze.set(x + 2.4, 1, z - 1.2);
+    } else {
+      eye.set(x - 1.4 + Math.sin(time * 0.15) * 0.5, 7.4, z + 8.3);
+      gaze.set(x - 0.6, 0.2, z - 1.3);
+    }
+    if (zoom > 0) {
+      const t = zoom * zoom * (3 - 2 * zoom);
+      const { heading } = room.sim.player;
+      eye.lerp(from.set(x + Math.sin(heading) * 0.75, 1, z + Math.cos(heading) * 0.75), t);
+      gaze.lerp(from.set(x, 0.95, z), Math.min(1, t * 1.6));
+    }
+    // Zwischen Zettel und Abschied fährt die Kamera, sonst steht sie
+    const follows = state === 'farewell' && intro < 2.5 ? 1 - Math.exp(-frame * 3) : 1;
+    follow.camera.position.lerp(eye, follows);
+    lookingAt.lerp(gaze, follows);
+    follow.camera.lookAt(lookingAt);
+  }
 
   const showTubes = () => ui.setTubes(tutorial ? [] : room.sim.tasks.items);
 
@@ -181,7 +245,7 @@ async function main() {
   /** Sprechblase über der Person, die sich gerade verabschiedet. */
   function showFarewell() {
     const people = colleagues();
-    const who = state === 'playing' ? speakerAt(intro, people.length) : -1;
+    const who = state === 'farewell' ? speakerAt(intro, people.length) : -1;
     const line = who < 0 ? null : texts.systemcheck.abschied[who];
     if (!line) return ui.speech(null);
     spot.set(people[who].x, people[who].y0 + 2.15, people[who].z).project(follow.camera);
@@ -192,17 +256,83 @@ async function main() {
     const { current, praising } = tutorial;
     const pad = input.device === 'pad';
     const carrying = !!room.sim.tasks.carried;
-    const key = [intro < introEnd, current.id, praising, pad, carrying, tutorial.steps.map((s) => s.done)].join();
+    const key = [current.id, praising, pad, carrying, tutorial.steps.map((s) => s.done)].join();
     if (key === coachKey) return;
     coachKey = key;
     ui.setCheck(tutorial);
     const step = texts.systemcheck.schritte[current.id];
-    if (intro < introEnd) ui.coach(texts.systemcheck.abschiedUeberspringen, pad);
-    else if (praising) ui.coach({ text: step.lob }, pad, true);
+    if (praising) ui.coach({ text: step.lob }, pad, true);
     else ui.coach(carrying && step.unterwegs ? { text: step.unterwegs } : step, pad);
   }
 
+  /** Wartet, bis die Zeit um ist oder jemand springt. */
+  const pause = (seconds) => new Promise((resolve) => {
+    const done = () => { clearTimeout(timer); skipPause = null; resolve(); };
+    const timer = setTimeout(done, seconds * 1000);
+    skipPause = done;
+  });
+  /** Erster Teil des Systemchecks, in der echten Praxis. Diese Szene kann später ein gerenderter Film ersetzen. */
+  async function sayGoodbye() {
+    room.sim.restart();
+    setStage(room.sim);
+    robot.setAwake(false, true);
+    tutorial = null;
+    state = 'farewell';
+    intro = zoom = 0;
+    input.setEnabled(true);
+    ui.showStory();
+    ui.coach(texts.systemcheck.abschiedUeberspringen, input.device === 'pad');
+    const level = loadLevel(checkRoom.file);
+    await pause(farewellLength(colleagues().length));
+    await bootUp(await level);
+  }
+  /** Klepi geht an: Flug in sein Gesicht, Augen auf, und das Trainingsprogramm baut sich um ihn herum auf. */
+  async function bootUp(level) {
+    state = 'boot';
+    ui.speech(null);
+    ui.setCheck(null);
+    robot.setAwake(true);
+    await pause(BOOT_ZOOM);
+    for (const [i, line] of texts.systemcheck.hochfahren.entries()) {
+      ui.boot(line);
+      await pause(i ? 1.2 : 1.6);
+      if (i) continue;
+      enter(level, checkRoom.id); // hinter dem schwarzen Bild
+      reveal = 0;
+      revealGoal = 0;
+    }
+    ui.boot(null);
+    start();
+    reveal = 0;
+    revealGoal = WORLD;
+  }
+  /** Nach dem Systemcheck: Die Gitterwelt zieht sich zusammen, und Klepi wacht in der echten Praxis auf. */
+  async function wakeUp(result) {
+    const stage = loadLevel(stageFile);
+    await pause(1.3);
+    revealGoal = 0;
+    await pause(0.8);
+    ui.setCheck(null);
+    ui.boot(texts.systemcheck.aufwachen);
+    await pause(1.5);
+    enter(await stage, checkRoom.id, true);
+    intro = Infinity;
+    zoom = 0;
+    room.sim.tasks.hold = false;
+    robot.setAwake(true, true);
+    ui.boot(null);
+    await pause(0.7);
+    robot.jumped();
+    await pause(0.5);
+    ui.showEnd(result());
+  }
+
   function play() {
+    if (state === 'farewell' || state === 'boot') return;
+    if (room.stage) sayGoodbye().catch(fail);
+    else start();
+  }
+  function start() {
     const { sim } = room;
     const { player } = sim;
     sim.restart();
@@ -214,9 +344,9 @@ async function main() {
     follow.snap(shown, player, tuning.values);
     input.setEnabled(true);
     ui.showGame();
+    ui.boot(null);
     tutorial = !probe && room.id === checkRoom?.id && sim.level.steps ? createTutorial(sim.level) : null;
-    introEnd = tutorial && colleagues().length ? farewellLength(colleagues().length) : 0;
-    intro = tutorial ? 0 : Infinity;
+    reveal = revealGoal = WORLD;
     coachKey = '';
     ui.setCheck(tutorial);
     showDone();
@@ -239,8 +369,11 @@ async function main() {
     else progress.add(room.id);
     showDone();
     const next = nextRoom();
-    const result = { roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, tasks: listAll(), choose: (id) => open(roomById(id), play) };
-    setTimeout(() => ui.showEnd(result), 900);
+    const result = () => ({ roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, tasks: listAll(), choose: (id) => open(roomById(id), play) });
+    if (tutorial && stageFile) {
+      played = 0; // in der Praxis ist keine Zeit vergangen
+      wakeUp(result).catch(fail);
+    } else setTimeout(() => ui.showEnd(result()), 900);
   }
   /** Die nächste offene Aufgabe auf der Liste, nach dem Ende geht es oben weiter. */
   function nextRoom() {
@@ -317,7 +450,7 @@ async function main() {
     enter(parseLevel(probe.json, probe.file));
   } else {
     const first = roomById(wish) ?? (isBooted() ? null : checkRoom) ?? rooms.find((r) => !finishedRooms().includes(r)) ?? rooms[0];
-    enter(await loadLevel(first.file));
+    await show(first);
   }
 
   startLoop({
@@ -334,19 +467,23 @@ async function main() {
       };
       time += dt;
       if (state === 'playing') played += dt;
-      if (state === 'playing' && intro < introEnd) {
-        // Während des Abschieds steht Klepi noch still, Springen überspringt ihn
-        intro = controls.jumpPressed ? introEnd : intro + dt;
-        intent = NO_INTENT;
-        if (intro >= introEnd) { intro = Infinity; robot.jumped(); }
+      if (state === 'farewell' || state === 'boot') {
+        // Klepi steht noch still, Springen überspringt
+        intent = { ...NO_INTENT };
+        if (controls.jumpPressed) skipPause?.();
       }
+      if (state === 'farewell') intro += dt;
+      if (state === 'boot' && room.stage) zoom = Math.min(1, zoom + dt / BOOT_ZOOM);
+      // Aufbauen gemächlich, zusammenziehen schnell
+      const speed = revealGoal > reveal ? 1.5 + reveal * 1.7 : 6 + reveal * 4;
+      reveal = revealGoal > reveal ? Math.min(revealGoal, reveal + dt * speed) : Math.max(revealGoal, reveal - dt * speed);
     },
     step() {
       const { player, virusField } = room.sim;
       const events = room.sim.step(intent, tuning.values);
       intent.jumpPressed = false;
       if (state !== 'playing') return;
-      if (tutorial && intro >= introEnd) {
+      if (tutorial) {
         const left = tutorial.update(STEP, room.sim, follow.yaw);
         if (left?.check === 'look') follow.center(); // sonst stimmt „nach rechts“ im nächsten Hinweis nicht
       }
@@ -358,6 +495,7 @@ async function main() {
       wasAiring = airing;
     },
     render(dt, alpha) {
+      frame = dt;
       const { player, virusField, tasks, machines, power, faxes, water } = room.sim;
       shown.set(
         THREE.MathUtils.lerp(player.prev.x, player.pos.x, alpha),
@@ -365,17 +503,12 @@ async function main() {
         THREE.MathUtils.lerp(player.prev.z, player.pos.z, alpha),
       );
       const center = shown.y;
-      if (state === 'menu') {
+      if (room.stage) {
+        stageCamera();
+      } else if (state === 'menu') {
         // Blick in den ganzen Raum, solange der Zettel zu sehen ist
-        const { start } = room.sim.level;
-        if (room.id === checkRoom?.id) {
-          // Klepi und das Team rechts neben dem Zettel
-          follow.camera.position.set(start.x - 1.4 + Math.sin(time * 0.15) * 0.5, 7.4, 9.8);
-          follow.camera.lookAt(start.x - 0.6, 0.2, 0.2);
-        } else {
-          follow.camera.position.set(-5.5 + Math.sin(time * 0.15) * 0.8, 9.5, 14.5);
-          follow.camera.lookAt(-3.6, 0, 0.5);
-        }
+        follow.camera.position.set(-5.5 + Math.sin(time * 0.15) * 0.8, 9.5, 14.5);
+        follow.camera.lookAt(-3.6, 0, 0.5);
       } else {
         follow.update(dt, shown, player, controls, tuning.values);
       }
@@ -384,18 +517,19 @@ async function main() {
       robotShadow.value.set(shown.x, shown.y, shown.z, 0.36);
       robot.update(dt, shown, player, tuning.values.tempo);
       robot.root.visible = state === 'menu' || follow.distance > 1; // sonst steckt die Kamera im Roboter
-      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, robot: shown, groundY, intro: state === 'menu' ? 0 : intro });
+      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, robot: shown, groundY, intro, reveal, center: reveal < WORLD ? shown : undefined });
       room.virusView.update(time, shown);
       shown.y = center;
       if (state === 'playing') {
         ui.setTime(minutes());
-        if (tutorial) { showCoach(); showFarewell(); }
+        if (tutorial) showCoach();
         ui.setTimer([
           { left: virusField.airing, total: virusField.airingTotal, label: 'fensterOffen', ending: 'virenKommen', danger: true },
           { left: machines.slowLeft, total: machines.slowTotal, label: 'gebremst', ending: 'gleichSchnell' },
           { left: faxes.jamLeft, total: faxes.jamTotal, label: 'papierstau', ending: 'faxErwacht', danger: true },
         ], WARN_TIME);
       }
+      if (state === 'farewell') showFarewell();
       quality(dt); // vor dem Zeichnen: Eine neue Auflösung leert die Zeichenfläche
       renderer.render(scene, follow.camera);
     },
