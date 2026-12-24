@@ -1,0 +1,65 @@
+{
+  "start": {
+    "titel": "Roboter rettet das Quartal",
+    "zettel": [
+      "Lieber Klepi,",
+      "wir sind dann mal weg. Um Mitternacht muss die Abrechnung raus, aber die Datei liegt in drei Teilen in der Praxis herum.",
+      "Teil 1 ist im Wartezimmer, hinten rechts. Auf dem Boden sitzen Viren! Stühle, Tische und Zeitschriften sind sicher. Der gelbe Knopf öffnet das Fenster.",
+      "Danke! Dein Praxisteam"
+    ],
+    "laufen": "Laufen",
+    "springen": "Springen (halten: höher)",
+    "kamera": "Kamera drehen, geht auch mit der Maus",
+    "gamepad": "Gamepad: linker Stick und unterste Taste (A oder Kreuz)",
+    "knopf": "Schicht beginnen",
+    "schonGeschafft": "Teil 1 hast du schon einmal gerettet.",
+    "loeschen": "Spielstand löschen",
+    "touch": "Dieses Spiel braucht zurzeit eine Tastatur oder ein Gamepad."
+  },
+  "anzeige": {
+    "teile": "Abrechnung",
+    "fensterOffen": "Fenster offen",
+    "virenKommen": "Gleich kommen die Viren zurück!",
+    "regler": "Einstellfeld"
+  },
+  "meldungen": {
+    "auftrag": "Hüpf über Stühle und Zeitschriften zum gelben Knopf hinten links.",
+    "lueften": "Fenster auf, Viren raus! Jetzt schnell über den Boden zu Teil 1.",
+    "vorbei": "Fenster zu, Viren wieder da. Der Knopf geht beliebig oft.",
+    "virus": [
+      "Hatschi! Der Boden war besetzt. Bleib auf den Möbeln.",
+      "Die Viren hatten keinen Termin. Du bei ihnen auch nicht.",
+      "Neuer Versuch! Der Schatten unter dir zeigt, wo du landest.",
+      "Kurz desinfiziert, weiter geht’s.",
+      "Die waren zuerst da. Stühle sind frei!"
+    ],
+    "gefallen": "Hoppla, das war außerhalb der Sprechzeiten. Weiter geht’s."
+  },
+  "abschluss": {
+    "titel": "Teil 1 ist gerettet!",
+    "text": "Es ist {uhr} Uhr. Fehlen noch zwei Teile, ein Kaffee und jemand, der das Fenster wieder zumacht.",
+    "viren": { "null": "Virenkontakte: keiner. Vorbildlich!", "einer": "Virenkontakte: einer.", "viele": "Virenkontakte: {zahl}." },
+    "weiter": "Das Labor ist noch abgeschlossen. Es kommt in einer späteren Etappe.",
+    "knopf": "Nochmal spielen"
+  },
+  "regler": {
+    "titel": "Einstellfeld",
+    "hinweis": "Wirkt sofort. Taste T blendet das Feld ein und aus.",
+    "tempo": ["Tempo", "Felder/s"],
+    "sprunghoehe": ["Sprunghöhe", "Felder"],
+    "schwerkraft": ["Schwerkraft", "Felder/s²"],
+    "kameraabstand": ["Kameraabstand", "Felder"],
+    "fein": "Feinheiten",
+    "kamerawinkel": ["Kamerawinkel", "Grad"],
+    "griffigkeit": ["Griffigkeit", "Felder/s²"],
+    "kulanzzeit": ["Kulanz nach der Kante", "s"],
+    "vormerkzeit": ["Sprung vormerken", "s"],
+    "sprungweite": "Sprungweite: etwa {weite} Felder",
+    "kopieren": "Werte kopieren",
+    "kopiert": "Kopiert",
+    "kopierenFehler": "Kopieren gesperrt, bitte Datei speichern",
+    "speichern": "Datei speichern",
+    "zuruecksetzen": "Zurücksetzen",
+    "schliessen": "Einstellfeld schließen"
+  }
+}

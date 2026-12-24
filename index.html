@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Sicherheitsregel: Die Seite darf nichts von fremden Servern laden und nichts dorthin senden. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:">
+  <title>Roboter rettet das Quartal</title>
+  <meta name="description" content="Kleines 3D-Hüpfspiel: Ein Roboter rettet nach Feierabend die Quartalsabrechnung der Hausarztpraxis.">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="./assets/fonts/baloo-2-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./src/style.css">
+  <!-- Bibliotheken liegen fest im Projekt: three 0.188.0, @dimforge/rapier3d-compat 0.21.0 -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/",
+      "@dimforge/rapier3d-compat": "./vendor/rapier/rapier.mjs"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-label="Spielfeld: Wartezimmer der Praxis"></canvas>
+
+  <div id="hud" hidden>
+    <div class="clock">
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="22" class="clock-face"/>
+        <path d="M24 5v4M24 39v4M5 24h4M39 24h4" class="clock-tick"/>
+        <path id="hour" d="M24 25V14" class="clock-hour"/>
+        <path id="minute" d="M24 26V9" class="clock-minute"/>
+      </svg>
+      <time id="time">18:00</time>
+    </div>
+    <div class="parts"><span id="parts-label"></span><span id="parts" class="parts-row"></span></div>
+    <div id="airing" hidden>
+      <span id="airing-label"></span>
+      <div class="airing-track"><div id="airing-bar"></div></div>
+    </div>
+  </div>
+  <button id="tuning-toggle" type="button" hidden><kbd>T</kbd> <span></span></button>
+  <p id="toast" role="status"></p>
+
+  <main id="start" class="sheet" hidden>
+    <h1></h1>
+    <div class="letter"></div>
+    <dl class="controls">
+      <dt><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="keys arrows" aria-label="Pfeiltasten"></span></dt><dd data-text="laufen"></dd>
+      <dt><kbd class="wide">Leertaste</kbd></dt><dd data-text="springen"></dd>
+      <dt><span class="keys"><kbd>Q</kbd><kbd>E</kbd></span></dt><dd data-text="kamera"></dd>
+    </dl>
+    <p class="gamepad" data-text="gamepad"></p>
+    <p class="touch" data-text="touch"></p>
+    <button id="play" class="primary" type="button"></button>
+    <p id="saved" hidden><span></span> <button id="clear" class="link" type="button"></button></p>
+  </main>
+
+  <section id="end" class="sheet" aria-labelledby="end-title" hidden>
+    <div id="document" aria-hidden="true"></div>
+    <h2 id="end-title"></h2>
+    <p id="end-text"></p>
+    <p id="end-virus"></p>
+    <div id="learn"><h3></h3><p></p></div>
+    <button id="again" class="primary" type="button"></button>
+    <p id="end-next"></p>
+  </section>
+
+  <aside id="tuning" aria-labelledby="tuning-title" hidden></aside>
+
+  <div id="loading" role="status">Praxis wird aufgeschlossen …</div>
+  <div id="error" role="alert" hidden><h2>Das Spiel konnte nicht starten</h2><pre></pre></div>
+
+  <noscript>Dieses Spiel braucht JavaScript.</noscript>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('loading').hidden = true;
+      var box = document.getElementById('error');
+      box.hidden = false;
+      box.querySelector('pre').textContent = 'Die Datei wurde per Doppelklick geöffnet. Browser erlauben das für dieses Spiel nicht.\nBitte über einen lokalen Webserver starten, siehe README.md.';
+    }
+  </script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

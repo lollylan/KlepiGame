@@ -1,0 +1,156 @@
+/* Leitidee der Oberfläche: der Übergabezettel, den das Team dem Roboter hinterlassen hat. */
+@font-face { font-family: 'Baloo 2'; src: url('../assets/fonts/baloo-2-latin-wght-normal.woff2') format('woff2'); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: 'Patrick Hand'; src: url('../assets/fonts/patrick-hand-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  --ink: #16324f;
+  --ink-soft: #3f5a76;
+  --paper: #fffdf4;
+  --note: #ffe9a3;
+  --action: #ffc531;
+  --action-dark: #f0ae0c;
+  --virus: #b0206a;
+  --shadow: 0 14px 34px rgb(8 22 38 / .34), 0 2px 6px rgb(8 22 38 / .2);
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  font-family: 'Baloo 2', sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  color: var(--ink);
+  accent-color: var(--action);
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+::selection { background: var(--action); color: var(--ink); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+html, body { height: 100%; overflow: hidden; background: #1f3d57; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+h1, h2, h3 { line-height: 1.02; text-wrap: balance; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+kbd {
+  display: inline-grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding: 0 .4rem;
+  font: 700 .85rem/1 'Baloo 2', sans-serif; color: var(--ink); background: var(--paper);
+  border: 1.5px solid var(--ink); border-bottom-width: 3px; border-radius: 6px;
+}
+kbd svg { width: .8rem; height: .8rem; }
+
+/* Zettel: Start und Abschluss */
+.sheet {
+  position: fixed; left: clamp(1rem, 5vw, 5rem); top: 50%; width: min(29rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem);
+  overflow: auto; padding: 1.9rem 2.1rem 1.6rem; background: var(--note); border-radius: 3px 3px 26px 3px; box-shadow: var(--shadow);
+  transform: translateY(-50%) rotate(-1.2deg); scrollbar-color: var(--ink-soft) transparent; scrollbar-width: thin;
+  animation: stick .55s var(--ease);
+}
+@keyframes stick { from { transform: translateY(-44%) rotate(2.5deg) scale(1.05); box-shadow: 0 40px 70px rgb(8 22 38 / .2); } }
+.sheet h1 { font-size: 2.7rem; font-weight: 800; letter-spacing: -.025em; }
+.sheet h2 { font-size: 2.3rem; font-weight: 800; letter-spacing: -.02em; margin-bottom: .6rem; }
+.letter { font: 1.24rem/1.32 'Patrick Hand', cursive; margin: .9rem 0 1.2rem; }
+.letter p + p { margin-top: .4rem; }
+.letter p:last-child { text-align: right; }
+.controls { display: grid; grid-template-columns: auto 1fr; gap: .5rem .9rem; align-items: center; font-size: .95rem; line-height: 1.2; }
+.controls dt { display: flex; gap: .5rem; }
+.controls dd { padding: 0; }
+.keys { display: inline-flex; gap: .18rem; }
+.gamepad, .touch { margin-top: .7rem; font-size: .9rem; color: var(--ink-soft); }
+.touch { display: none; color: var(--virus); font-weight: 700; }
+@media (hover: none) and (pointer: coarse) { .touch { display: block; } }
+
+.primary {
+  display: block; width: 100%; margin-top: 1.2rem; padding: .7rem 1.4rem .6rem; font-size: 1.3rem; font-weight: 800; line-height: 1.2;
+  color: var(--paper); background: var(--ink); border: 0; border-radius: 12px; transition: background .2s, transform .2s var(--ease);
+}
+.primary:hover { background: #214a74; }
+.primary:active { transform: scale(.98); }
+#saved, #end-next { margin-top: .8rem; font-size: .92rem; color: var(--ink-soft); }
+.link { padding: 0; background: none; border: 0; text-decoration: underline; text-underline-offset: .2em; }
+.link:hover { color: var(--ink); }
+
+#document { float: right; width: 6.4rem; margin: -.3rem -.4rem .4rem 1rem; transform: rotate(5deg); }
+#document svg { display: block; width: 100%; overflow: visible; }
+#document .missing { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; stroke-dasharray: 4 4; }
+#document .found { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+#document .new { animation: slip .8s .25s var(--ease) backwards; }
+@keyframes slip { from { transform: translate(40px, -46px) rotate(24deg); } }
+#end-virus { margin-top: .5rem; font-weight: 700; }
+#learn { clear: both; margin-top: 1.1rem; padding: .8rem 1rem; background: var(--paper); border-radius: 8px; }
+#learn h3 { font-size: 1.05rem; margin-bottom: .3rem; }
+#learn.draft { border: 2px dashed var(--virus); }
+#learn.draft p { color: var(--virus); }
+
+/* Anzeige im Spiel */
+#hud { position: fixed; inset: 1rem 1rem auto; display: flex; align-items: flex-start; gap: .7rem; pointer-events: none; }
+.clock, .parts, #airing, #tuning-toggle { background: var(--paper); border-radius: 12px; box-shadow: 0 4px 12px rgb(8 22 38 / .28); }
+.clock { display: flex; align-items: center; gap: .55rem; padding: .3rem .85rem .3rem .4rem; }
+.clock svg { width: 2.7rem; }
+.clock-face { fill: #fff; stroke: var(--ink); stroke-width: 3; }
+.clock-tick { stroke: var(--ink-soft); stroke-width: 2; }
+.clock-hour, .clock-minute { stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; transform-origin: 24px 24px; }
+.clock-minute { stroke: var(--virus); stroke-width: 2.5; }
+.clock time { font-size: 1.55rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+.parts { display: flex; align-items: center; gap: .6rem; height: 3.3rem; padding: 0 .9rem; font-weight: 700; }
+.parts-row { display: flex; gap: .25rem; }
+.parts-row i { width: 1.05rem; height: 1.35rem; border: 2px dashed var(--ink-soft); border-radius: 3px; }
+.parts-row i.found { background: var(--action); border: 2px solid var(--ink); }
+#airing { position: absolute; left: 50%; top: 0; width: 17rem; transform: translateX(-50%); padding: .45rem 1rem .75rem; font-weight: 700; text-align: center; }
+.airing-track { height: .7rem; margin-top: .2rem; background: #d5dfe2; border-radius: 9px; overflow: hidden; }
+#airing-bar { height: 100%; background: #2f6fc4; border-radius: inherit; transform-origin: left; }
+#airing.warn { color: var(--virus); }
+#airing.warn #airing-bar { background: var(--virus); }
+#tuning-toggle { position: fixed; right: 1rem; top: 1rem; display: flex; align-items: center; gap: .5rem; padding: .4rem .8rem .4rem .5rem; border: 0; font-size: .92rem; font-weight: 600; }
+#tuning-toggle:hover { background: var(--note); }
+
+#toast {
+  position: fixed; left: 50%; bottom: 1.6rem; width: max-content; max-width: min(34rem, calc(100vw - 2rem)); padding: .65rem 1.25rem;
+  font: 1.35rem/1.25 'Patrick Hand', cursive; text-align: center; text-wrap: balance; background: var(--note); border-radius: 3px 3px 14px 3px; box-shadow: var(--shadow);
+  transform: translate(-50%, 0) rotate(-.6deg); transition: transform .35s var(--ease), visibility .35s; pointer-events: none;
+}
+#toast:not(.show) { transform: translate(-50%, calc(100% + 3rem)) rotate(3deg); visibility: hidden; }
+
+/* Einstellfeld */
+#tuning {
+  position: fixed; right: 1rem; top: 4.4rem; width: 18.5rem; max-width: calc(100vw - 2rem); max-height: calc(100vh - 5.4rem); overflow: auto;
+  padding: 1rem 1.15rem 1.1rem; color: #f2f6f9; background: var(--ink); border-radius: 14px; box-shadow: var(--shadow); font-size: .93rem;
+  scrollbar-color: #6d88a3 transparent; scrollbar-width: thin;
+}
+#tuning :focus-visible { outline-color: var(--action); }
+#tuning h2 { font-size: 1.3rem; padding-right: 2.2rem; }
+#tuning .hint, #tuning output { color: #bfd0df; }
+#tuning .hint { margin: .25rem 0 .9rem; font-size: .86rem; line-height: 1.3; }
+#tuning .close { position: absolute; right: .7rem; top: .7rem; display: grid; place-items: center; width: 2rem; height: 2rem; background: none; border: 0; border-radius: 8px; }
+#tuning .close:hover { background: #2a4c70; }
+#tuning .close svg { width: 1rem; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+#tuning .row { display: grid; grid-template-columns: 1fr auto; margin-bottom: .6rem; }
+#tuning label { font-weight: 600; }
+#tuning output { font-variant-numeric: tabular-nums; }
+#tuning input { grid-column: 1 / -1; width: 100%; height: 1.3rem; margin: 0; background: none; appearance: none; cursor: pointer; }
+#tuning input::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #4a6a8b; }
+#tuning input::-moz-range-track { height: 6px; border-radius: 3px; background: #4a6a8b; }
+#tuning input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--action); }
+#tuning input::-moz-range-thumb { width: 18px; height: 18px; border: 0; border-radius: 50%; background: var(--action); }
+#tuning summary { margin: .2rem 0 .7rem; font-weight: 700; cursor: pointer; }
+#tuning .reach { margin-bottom: .9rem; font-weight: 700; color: var(--action); }
+#tuning .buttons { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+#tuning .buttons button { padding: .45rem .5rem; font-weight: 700; line-height: 1.2; color: #f2f6f9; background: #2a4c70; border: 0; border-radius: 8px; }
+#tuning .buttons button:hover { background: #386290; }
+#tuning .buttons .main { color: var(--ink); background: var(--action); }
+#tuning .buttons .main:hover { background: var(--action-dark); }
+#tuning .buttons .reset { grid-column: 1 / -1; }
+
+#loading { position: fixed; inset: 0; display: grid; place-items: center; font-size: 1.5rem; font-weight: 700; color: var(--paper); background: #1f3d57; }
+#error { position: fixed; inset: 0; padding: 12vh max(1.5rem, 12vw); overflow: auto; color: var(--paper); background: #1f3d57; }
+#error pre { margin-top: 1rem; font: 1.05rem/1.5 'Baloo 2', sans-serif; white-space: pre-wrap; }
+
+@media (max-height: 760px) {
+  .sheet { padding: 1.2rem 1.6rem 1.1rem; }
+  .sheet h1 { font-size: 2.1rem; }
+  .letter { font-size: 1.1rem; margin: .6rem 0 .8rem; }
+  .primary { margin-top: .8rem; font-size: 1.15rem; }
+  .gamepad { margin-top: .5rem; }
+}
+@media (max-width: 760px) {
+  #airing { top: 4rem; }
+  .parts > span:first-child, #tuning-toggle span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

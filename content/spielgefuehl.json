@@ -1,0 +1,10 @@
+{
+  "tempo": 4.6,
+  "sprunghoehe": 1.45,
+  "schwerkraft": 24,
+  "kameraabstand": 7.5,
+  "kamerawinkel": 36,
+  "griffigkeit": 42,
+  "kulanzzeit": 0.12,
+  "vormerkzeit": 0.14
+}

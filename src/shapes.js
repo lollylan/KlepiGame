@@ -1,0 +1,96 @@
+// Hilfen zum Bauen von Low-Poly-Objekten: viele Einzelteile werden zu EINEM Netz mit Eckfarben
+// verschmolzen. Das spart Zeichenaufrufe und hält das Spiel auf Bürolaptops flüssig.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Farbregel: Blau = sicher zum Draufhüpfen, Magenta = Gefahr, Gelb = damit kann man etwas tun.
+export const COLORS = {
+  floorA: '#e6ebe3', floorB: '#d8e1da', wall: '#62b3a4', wallTop: '#3d8578', skirting: '#f4f1e6',
+  chair: '#2f6fc4', chairDark: '#234f8f', metal: '#8b98a5', table: '#c98d54', tableDark: '#9c683a',
+  virus: '#cf2f7f', virusDark: '#8c1758', slime: '#e58bb6', action: '#ffc531', actionDark: '#c98a08',
+  ink: '#16324f', paper: '#fffdf4', leaf: '#3f9a58', leafDark: '#2c7443', pot: '#d9673f',
+  robot: '#f3f6f8', robotDark: '#55708a', screen: '#122a42', glow: '#6ff0e0',
+};
+
+export class ShapeBuilder {
+  constructor() {
+    this.parts = [];
+    this.base = new THREE.Matrix4();
+  }
+
+  /** Setzt die Grundposition für die nächsten Teile. */
+  place(x = 0, y = 0, z = 0, turn = 0) {
+    this.base.makeRotationY(turn).setPosition(x, y, z);
+    return this;
+  }
+
+  add(geometry, color, x = 0, y = 0, z = 0, rotation = null, scale = null) {
+    const geo = geometry.index ? geometry.toNonIndexed() : geometry.clone();
+    for (const name of Object.keys(geo.attributes)) if (name !== 'position' && name !== 'normal') geo.deleteAttribute(name);
+    geo.clearGroups();
+    const local = new THREE.Matrix4().compose(
+      new THREE.Vector3(x, y, z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(...(rotation ?? [0, 0, 0]))),
+      new THREE.Vector3(...(scale ?? [1, 1, 1])),
+    );
+    geo.applyMatrix4(local.premultiply(this.base));
+    const c = new THREE.Color(color);
+    const count = geo.attributes.position.count;
+    const colors = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) c.toArray(colors, i * 3);
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    this.parts.push(geo);
+    return this;
+  }
+
+  box(w, h, d, color, x, y, z, rotation) {
+    return this.add(new THREE.BoxGeometry(w, h, d), color, x, y, z, rotation);
+  }
+
+  soft(w, h, d, color, x, y, z, rotation, radius = 0.06) {
+    return this.add(new RoundedBoxGeometry(w, h, d, 2, Math.min(radius, w / 2, h / 2, d / 2)), color, x, y, z, rotation);
+  }
+
+  build() {
+    const merged = mergeGeometries(this.parts);
+    this.parts = [];
+    return merged;
+  }
+
+  mesh(material) {
+    return new THREE.Mesh(this.build(), material);
+  }
+}
+
+// Gemeinsame Werte für den Schatten unter dem Roboter: x, Fußhöhe, z, Radius.
+export const robotShadow = { value: new THREE.Vector4(0, 0, 0, 0.36) };
+
+/**
+ * Low-Poly-Material, das den runden Schatten direkt unter dem Roboter mitzeichnet.
+ * Der Schatten wird im Shader auf alles gelegt, was senkrecht unter ihm liegt. So knickt er
+ * sauber über Stuhlkanten, statt wie eine Scheibe in der Luft zu hängen.
+ */
+export function worldMaterial(options = {}) {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...options });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.robotShadow = robotShadow;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vShadowPos;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 shadowPos = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          shadowPos = instanceMatrix * shadowPos;
+        #endif
+        vShadowPos = (modelMatrix * shadowPos).xyz;`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vShadowPos;\nuniform vec4 robotShadow;')
+      .replace('#include <opaque_fragment>', `
+        float shadowDist = distance(vShadowPos.xz, robotShadow.xz);
+        float shadowBelow = step(vShadowPos.y, robotShadow.y + 0.06);
+        float shadowEdge = 1.0 - smoothstep(robotShadow.w - 0.03, robotShadow.w + 0.03, shadowDist);
+        outgoingLight *= 1.0 - 0.62 * shadowEdge * shadowBelow;
+        #include <opaque_fragment>`);
+  };
+  return material;
+}

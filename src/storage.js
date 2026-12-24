@@ -1,0 +1,47 @@
+// Spielstand und Reglerwerte, nur im Browser (localStorage). Nichts verlässt den Rechner.
+const PREFIX = 'roboter-quartal:';
+
+function read(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(PREFIX + key)) ?? fallback;
+  } catch {
+    return fallback; // Speicher gesperrt oder beschädigt: einfach ohne weiterspielen
+  }
+}
+function write(key, value) {
+  try {
+    localStorage.setItem(PREFIX + key, JSON.stringify(value));
+  } catch { /* privates Fenster: dann eben ohne Speichern */ }
+}
+
+export const progress = {
+  parts: () => {
+    const parts = read('stand', { teile: [] })?.teile;
+    return Array.isArray(parts) ? parts : [];
+  },
+  add(roomId) {
+    write('stand', { teile: [...new Set([...progress.parts(), roomId])] });
+  },
+  clear: () => write('stand', { teile: [] }),
+};
+
+/** Reglerwerte. Wird content/spielgefuehl.json geändert, gilt wieder die Datei statt alter Browserwerte. */
+export function createTuning(defaults) {
+  const base = JSON.stringify(defaults);
+  const saved = read('regler', null);
+  const values = { ...defaults };
+  if (saved?.base === base) {
+    for (const key of Object.keys(defaults)) if (Number.isFinite(saved.values?.[key])) values[key] = saved.values[key];
+  }
+  return {
+    values, defaults,
+    set(key, value) {
+      values[key] = value;
+      write('regler', { base, values });
+    },
+    reset() {
+      Object.assign(values, defaults);
+      write('regler', null);
+    },
+  };
+}

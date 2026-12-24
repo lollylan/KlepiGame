@@ -1,0 +1,7 @@
+{
+  "uhrStart": "18:00",
+  "uhrEnde": "23:59",
+  "spielminutenProSekunde": 0.5,
+  "teileGesamt": 3,
+  "figur": { "datei": "robot.glb", "hoehe": 1.29, "drehungGrad": 0 }
+}
