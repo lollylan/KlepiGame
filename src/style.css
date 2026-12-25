@@ -54,8 +54,9 @@ kbd svg { width: .8rem; height: .8rem; }
 #controls summary { width: max-content; font-size: .95rem; font-weight: 700; cursor: pointer; }
 #controls[open] summary { margin-bottom: .5rem; }
 .gamepad, .touch { margin-top: .7rem; font-size: .9rem; color: var(--ink-soft); }
-.touch { display: none; color: var(--virus); font-weight: 700; }
+.touch { display: none; }
 @media (hover: none) and (pointer: coarse) { .touch { display: block; } }
+body.touch-on .touch { display: block; }
 
 .primary {
   display: block; width: 100%; margin-top: 1.2rem; padding: .7rem 1.4rem .6rem; font-size: 1.3rem; font-weight: 800; line-height: 1.2;
@@ -353,6 +354,51 @@ a.primary { text-align: center; text-decoration: none; }
 #levels-list [aria-current] small { color: #d5e0ea; }
 #levels-list .count { margin-left: auto; padding-left: .6rem; font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-soft); }
 #levels-list [aria-current] .count { color: #d5e0ea; }
+
+/* Touch-Steuerung (touch.js): Stick links, Sprungknopf rechts. Erscheint erst nach der ersten Berührung */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+#touch { position: fixed; inset: 0; z-index: 3; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#t-stick {
+  position: absolute; left: calc(5.4rem + env(safe-area-inset-left)); top: calc(100% - 5.6rem - env(safe-area-inset-bottom)); width: 7rem; height: 7rem; margin: -3.5rem 0 0 -3.5rem;
+  display: grid; place-items: center; background: rgb(255 253 244 / .28); border: 2px solid rgb(255 253 244 / .8); border-radius: 50%; box-shadow: 0 6px 16px rgb(8 22 38 / .25); transition: background .2s;
+}
+#t-stick.held { background: rgb(255 253 244 / .4); }
+#t-stick i { width: 3.1rem; height: 3.1rem; background: var(--paper); border-radius: 50%; box-shadow: 0 3px 8px rgb(8 22 38 / .35); }
+#t-jump, #t-center { position: absolute; display: grid; place-items: center; padding: 0; color: var(--ink); border: 0; border-radius: 50%; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; }
+#t-jump { right: calc(1.6rem + env(safe-area-inset-right)); bottom: calc(2.2rem + env(safe-area-inset-bottom)); width: 5.6rem; height: 5.6rem; background: var(--action); box-shadow: 0 6px 0 var(--action-dark), 0 10px 18px rgb(8 22 38 / .3); transition: transform .08s, box-shadow .08s; }
+#t-jump.held { transform: translateY(4px); box-shadow: 0 2px 0 var(--action-dark), 0 4px 8px rgb(8 22 38 / .3); }
+#t-center { right: calc(7.8rem + env(safe-area-inset-right)); bottom: calc(1.6rem + env(safe-area-inset-bottom)); width: 3rem; height: 3rem; background: var(--paper); box-shadow: 0 4px 12px rgb(8 22 38 / .28); }
+#t-center:active { background: var(--note); }
+#touch svg { width: 52%; height: 52%; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.digital #t-jump { color: #062a2a; }
+/* Mit den Daumen unten liegen Brief und Wunschzettel oben, und Meldungen rücken über die Knöpfe */
+body.touch-on #brief, body.touch-on #roster { top: 4.6rem; bottom: auto; transform-origin: top left; }
+/* Liegt ein Zettel über der Ecke des Sticks, zeigt der sich nur, solange der Daumen aufliegt. Berührungen gehen durch den Zettel hindurch */
+#t-stick { transition: opacity .2s, background .2s; }
+@media (max-height: 620px) {
+  body.touch-on:has(#brief:not([hidden]), #roster:not([hidden])) #t-stick:not(.held) { opacity: 0; }
+  body.touch-on:has(#brief:not([hidden]), #roster:not([hidden])) #t-stick.held { opacity: .75; }
+}
+body.touch-on #film-skip kbd, body.touch-on #tuning-toggle { display: none; }
+body.touch-on #toast, body.touch-on #coach { max-width: calc(100vw - 21rem); bottom: 1rem; }
+@media (orientation: portrait), (max-width: 640px) {
+  body.touch-on #toast, body.touch-on #coach { max-width: calc(100vw - 2rem); bottom: calc(10.5rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 640px), (max-height: 480px) {
+  #hud { inset: .5rem .5rem auto; gap: .4rem; flex-wrap: wrap; padding-right: 3.2rem; }
+  #pause-toggle { right: .5rem; top: .5rem; }
+  body.touch-on #brief, body.touch-on #roster { left: .5rem; top: 4rem; padding: .55rem .8rem .65rem; width: min(17rem, 44vw); }
+  body.touch-on #brief p { font-size: 1.02rem; line-height: 1.2; }
+  body.touch-on #brief h2, body.touch-on #roster h2 { font-size: 1rem; padding-bottom: .2rem; }
+  body.touch-on #brief-text, body.touch-on #brief #brief-tip { margin-top: .35rem; }
+  body.touch-on #brief #brief-open { margin-top: .45rem; font-size: .9rem; }
+  body.touch-on #roster p { font-size: .95rem; }
+  body.touch-on #roster li { padding: .1rem .5rem .15rem; }
+  #gauges { position: static; transform: none; width: min(17rem, 100%); }
+  #coach p { font-size: 1.15rem; }
+}
+
+@media (max-width: 640px) { body.touch-on #brief, body.touch-on #roster { top: 7.6rem; } } /* im Hochformat braucht die Anzeige zwei Zeilen */
 
 /* Filmliste: Standbilder aus den Filmen */
 .sheet.wide { width: min(58rem, calc(100vw - 2rem)); transform: translateY(-50%); }

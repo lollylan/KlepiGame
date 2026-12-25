@@ -20,16 +20,18 @@ Sieht nach einer Änderung etwas alt aus oder startet nicht: Strg+F5 lädt alle 
 
 ## Steuerung
 
-| | Tastatur | Gamepad |
-|---|---|---|
-| Laufen | WASD oder Pfeiltasten | linker Stick, Steuerkreuz |
-| Springen (halten: höher) | Leertaste | unterste Taste (A, Kreuz) |
-| Kamera drehen | Q und E, Maus ziehen | rechter Stick |
-| Kamera zurücksetzen | C | rechten Stick drücken |
-| Einstellfeld | T | |
-| Pause, zurück | Esc | Start, B |
-| Menü | Pfeiltasten, Eingabe | Steuerkreuz, A |
-| Film überspringen | Leertaste, Eingabe, Esc | A |
+| | Tastatur | Gamepad | Touchscreen |
+|---|---|---|---|
+| Laufen | WASD oder Pfeiltasten | linker Stick, Steuerkreuz | Daumen links aufs Bild legen und ziehen |
+| Springen (halten: höher) | Leertaste | unterste Taste (A, Kreuz) | großer gelber Knopf rechts |
+| Kamera drehen | Q und E, Maus ziehen | rechter Stick | rechts über das Bild wischen |
+| Kamera zurücksetzen | C | rechten Stick drücken | kleiner runder Knopf |
+| Einstellfeld | T | | |
+| Pause, zurück | Esc | Start, B | Pausenknopf oben rechts |
+| Menü | Pfeiltasten, Eingabe | Steuerkreuz, A | antippen |
+| Film überspringen | Leertaste, Eingabe, Esc | A | „Überspringen“ antippen |
+
+Auf Handy und Tablet erscheinen Stick und Knöpfe nach der ersten Berührung des Bildschirms, am besten im Querformat. Alle drei Arten zu steuern gelten gleichzeitig: Wer am Tablet eine Tastatur anschließt, spielt einfach damit weiter. Die Touch-Steuerung steht in `src/touch.js`, ihre Texte im Systemcheck in `content/texte.json` unter `touch` und `touchTaste`.
 
 ## Startmenü und Einstellungen
 
@@ -338,7 +340,7 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `machines.js`, `tube-kinds.js`, `cable-kinds.js`, `form-kinds.js`, `diagnosis-kinds.js`, `crate-kinds.js` | Zentrifugen und Fische; Sorten der Röhrchen, Kabel, Formulare, Diagnosen und Waren |
 | `room-kinds.js` | Sorten der neueren Räume: Elektroden, Impfstoffe, Akten, Stationen, Korrekturen |
 | `heart.js`, `cold-chain.js`, `belts.js`, `shredder.js`, `boss.js` | Herztakt und Elektrodenplätze; Kühlkette; Förderbänder; Kellerlicht und Aktenvernichter; Fehlerteufel |
-| `input.js`, `camera.js` | Eingabe; Kamera |
+| `input.js`, `touch.js`, `camera.js` | Eingabe; Touch-Steuerung; Kamera |
 | `ui.js`, `menu.js`, `style.css` | Oberfläche; Startmenü, Einstellungen und Pause |
 | `audio.js`, `film.js` | Musik und Geräusche; Filme mit Untertiteln |
 | `lighting.js`, `effects.js` | Licht, Schatten und Grafikstufen; Funkeln, Konfetti und Staub |

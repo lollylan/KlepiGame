@@ -1,5 +1,5 @@
 // Eingabe: sammelt Tastatur, Gamepad und Maus zu EINEM Zustand.
-// Eine spätere Touch-Steuerung meldet sich mit addSource() an und muss sonst nichts anfassen.
+// Die Touch-Steuerung (touch.js) meldet sich mit addSource() an.
 const KEYS = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
@@ -18,7 +18,7 @@ export function createInput(canvas) {
   let dragYaw = 0;
   let dragPitch = 0;
   let padBefore = {};
-  let device = 'keys'; // womit zuletzt gespielt wurde: 'keys' oder 'pad'
+  let device = 'keys'; // womit zuletzt gespielt wurde: 'keys', 'pad' oder 'touch'
 
   const inField = (target) => target instanceof Element && target.closest('input, select, textarea');
   const emit = (name) => listeners[name].forEach((fn) => fn());
@@ -80,8 +80,9 @@ export function createInput(canvas) {
   sources.push(readGamepad);
 
   return {
-    /** Quelle: Funktion, die {x, y, jumpHeld, jumpPressed, camX, camY, camReset, confirm} oder null liefert. */
+    /** Quelle: Funktion, die {x, y, jumpHeld, jumpPressed, camX, camY, dragYaw, dragPitch, camReset, confirm, touch} oder null liefert. */
     get device() { return device; },
+    get enabled() { return enabled; },
     addSource: (source) => sources.push(source),
     onToggleTuning: (fn) => listeners.tuning.push(fn),
     onConfirm: (fn) => listeners.confirm.push(fn),
@@ -103,11 +104,13 @@ export function createInput(canvas) {
         const s = source();
         if (!s) continue;
         if (s.confirm && !enabled) emit('confirm');
-        if (s.jumpHeld || Math.hypot(s.x ?? 0, s.y ?? 0, s.camX ?? 0, s.camY ?? 0) > 0.3) device = 'pad';
+        if (s.jumpHeld || Math.hypot(s.x ?? 0, s.y ?? 0, s.camX ?? 0, s.camY ?? 0) > 0.3 || s.dragYaw) device = s.touch ? 'touch' : 'pad';
         state.x += s.x ?? 0;
         state.y += s.y ?? 0;
         state.camX += s.camX ?? 0;
         state.camY += s.camY ?? 0;
+        state.dragYaw += s.dragYaw ?? 0;
+        state.dragPitch += s.dragPitch ?? 0;
         state.jumpHeld ||= !!s.jumpHeld;
         state.jumpPressed ||= !!s.jumpPressed;
         state.camReset ||= !!s.camReset;
@@ -116,7 +119,7 @@ export function createInput(canvas) {
       jumpQueued = resetQueued = false;
       const length = Math.hypot(state.x, state.y);
       if (length > 1) { state.x /= length; state.y /= length; }
-      if (!enabled) Object.assign(state, { x: 0, y: 0, jumpHeld: false, jumpPressed: false, camX: 0, camY: 0, camReset: false });
+      if (!enabled) Object.assign(state, { x: 0, y: 0, jumpHeld: false, jumpPressed: false, camX: 0, camY: 0, dragYaw: 0, dragPitch: 0, camReset: false });
       return state;
     },
   };

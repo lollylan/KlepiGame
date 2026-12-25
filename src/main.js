@@ -8,6 +8,7 @@ import { createVirusView } from './enemies-view.js';
 import { createRobotView } from './robot-view.js';
 import { createFollowCamera } from './camera.js';
 import { createInput } from './input.js';
+import { createTouch } from './touch.js';
 import { createUi, showError } from './ui.js';
 import { createTutorial } from './tutorial.js';
 import { farewellLength, speakerAt } from './front-view.js';
@@ -92,6 +93,10 @@ async function main() {
   const tuning = createTuning(defaults);
   const ui = createUi(texts, learning, tuning);
   const input = createInput(canvas);
+  createTouch(input, canvas, texts.anzeige);
+  /** Hinweis mit Tasten: Auf dem Touchscreen stehen dort die Bedienelemente und, wo nötig, ein eigener Satz. */
+  const coachFor = (step) => (input.device === 'touch' ? { ...step, gamepad: step.touchTaste ?? '', text: step.touch ?? step.text } : step);
+  const noKeys = () => input.device !== 'keys';
   const settings = createSettings();
   // Die Stufe aus den Einstellungen, zum Testen auch index.html?stufe=schwer
   progress.use(setDifficulty(new URLSearchParams(location.search).get('stufe') || settings.values.stufe));
@@ -308,15 +313,15 @@ async function main() {
   /** Hinweis und Übungsliste, nur wenn sich etwas geändert hat. */
   function showCoach() {
     const { current, praising } = tutorial;
-    const pad = input.device === 'pad';
+    const pad = noKeys();
     const carrying = !!room.sim.tasks.carried;
-    const key = [current.id, praising, pad, carrying, tutorial.steps.map((s) => s.done)].join();
+    const key = [current.id, praising, input.device, carrying, tutorial.steps.map((s) => s.done)].join();
     if (key === coachKey) return;
     coachKey = key;
     ui.setCheck(tutorial);
     const step = texts.systemcheck.schritte[current.id];
     if (praising) ui.coach({ text: step.lob }, pad, true);
-    else ui.coach(carrying && step.unterwegs ? { text: step.unterwegs } : step, pad);
+    else ui.coach(carrying && step.unterwegs ? { text: step.unterwegs } : coachFor(step), pad);
   }
 
   /** Wartet, bis die Zeit um ist oder jemand springt. */
@@ -347,7 +352,7 @@ async function main() {
     intro = zoom = 0;
     input.setEnabled(true);
     ui.showStory();
-    ui.coach(texts.systemcheck.abschiedUeberspringen, input.device === 'pad');
+    ui.coach(coachFor(texts.systemcheck.abschiedUeberspringen), noKeys());
     const level = loadLevel(checkRoom.file);
     await pause(farewellLength(colleagues().length));
     await bootUp(await level);

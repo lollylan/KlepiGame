@@ -17,7 +17,7 @@
     "loeschen": "Spielstand löschen",
     "finale": "kommt zuletzt",
     "finaleZu": "Diese Aufgabe wird frei, wenn alles andere abgehakt ist.",
-    "touch": "Dieses Spiel braucht zurzeit eine Tastatur oder ein Gamepad."
+    "touch": "Auf dem Touchscreen: links der Stick zum Laufen, rechts der große Knopf zum Springen (halten: höher). Wischen dreht die Kamera."
   },
   "menue": {
     "neu": "Schicht beginnen",
@@ -61,6 +61,8 @@
   },
   "anzeige": {
     "teile": "Aufgaben",
+    "springen": "Springen",
+    "kameraMitte": "Kamera zurücksetzen",
     "fensterOffen": "Fenster offen",
     "roehrchen": "Röhrchen",
     "kabel": "Kabel",
@@ -266,33 +268,41 @@
       "Mach erst mal deinen Systemcheck. Nicht dass wieder ein Rad klemmt.",
       "Und danach die Liste, ja? Schönen Feierabend! Also uns, nicht dir."
     ],
-    "abschiedUeberspringen": {"tasten": ["Leertaste"], "gamepad": "A", "text": "Abschied überspringen"},
+    "abschiedUeberspringen": {"tasten": ["Leertaste"], "gamepad": "A", "text": "Abschied überspringen",
+      "touchTaste": "Sprungknopf"},
     "hochfahren": ["Klepi fährt hoch …", "Trainingsprogramm wird geladen …"],
     "aufwachen": "Systemcheck bestanden. Augen auf!",
     "schritte": {
       "laufen": {
         "name": "Fahrwerk", "tasten": ["W", "A", "S", "D"], "gamepad": "linker Stick",
         "text": "Willkommen in deinem Kopf! Dreh eine kleine Runde. Die Pfeiltasten gehen auch.",
+        "touchTaste": "Stick links",
+        "touch": "Willkommen in deinem Kopf! Dreh eine kleine Runde. Leg dazu links den Daumen aufs Bild und zieh.",
         "lob": "Rollt! Kein Quietschen, kein Eiern."
       },
       "umsehen": {
         "name": "Kamera", "tasten": ["Q", "E"], "gamepad": "rechter Stick",
         "text": "Schau dich um, das geht auch mit gedrückter Maus. C stellt den Blick wieder gerade.",
+        "touchTaste": "rechts wischen",
+        "touch": "Schau dich um: Wisch rechts über das Bild. Der kleine runde Knopf stellt den Blick wieder gerade.",
         "lob": "Scharfes Bild! Ich stelle den Blick wieder gerade."
       },
       "springen": {
         "name": "Sprungfedern", "tasten": ["Leertaste"], "gamepad": "A",
         "text": "Lauf nach rechts und spring über die blauen Datenblöcke.",
+        "touchTaste": "Sprungknopf",
         "lob": "Übersprungen! So hüpfst du heute Nacht auch über den Papierkram."
       },
       "klettern": {
         "name": "Klettern", "tasten": ["Leertaste"], "gamepad": "A",
         "text": "Der hohe Block ist zu viel für einen Sprung. Hüpf erst auf den kleinen davor. Lange drücken springt höher, und auf Blau kannst du immer stehen.",
+        "touchTaste": "Sprungknopf",
         "lob": "Oben drüber! Stufe für Stufe kommst du fast überall hin."
       },
       "knopf": {
         "name": "Schalter", "tasten": ["Leertaste"], "gamepad": "A",
         "text": "Über die Firewall kommst du nicht. Hüpf auf den gelben Knopf, der schaltet sie ab.",
+        "touchTaste": "Sprungknopf",
         "lob": "Firewall aus! Gelb heißt immer: Damit kannst du etwas tun."
       },
       "tragen": {
