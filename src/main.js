@@ -62,9 +62,11 @@ const WORLD = 34;       // Radius, bei dem das ganze Trainingsprogramm zu sehen 
 const NO_INTENT = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
 const TINT = '#ffc531'; // Gehäuse des zweiten Klepis
 const WIDE = 0.8;       // zu zweit: so viel weiter geht die Kamera je Meter Abstand der beiden zurück
-const DEEP = 1.5;       // dasselbe für den Abstand in die Tiefe
-const FRONT = 0.03;     // so weit rückt die Mitte je Meter Tiefe zum Klepi, der näher an der Kamera steht
-const NEAR = 3.5;
+const DEEP = 1.4;       // dasselbe für den Abstand in die Tiefe
+const FRONT = 0.06;     // so weit rückt die Mitte je Meter Tiefe zum Klepi, der näher an der Kamera steht
+const TILT = 3.5;       // Grad, die die Kamera je Meter Tiefe (und je Meter, den sie nicht zurückkann) steiler schaut
+const TILT_MAX = 72;
+const NEAR = 5;
 
 async function loadJson(path) {
   const response = await fetch(new URL(`../${path}`, import.meta.url), { cache: 'no-cache' });
@@ -338,10 +340,13 @@ async function main() {
     const [dx, dz] = [shown2.x - shown.x, shown2.z - shown.z];
     const deep = dx * sin + dz * cos; // > 0: der zweite steht näher an der Kamera
     const across = Math.abs(dx * cos - dz * sin);
-    middle.lerpVectors(shown, shown2, 0.5 + Math.sign(deep) * Math.min(0.2, Math.abs(deep) * FRONT));
+    middle.lerpVectors(shown, shown2, 0.5 + Math.sign(deep) * Math.min(0.25, Math.abs(deep) * FRONT));
     pair.grounded = a.grounded || b.grounded;
     const wide = Math.max(tuning.values.kameraabstand, NEAR + Math.max(across * WIDE, Math.abs(deep) * DEEP));
-    return [middle, pair, { ...tuning.values, kameraabstand: wide }];
+    // Dazu kippt sie steiler: Von oben passen beide ins Bild, auch wenn eine Wand sie nicht weiter zurücklässt
+    const short = Math.max(0, wide - follow.distance - 1);
+    const tilt = Math.min(TILT_MAX, tuning.values.kamerawinkel + Math.abs(deep) * TILT + short * TILT);
+    return [middle, pair, { ...tuning.values, kameraabstand: wide, kamerawinkel: Math.max(tuning.values.kamerawinkel, tilt) }];
   }
 
   /** Wunschzettel aller, deren Namensschild Klepi schon gefunden hat, und wer damit gerade hadert. */
