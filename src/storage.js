@@ -8,10 +8,14 @@ function read(key, fallback) {
     return fallback; // Speicher gesperrt oder beschädigt: einfach ohne weiterspielen
   }
 }
+/** Liefert false, wenn der Browser nicht speichert: privates Fenster oder kein Platz. Dann läuft das Spiel eben ohne. */
 function write(key, value) {
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(value));
-  } catch { /* privates Fenster: dann eben ohne Speichern */ }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // Jede Schwierigkeitsstufe hat ihre eigene Liste. „mittel“ behält den alten Namen, damit ältere Spielstände weiter gelten.
@@ -86,6 +90,15 @@ export const seenFilms = {
   },
   add: (id) => write('filme', [...new Set([...seenFilms.all(), id])]),
   clear: () => write('filme', []),
+};
+
+/** Eigene Räume samt Inhalt der Level-Datei, siehe own-rooms.js. */
+export const savedRooms = {
+  load() {
+    const list = read('eigene', []);
+    return Array.isArray(list) ? list.filter((r) => typeof r?.id === 'string' && typeof r.json?.name === 'string' && Number.isFinite(r.zeit)) : [];
+  },
+  save: (list) => write('eigene', list),
 };
 
 /** Arbeitsstand des Level-Editors, damit beim Neuladen nichts verloren geht. */

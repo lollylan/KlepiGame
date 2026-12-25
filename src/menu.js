@@ -8,13 +8,20 @@ const el = (tag, props = {}, ...children) => {
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
 
 // Von oben nach unten: Was hier zuerst sichtbar ist, bekommt Tasten und Gamepad
-const LAYERS = ['#film', '#scores', '#settings', '#films', '#levels', '#info', '#pause', '#end', '#start', '#menu'];
+const LAYERS = ['#film', '#scores', '#settings', '#films', '#levels', '#own', '#info', '#pause', '#end', '#start', '#menu'];
 const VOLUMES = ['musik', 'effekte', 'stimme'];
 const GRAPHICS = { auto: 'grafikAuto', hoch: 'grafikHoch', sparsam: 'grafikSparsam' };
 const FIRST_REPEAT = 0.38; // Sekunden, bis ein gehaltenes Steuerkreuz weiterspringt
 const REPEAT = 0.14;
+const ARMED = 4000;        // Millisekunden, die ein Löschknopf auf den zweiten Klick wartet
 
-/** on: { play, rooms, scores, film(id), level(id), resume, restart, toMenu, pause } */
+const icon = (path) => document.createRange().createContextualFragment(`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`);
+const PLAY = 'M8 5v14l11-7z';
+const EDIT = 'm4 20 1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500 17.500 10';
+const EXPORT = 'M12 4v11M7.500 10.500 12 15l4.500-4.500M4 20h16';
+const REMOVE = 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5';
+
+/** on: { play, rooms, scores, film(id), level(id), resume, restart, toMenu, pause, own: { list, play(id), load, save(id), remove(id) } } */
 export function createMenu(texts, settings, audio, on) {
   const t = texts.menue;
   let back = null;       // wohin „Zurück“ führt
@@ -32,14 +39,17 @@ export function createMenu(texts, settings, audio, on) {
   label('#m-duo', t.zuZweit);
   label('#m-own', t.eigene);
   label('#m-settings', t.einstellungen);
-  for (const id of ['#m-duo', '#m-own']) $(`${id} i`).textContent = t.folgt;
+  $('#m-duo i').textContent = t.folgt;
+  $('#own-title').textContent = t.eigene;
+  $('#own-text').textContent = t.eigeneText;
+  $('#own-build').textContent = t.raumBauen;
+  $('#own-load').textContent = t.raumLaden;
   for (const node of document.querySelectorAll('.back')) {
     node.textContent = t.zurueck;
     node.addEventListener('click', goBack);
   }
   $('#films-title').textContent = t.filme;
   $('#films-text').textContent = t.filmeText;
-  $('#info-link').textContent = t.editor;
   $('#pause-title').textContent = t.pause;
   $('#p-go').textContent = t.weiterspielen;
   $('#p-again').textContent = t.neuStarten;
@@ -92,12 +102,66 @@ export function createMenu(texts, settings, audio, on) {
     focus(first);
     audio.play('blatt');
   }
-  function openInfo(title, text, link) {
+  function openInfo(title, text) {
     $('#info-title').textContent = title;
     $('#info-text').textContent = text;
-    $('#info-link').hidden = !link;
-    openPanel('#info', () => { $('#info').hidden = true; focus(link ? '#m-own' : '#m-duo'); }, link ? '#info-link' : '#info .back');
+    openPanel('#info', () => { $('#info').hidden = true; focus('#m-duo'); }, '#info .back');
   }
+
+  // ---------- Eigene Räume ----------
+  const day = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const ownNote = (text, bad = false) => {
+    $('#own-note').textContent = text;
+    $('#own-note').classList.toggle('bad', bad);
+  };
+  /** Liste neu aufbauen. Auch der Editor in einem anderen Tab ändert sie. */
+  function showOwn() {
+    const rooms = on.own.list();
+    $('#m-own i').textContent = rooms.length || '';
+    $('#own-list').hidden = !rooms.length;
+    $('#own-list').replaceChildren(...rooms.map(({ id, name, zeit, problem }) => {
+      const play = el('button', { type: 'button', className: problem ? 'open-room draft' : 'open-room' }, icon(PLAY),
+        el('span', {}, el('b', { textContent: name }), el('small', { textContent: problem ? t.raumUnfertig : fill(t.raumStand, { zeit: day.format(zeit) }) })));
+      play.addEventListener('click', () => (problem ? ownNote(fill(t.raumProblem, { raum: name, grund: problem }), true) : on.own.play(id)));
+      const tool = (tag, props, text, path) => el(tag, { ...props, className: 'tool', title: text, ariaLabel: `${text}: ${name}` }, icon(path));
+      const edit = tool('a', { href: `./editor.html?eigen=${encodeURIComponent(id)}` }, t.raumBearbeiten, EDIT);
+      const save = tool('button', { type: 'button' }, t.raumSpeichern, EXPORT);
+      save.addEventListener('click', () => on.own.save(id).then((text) => text && ownNote(text), (error) => ownNote(error.message, true)));
+      // Löschen braucht zwei Klicks, denn zurückholen lässt sich der Raum nicht
+      const remove = tool('button', { type: 'button' }, t.raumLoeschen, REMOVE);
+      let armed = false;
+      remove.addEventListener('click', () => {
+        if (!armed) {
+          armed = true;
+          remove.classList.add('armed');
+          remove.replaceChildren(t.raumWirklich);
+          remove.ariaLabel = `${t.raumWirklich} ${name}`;
+          setTimeout(disarm, ARMED);
+          return;
+        }
+        const gone = on.own.remove(id);
+        showOwn();
+        ownNote(fill(gone ? t.raumWeg : t.raumBleibt, { raum: name }), !gone);
+        focus('#own-list button, #own-build');
+      });
+      remove.addEventListener('blur', disarm);
+      function disarm() {
+        if (!armed) return;
+        armed = false;
+        remove.classList.remove('armed');
+        remove.replaceChildren(icon(REMOVE));
+        remove.ariaLabel = `${t.raumLoeschen}: ${name}`;
+      }
+      return el('li', {}, play, edit, save, remove);
+    }));
+  }
+  function openOwn() {
+    showOwn();
+    ownNote('');
+    openPanel('#own', () => { $('#own').hidden = true; focus('#m-own'); }, '#own-list button, #own-build');
+  }
+  addEventListener('storage', () => { if (!$('#menu').hidden) showOwn(); });
+  addEventListener('pageshow', (event) => { if (event.persisted) showOwn(); }); // mit „Zurück“ aus dem Editor
   function openSettings(from) {
     openPanel('#settings', () => { $('#settings').hidden = true; focus(from); }, '#v-musik');
   }
@@ -105,7 +169,7 @@ export function createMenu(texts, settings, audio, on) {
     const layer = topLayer()?.id;
     audio.play('zurueck');
     if (layer === 'scores') return $('#scores').dispatchEvent(new Event('back'));
-    if (['settings', 'films', 'info', 'levels'].includes(layer)) return back?.();
+    if (['settings', 'films', 'info', 'levels', 'own'].includes(layer)) return back?.();
     if (layer === 'pause') return on.resume();
     if (layer === 'start' || layer === 'end') return on.toMenu();
   }
@@ -118,8 +182,9 @@ export function createMenu(texts, settings, audio, on) {
   click('#m-films', () => openPanel('#films', () => { $('#films').hidden = true; focus('#m-films'); }, '#films-list button:not(:disabled), #films .back'));
   const closeLevels = () => { $('#levels').hidden = true; focus('#m-level'); };
   click('#m-level', () => openPanel('#levels', closeLevels, '#levels-list [aria-current]'));
-  click('#m-duo', () => openInfo(t.zuZweit, t.zuZweitText, false));
-  click('#m-own', () => openInfo(t.eigene, t.eigeneText, true));
+  click('#m-duo', () => openInfo(t.zuZweit, t.zuZweitText));
+  click('#m-own', openOwn);
+  click('#own-load', () => on.own.load().then((result) => { if (!result) return; showOwn(); ownNote(result.text, result.bad); }));
   click('#m-settings', () => openSettings('#m-settings'));
   click('#p-settings', () => openSettings('#p-settings'));
   click('#s-done', goBack);
@@ -129,7 +194,7 @@ export function createMenu(texts, settings, audio, on) {
   click('#end-menu', () => on.toMenu());
   $('#pause-toggle').addEventListener('click', (event) => { event.currentTarget.blur(); on.pause(); });
   // Ein leiser Klick für jeden Knopf außerhalb des Spiels
-  addEventListener('click', (event) => { if (event.target.id !== 's-done' && event.target.closest?.('.primary, .second, #menu-list button, .tasks button, #films-list button, #scores .key')) audio.play('waehlen'); });
+  addEventListener('click', (event) => { if (event.target.id !== 's-done' && event.target.closest?.('.primary, .second, #menu-list button, .tasks button, #films-list button, #own-list button, #scores .key')) audio.play('waehlen'); });
 
   // ---------- Tastatur und Gamepad ----------
   const stops = (layer) => [...layer.querySelectorAll('button, a[href], input, summary')].filter((n) => !n.disabled && n.tabIndex >= 0 && n.offsetParent !== null && !(n.type === 'radio' && !n.checked));
@@ -187,10 +252,12 @@ export function createMenu(texts, settings, audio, on) {
       $('#m-play small').textContent = fresh ? '' : next?.aufgabe ?? fill(t.stand, { fertig: done, alle: total });
       $('#m-films').hidden = $('#m-scores').hidden = fresh;
       $('#menu-film').play().catch(() => {});
+      showOwn();
       focus('#m-play');
     },
+    openOwn,
     hide() {
-      $('#menu').hidden = true;
+      $('#menu').hidden = $('#own').hidden = true;
       $('#menu-film').pause();
     },
     /** levels: [{ id, name, text, done, total }], current: Kürzel der gewählten Stufe. */

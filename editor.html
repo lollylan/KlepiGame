@@ -33,6 +33,7 @@
   </svg>
 
   <header id="bar">
+    <a id="to-game" href="./index.html?eigene">Zum Spiel</a>
     <h1>Level-Editor</h1>
     <label class="name">Raum <input id="name" type="text" maxlength="40" autocomplete="off" spellcheck="false"></label>
     <span id="file-state" role="status"></span>
@@ -44,7 +45,8 @@
       <button id="new" type="button">Neu</button>
       <button id="open" type="button">Laden</button>
       <button id="save" type="button" title="Strg+S">Speichern</button>
-      <button id="save-as" type="button" title="Strg+Umschalt+S">Speichern unter</button>
+      <button id="save-as" type="button" title="Als Datei speichern (Strg+Umschalt+S)">Als Datei</button>
+      <button id="save-own" type="button" title="Legt eine Kopie unter „Eigene Räume“ im Spiel ab" hidden>Ins Spiel</button>
     </div>
     <button id="play" type="button" class="go" title="Taste P"><svg><use href="#i-play"/></svg>Probespielen</button>
   </header>
@@ -93,7 +95,12 @@
 
   <dialog id="open-dialog" aria-labelledby="open-title">
     <h2 id="open-title">Raum laden</h2>
-    <div id="rooms"></div>
+    <div id="own-group" hidden>
+      <h3>Eigene Räume</h3>
+      <div id="own-rooms" class="room-list"></div>
+    </div>
+    <h3>Räume des Spiels</h3>
+    <div id="rooms" class="room-list"></div>
     <button id="pick" type="button" class="go">Datei auswählen</button>
     <p class="note">Oder eine Level-Datei einfach ins Fenster ziehen.</p>
     <div id="open-error" role="alert" hidden></div>

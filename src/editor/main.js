@@ -2,6 +2,7 @@
 import { inspectLevel } from '../level-loader.js';
 import { createRobotView } from '../robot-view.js';
 import { editorDraft } from '../storage.js';
+import { ownRooms } from '../own-rooms.js';
 import { cableKind, cableKindIds, loadCableKinds } from '../cable-kinds.js';
 import { crateKind, crateKindIds, loadCrateKinds } from '../crate-kinds.js';
 import { diagnosisKind, diagnosisKindIds, loadDiagnosisKinds } from '../diagnosis-kinds.js';
@@ -51,7 +52,8 @@ async function main() {
 
   // ---------- Zustand ----------
   // file gehört zum Verlauf: Rückgängig nach dem Laden darf nie in die falsche Datei speichern.
-  const newFile = (name = null, handle = null, saved = null) => ({ name, handle, saved });
+  // own ist die Kennung unter „Eigene Räume“. Ohne name und own ist der Raum noch nirgends gespeichert.
+  const newFile = (name = null, handle = null, saved = null, own = null) => ({ name, handle, saved, own });
   let doc = newDocument('Neuer Raum', 12, 10);
   let file = newFile(null, null, formatLevel(doc.json));
   let level = null;
@@ -130,7 +132,7 @@ async function main() {
     clearTimeout(show.timer);
     show.timer = setTimeout(saveDraft, 400);
   }
-  const saveDraft = () => editorDraft.save({ json: doc.json, added: doc.added, fileName: file.name, saved: file.saved });
+  const saveDraft = () => editorDraft.save({ json: doc.json, added: doc.added, fileName: file.name, saved: file.saved, own: file.own });
   addEventListener('pagehide', saveDraft);
 
   function refreshPanels() {
@@ -502,7 +504,11 @@ async function main() {
   }
   function showFileState() {
     const dirty = formatLevel(doc.json) !== file.saved;
-    $('#file-state').textContent = file.name ? `${file.name}${dirty ? ', geändert' : ', gespeichert'}` : dirty ? 'noch nicht gespeichert' : '';
+    const place = file.own ? 'Eigene Räume' : file.name;
+    $('#file-state').textContent = place ? `${place}${dirty ? ', geändert' : ', gespeichert'}` : dirty ? 'noch nicht gespeichert' : '';
+    $('#save').title = `${file.name ? `Speichert in ${file.name}` : 'Speichert unter „Eigene Räume“ im Spiel'} (Strg+S)`;
+    $('#save-as').hidden = !canSaveAs();
+    $('#save-own').hidden = !file.name;
     $('#file-state').classList.toggle('dirty', dirty);
   }
   $('#name').addEventListener('input', () => { if ($('#name').value.trim()) edit(setName(doc, $('#name').value.trim())); });
@@ -648,7 +654,7 @@ async function main() {
     $('#open-error').hidden = false;
     if (!dialog.open) openDialog(true);
   }
-  function loadJson({ json, name, handle }) {
+  function loadJson({ json, name, handle, own = null }) {
     const result = inspectLevel(json, name);
     if (!result.level) return showOpenError(name, result.problems);
     const { width, depth } = result.level;
@@ -656,13 +662,20 @@ async function main() {
       return showOpenError(name, [`Der Raum ist ${width} mal ${depth} Felder groß. Der Editor kann ${MIN_SIZE} bis ${MAX_SIZE} Felder pro Seite.`]);
     }
     const next = docFromJson(json);
-    replaceDocument(next, newFile(name, handle, formatLevel(json)));
+    replaceDocument(next, newFile(own ? null : name, handle, formatLevel(json), own));
     dialog.close();
     toast(`${name} geladen. Rückgängig holt den vorigen Raum zurück.`);
   }
   async function openDialog(keepError = false) {
     if (!keepError) $('#open-error').hidden = true;
-    dialog.showModal();
+    const own = ownRooms.list();
+    $('#own-group').hidden = !own.length;
+    $('#own-rooms').replaceChildren(...own.map(({ id, json }) => {
+      const button = el('button', { type: 'button', textContent: json.name });
+      button.addEventListener('click', () => loadJson({ json, name: json.name, own: id }));
+      return button;
+    }));
+    if (!dialog.open) dialog.showModal();
     try {
       const rooms = await listRooms();
       $('#rooms').replaceChildren(...rooms.map((name) => {
@@ -691,13 +704,31 @@ async function main() {
     if (dropped && !probe) attempt(dropped.name, async () => loadJson(await readFile(dropped)));
   });
 
+  /** „Speichern unter“ fragt nach dem Ort. Ohne diese Möglichkeit lädt der Browser Dateien immer nur herunter, dann reicht „Speichern“. */
+  const canSaveAs = () => canOverwrite || !file.name;
+  /** Speichert unter „Eigene Räume“. Ein Raum aus einer Datei wird dabei zur Kopie, die Datei bleibt, wie sie ist. */
+  function saveOwn() {
+    commit();
+    const text = formatLevel(doc.json);
+    const id = ownRooms.save(doc.json, file.own);
+    if (!id) return toast('Der Browser hat keinen Platz mehr oder erlaubt das Speichern nicht. Speichere den Raum als Datei.');
+    const from = file.name;
+    if (from) file = newFile(null, null, text, id);
+    else Object.assign(file, { own: id, saved: text }); // auch ältere Stände im Verlauf gehören zu diesem Raum
+    showFileState();
+    saveDraft();
+    toast(from ? `Kopie liegt unter „Eigene Räume“. Speichern ändert ab jetzt die Kopie, nicht mehr ${from}.`
+      : problems.length ? 'Unter „Eigene Räume“ gespeichert. Der Raum ist noch nicht spielbar.' : 'Unter „Eigene Räume“ gespeichert. Im Spiel steht er im Startmenü.');
+  }
   async function save(askWhere = false) {
+    if (!askWhere && !file.name) return saveOwn();
     commit();
     const text = formatLevel(doc.json);
     const target = file;
     try {
       const written = await saveFile(text, { name: target.name ?? fileNameFor(doc.json.name), handle: target.handle }, askWhere);
       if (!written) return;
+      if (target.own) return toast(`${written.name} gespeichert. Du arbeitest weiter am Raum unter „Eigene Räume“.`);
       // Nur dieser und künftige Stände gehören zur neuen Datei
       if (target.handle && target.handle === written.handle) target.saved = text;
       else file = newFile(written.name, written.handle, text);
@@ -710,7 +741,7 @@ async function main() {
   }
   $('#save').addEventListener('click', () => save());
   $('#save-as').addEventListener('click', () => save(true));
-  $('#save-as').hidden = !canOverwrite;
+  $('#save-own').addEventListener('click', saveOwn);
 
   // ---------- Probespiel: das echte Spiel in einem Rahmen ----------
   function startProbe() {
@@ -766,7 +797,7 @@ async function main() {
     const typing = event.target.closest?.('input[type="text"], input[type="number"], select');
     if (event.ctrlKey || event.metaKey) {
       const key = event.key.toLowerCase();
-      if (key === 's') { event.preventDefault(); save(event.shiftKey && canOverwrite); return; }
+      if (key === 's') { event.preventDefault(); save(event.shiftKey && canSaveAs()); return; }
       if (typing) return;
       if (key === 'z') { event.preventDefault(); (event.shiftKey ? redo : undo)(); }
       if (key === 'y') { event.preventDefault(); redo(); }
@@ -811,7 +842,8 @@ async function main() {
   const draft = editorDraft.load();
   if (draft && inspectLevel(draft.json).level) {
     doc = { json: draft.json, added: Array.isArray(draft.added) ? draft.added : [] };
-    file = newFile(draft.fileName ?? null, null, draft.saved ?? null);
+    const own = typeof draft.own === 'string' ? draft.own : null;
+    file = newFile(draft.fileName ?? null, null, own && !ownRooms.get(own) ? null : draft.saved ?? null, own); // im Spiel gelöscht: gilt als ungespeichert
   }
   chooseBrush(PALETTE[1].items[0].spec, PALETTE[1].items[0]);
   show();
@@ -819,7 +851,22 @@ async function main() {
   board.fit();
   fitted = true;
   $('#loading').hidden = true;
-  if (new URLSearchParams(location.search).has('test')) window.editor = { get doc() { return doc; }, get level() { return level; }, get problems() { return problems; } };
+  // Aus dem Startmenü: ?eigen=<Kennung> öffnet diesen Raum, ?neu beginnt einen. Danach verschwindet beides aus der Adresse, sonst käme es beim Neuladen wieder.
+  const query = new URLSearchParams(location.search);
+  if (query.has('eigen') || query.has('neu')) {
+    const unsaved = formatLevel(doc.json) !== file.saved;
+    const own = ownRooms.get(query.get('eigen'));
+    if (query.has('neu')) {
+      if (unsaved) toast('Dein angefangener Raum ist noch da. „Neu“ beginnt einen frischen.');
+      else $('#new').click();
+    } else if (!own) toast('Diesen Raum gibt es nicht mehr.');
+    else if (file.own === own.id && unsaved) toast('Deine letzten Änderungen waren noch nicht gespeichert, hier sind sie wieder.');
+    else loadJson({ json: own.json, name: own.json.name, own: own.id });
+    query.delete('eigen');
+    query.delete('neu');
+    history.replaceState(null, '', `${location.pathname}${query.size ? `?${query}` : ''}`);
+  }
+  if (query.has('test')) window.editor = { get doc() { return doc; }, get level() { return level; }, get problems() { return problems; } };
 }
 
 if (location.protocol !== 'file:') {

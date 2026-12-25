@@ -35,7 +35,7 @@ Auf Handy und Tablet erscheinen Stick und Knöpfe nach der ersten Berührung des
 
 ## Startmenü und Einstellungen
 
-Texte des Menüs: `content/texte.json` unter `menue`. „Zu zweit spielen“ und „Eigene Räume“ sind vorbereitet und mit „folgt“ gekennzeichnet; sie öffnen bisher nur eine Ankündigung.
+Texte des Menüs: `content/texte.json` unter `menue`. „Zu zweit spielen“ ist vorbereitet und mit „folgt“ gekennzeichnet; es öffnet bisher nur eine Ankündigung.
 
 **Grafik:** „Automatisch“ beginnt mit weichem Licht, Schatten und Spiegelungen. Kommt der Rechner nicht hinterher, spart das Spiel in Stufen: erst Auflösung, dann Schatten, dann (ab dem nächsten Raum) die aufwendigen Oberflächen. „Hoch“ spart nie, „Sparsam“ immer.
 
@@ -59,6 +59,16 @@ Im Startmenü unter „Schwierigkeit“: sehr leicht, leicht, mittel, schwer und
 Was die Stufen unterscheidet: Größe der Räume, Zahl der Dinge, wie viel Boden gefährlich ist, Dauer von Lüftung, Bremse und Licht, Tempo von Zentrifugen und Förderbändern, wie weit die nötigen Sprünge sind und wie viel die Rätsel verraten.
 
 **Prüfen ohne Browser:** `node tools/pruefe-level.mjs` rechnet für alle Räume aller Stufen nach, ob sie lösbar sind: dieselbe Prüfung wie im Editor, dazu Erreichbarkeit mit Sprungweite und Sprunghöhe aus `content/spielgefuehl.json`, Lüftungszeiten, Kühlkette, das Schieben der Kartons und alle Wochen des Dienstplans. Mit `node tools/pruefe-level.mjs schwer labor` nur ein Raum. „Sprung“ in der Ausgabe ist der weiteste nötige Sprung als Anteil der größten Sprungweite. Faxgeräte, Aktenvernichter und Fehlerteufel bewegen sich und zählen dort nicht mit, die zeigt nur das Probespiel. Braucht Node.js ab Version 20.
+
+## Eigene Räume
+
+Im Startmenü unter „Eigene Räume“ stehen alle Räume, die im Level-Editor gebaut oder als Datei geladen wurden. Je Raum: spielen, bearbeiten, als Datei speichern, löschen (zweiter Klick bestätigt).
+
+- **Weitergeben:** Raum als Datei speichern, verschicken, der andere lädt sie mit „Raum aus Datei laden“. Es sind dieselben Level-Dateien wie in `levels/`. Jede Datei wird beim Laden geprüft.
+- Gespeichert wird nur in diesem Browser. Wer die Browserdaten löscht, verliert die Räume, also Wichtiges zusätzlich als Datei speichern.
+- Eigene Räume zählen weder für die Aufgabenliste noch für Punkte und Bestenliste. Es gelten die Regler der gewählten Schwierigkeitsstufe. Die Musik kommt von der Wandfarbe.
+- `"auftrag"` (oder sonst `"hinweis"`) aus der Level-Datei erscheint zu Beginn als Meldung.
+- Texte: `content/texte.json` unter `menue` (`raum…`) und `eigenerRaum`.
 
 ## Filme
 
@@ -216,16 +226,17 @@ Alle Texte dieser fünf Räume sind Entwürfe mit erfundenen Personen und fachli
 
 ## Level-Editor
 
-Webserver starten (siehe oben) und <http://localhost:8420/editor.html> öffnen.
+Im Startmenü unter „Eigene Räume“ auf „Neuen Raum bauen“ oder den Stift neben einem Raum. Direkt geht es über <http://localhost:8420/editor.html>. „Zum Spiel“ oben links führt zurück.
 
 1. Links einen Baustein wählen und in den Raum klicken. Die Ebene wechselt dabei von selbst: Boden liegt auf Ebene 1, Möbel und Wände auf 2.
    Für Zeitschriften auf einem Tisch rechts Ebene 3 wählen.
 2. Rechts steht, was der Baustein kann: Blickrichtung, Höhe, Lüftungsdauer, welches Fenster ein Knopf öffnet. Gesetzte Bausteine mit **Auswählen** anklicken und ändern.
 3. Rechts unten steht laufend, ob der Raum spielbar ist und was noch fehlt.
 4. **Probespielen** startet das echte Spiel mit diesem Raum, Esc führt zurück.
-5. **Speichern** legt die Datei ab, am besten in `levels/<stufe>/`. „Öffnen“ zeigt die Räume aller Stufen. Chrome und Edge überschreiben die Datei danach direkt, Firefox und Safari laden sie herunter.
+5. **Speichern** legt den Raum im Spiel unter „Eigene Räume“ ab. **Als Datei** schreibt eine Level-Datei.
+6. **Laden** zeigt eigene Räume und die Räume aller Stufen. Kommt der Raum aus einer Datei, schreibt „Speichern“ wieder dorthin: Chrome und Edge überschreiben sie direkt, Firefox und Safari laden sie herunter. **Ins Spiel** legt davon eine Kopie unter „Eigene Räume“ ab.
 
-Der Arbeitsstand bleibt im Browser erhalten. Nach dem Neuladen fragt Speichern wieder nach dem Ort.
+Der Arbeitsstand bleibt im Browser erhalten. Nach dem Neuladen fragt Speichern bei Dateien wieder nach dem Ort.
 
 | Taste | |
 |---|---|
@@ -242,7 +253,9 @@ Der Arbeitsstand bleibt im Browser erhalten. Nach dem Neuladen fragt Speichern w
 
 ## Neues Level anlegen
 
-1. Im Editor bauen und im Ordner der Stufe speichern, z. B. als `levels/mittel/labor.json`. Von Hand geht es auch: `levels/mittel/wartezimmer.json` kopieren und bearbeiten. Eine neue Aufgabe braucht in jedem Stufenordner eine Datei mit demselben Namen.
+Für einen festen Raum des Spiels, der auf der Aufgabenliste steht:
+
+1. Im Editor bauen und mit „Als Datei“ im Ordner der Stufe speichern, z. B. als `levels/mittel/labor.json`. Von Hand geht es auch: `levels/mittel/wartezimmer.json` kopieren und bearbeiten. Eine neue Aufgabe braucht in jedem Stufenordner eine Datei mit demselben Namen.
 2. In `levels/index.json` eintragen, nur mit dem Dateinamen. Die Reihenfolge dort ist die Reihenfolge auf der Aufgabenliste. Alle Räume sind frei wählbar, nur `finale` kommt zuletzt.
 3. In `content/texte.json` unter `raeume` und in `content/lernen.json` einen Eintrag mit dem Dateinamen ohne `.json` anlegen.
 
@@ -355,6 +368,7 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `digital-view.js` | Gitterwelt und Zeichenregen im Trainingsprogramm |
 | `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `desk-view.js`, `office-view.js`, `roster-view.js`, `store-view.js`, `ekg-view.js`, `cold-view.js`, `steri-view.js`, `archive-view.js`, `boss-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand je Stufe und Einstellungen im Browser |
+| `own-rooms.js` | eigene Räume: Liste, Aufnahme geladener Dateien |
 | `highscore.js` | Punkte je Raum, Durchgang und Bestenliste |
 | `scores-view.js` | Bestenliste und Kürzel-Eingabe in Klötzchenschrift |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |

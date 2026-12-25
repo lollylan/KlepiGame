@@ -326,6 +326,7 @@ body.touch-on .touch { display: block; }
 #menu-list button:active { transform: translateX(.35rem) scale(.98); }
 #menu-list svg { flex: none; width: 1.6rem; height: 1.6rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #menu-list i { padding: .1rem .6rem .05rem; font-size: .88rem; font-style: normal; font-weight: 600; color: #cfe0ec; background: #1c4460; border-radius: 6px; }
+#menu-list i:empty { display: none; }
 #menu-list button:hover i, #menu-list button:focus-visible i { color: var(--ink); background: var(--note); }
 #menu-list .big { display: grid; gap: 0; justify-items: start; min-width: 17rem; margin: 0 0 .6rem; padding: .8rem 1.6rem .7rem; font-size: 1.75rem; font-weight: 800; color: var(--ink); background: var(--action); border-radius: 14px; box-shadow: 0 10px 26px rgb(0 0 0 / .3); }
 #menu-list .big small { font-size: 1.05rem; font-weight: 600; }
@@ -337,8 +338,8 @@ body.touch-on .touch { display: block; }
 a.primary { text-align: center; text-decoration: none; }
 .back { display: block; margin-bottom: .6rem; font-size: .95rem; font-weight: 600; color: var(--ink); }
 #end-menu { display: block; margin-top: .8rem; font-size: .95rem; }
-#pause, #settings, #films, #info, #levels { z-index: 5; }
-#menu:not([hidden]) ~ #films, #menu:not([hidden]) ~ #info, #menu:not([hidden]) ~ #settings, #menu:not([hidden]) ~ #levels { left: 50%; translate: -50% 0; }
+#pause, #settings, #films, #info, #levels, #own { z-index: 5; }
+#menu:not([hidden]) ~ #films, #menu:not([hidden]) ~ #info, #menu:not([hidden]) ~ #settings, #menu:not([hidden]) ~ #levels, #menu:not([hidden]) ~ #own { left: 50%; translate: -50% 0; }
 #pause .letter { margin: 0 0 .2rem; }
 
 /* Schwierigkeit: fünf Zeilen, die Balken links zeigen die Stufe */
@@ -354,6 +355,32 @@ a.primary { text-align: center; text-decoration: none; }
 #levels-list [aria-current] small { color: #d5e0ea; }
 #levels-list .count { margin-left: auto; padding-left: .6rem; font-size: .88rem; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-soft); }
 #levels-list [aria-current] .count { color: #d5e0ea; }
+
+/* Eigene Räume: je Zeile spielen, bearbeiten, als Datei speichern, löschen */
+#own .letter { margin: 0 0 .8rem; }
+#own-list { max-height: 42vh; margin: 0; padding: .3rem; overflow: auto; list-style: none; background: var(--paper); border-radius: 8px; scrollbar-color: var(--ink-soft) transparent; scrollbar-width: thin; }
+#own-list li { display: flex; align-items: center; gap: .1rem; }
+#own-list :is(button, a) { color: inherit; background: none; border: 0; border-radius: 6px; }
+#own-list :is(button, a):hover { background: #f1ead2; }
+#own-list :focus-visible { outline-offset: -3px; }
+#own-list svg { flex: none; width: 1.45rem; height: 1.45rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#own-list .open-room { flex: 1; display: flex; align-items: center; gap: .7rem; min-width: 0; min-height: 3.2rem; padding: .35rem .6rem .3rem; line-height: 1.25; text-align: left; }
+#own-list .open-room span { min-width: 0; }
+#own-list .open-room svg { fill: var(--action); }
+#own-list .draft svg { fill: none; stroke-dasharray: 3 4; }
+#own-list b { display: block; font-weight: 700; overflow-wrap: anywhere; }
+#own-list small { display: block; font-size: .9rem; color: var(--ink-soft); }
+#own-list .draft small { color: var(--virus); }
+#own-list .tool { flex: none; display: grid; place-items: center; min-width: 2.75rem; height: 2.75rem; padding: 0; }
+#own-list .armed, #own-list .armed:hover { padding: 0 .7rem; font-weight: 700; color: var(--paper); background: var(--virus); }
+@media (max-width: 560px) {
+  #own-list li { flex-wrap: wrap; justify-content: flex-end; }
+  #own-list li + li { border-top: 1px solid #e6dfc6; }
+  #own-list .open-room { flex-basis: 100%; }
+}
+#own-note { margin-top: .7rem; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+#own-note:empty { display: none; }
+#own-note.bad { color: #8f1553; }
 
 /* Touch-Steuerung (touch.js): Stick links, Sprungknopf rechts. Erscheint erst nach der ersten Berührung */
 html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
@@ -495,7 +522,7 @@ body:has(.sheet:not([hidden]), #film:not([hidden]), #boot.on) #t-full { display:
 }
 /* Neben dem Startmenü ist rechts Platz: Dort liegen die Zettel, ohne die Einträge zu verdecken */
 @media (min-width: 1000px) {
-  #menu:not([hidden]) ~ #info, #menu:not([hidden]) ~ #settings, #menu:not([hidden]) ~ #levels { left: auto; right: clamp(1.5rem, 5vw, 6rem); width: min(34rem, 46vw); translate: none; }
+  #menu:not([hidden]) ~ #info, #menu:not([hidden]) ~ #settings, #menu:not([hidden]) ~ #levels, #menu:not([hidden]) ~ #own { left: auto; right: clamp(1.5rem, 5vw, 6rem); width: min(34rem, 46vw); translate: none; }
 }
 #boot.on ~ #pause-toggle { display: none; }
 .volume input:focus-visible { outline: 0; }

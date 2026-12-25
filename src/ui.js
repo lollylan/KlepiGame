@@ -297,7 +297,7 @@ export function createUi(texts, learning, tuning) {
       $('#tubes-row').setAttribute('role', 'img');
       $('#tubes-row').setAttribute('aria-label', `${tubes.filter((t) => t.state === 'sorted').length} von ${tubes.length} erledigt`);
     },
-    showEnd({ roomId, room, next, minutes, virusHits, tasks, choose, score }) {
+    showEnd({ roomId, room, next, minutes, seconds, virusHits, tasks, choose, score }) {
       const t = texts.abschluss;
       const hits = room.treffer === null ? null : room.treffer ?? t.viren; // null: In diesem Raum kann nichts passieren
       ui.setCheck(null);
@@ -306,9 +306,10 @@ export function createUi(texts, learning, tuning) {
       $('#end-virus').hidden = room.treffer === null;
       ui.hideToast();
       $('#hud').hidden = true;
+      $('#end-list').hidden = !tasks.length; // eigene Räume stehen auf keiner Liste
       $('#end-list').replaceChildren(...taskRows(tasks, null, choose, roomId));
       $('#end-title').textContent = room.titel;
-      $('#end-text').textContent = fill(room.text, { uhr: formatTime(minutes) });
+      $('#end-text').textContent = fill(room.text, { uhr: formatTime(minutes), raum: room.name, zeit: `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}` });
       if (hits) $('#end-virus').textContent = fill(virusHits === 0 ? hits.null : virusHits === 1 ? hits.einer : hits.viele, { zahl: virusHits });
       // Punkte: was der Raum gebracht hat, wie gerechnet wurde und die Summe der Stufe
       $('#end-score').hidden = !score;
@@ -320,7 +321,7 @@ export function createUi(texts, learning, tuning) {
       }
       $('#next').hidden = !next;
       $('#next').textContent = next ? fill(t.weiter, { aufgabe: next.aufgabe, raum: next.name }) : '';
-      $('#end-next').hidden = !!next;
+      $('#end-next').hidden = !!next || !tasks.length;
       $('#end-next').textContent = t.ende;
       const lesson = learning[roomId];
       $('#learn').hidden = !lesson?.text;

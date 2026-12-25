@@ -1,7 +1,10 @@
 // Einstieg: lädt Inhalte und verbindet die Module. Spielregeln stehen in simulation.js.
 import * as THREE from 'three';
 import { initPhysics, STEP } from './physics.js';
-import { loadLevel, parseLevel } from './level-loader.js';
+import { inspectLevel, loadLevel, parseLevel } from './level-loader.js';
+import { isOwn, musicOfTheme, ownRooms } from './own-rooms.js';
+import { fileNameFor, pickFile, saveFile } from './editor/files.js';
+import { formatLevel } from './editor/document.js';
 import { createSimulation } from './simulation.js';
 import { createLevelView } from './level-view.js';
 import { createVirusView } from './enemies-view.js';
@@ -121,7 +124,8 @@ async function main() {
   const wish = new URLSearchParams(location.search).get('raum'); // z. B. index.html?raum=labor zum Testen
   const isBooted = () => !checkRoom || !!progress.check() || rooms.some((r) => r.id === wish);
   // Hinweis und Auftrag dürfen im Raum selbst stehen, dann passen sie zu genau diesem Aufbau
-  const textOf = (id) => ({ name: id, ...texts.raeume[id], ...(room?.id === id && !room.stage ? room.texts : {}) });
+  const textOf = (id) => (room?.own && room.id === id ? { ...texts.eigenerRaum, name: room.name, aufgabe: room.name, ...room.texts }
+    : { name: id, ...texts.raeume[id], ...(room?.id === id && !room.stage ? room.texts : {}) });
   const finishedRooms = () => rooms.filter((r) => progress.parts().includes(r.id));
   let room = null; // { id, stage, sim, levelView, virusView }
 
@@ -133,7 +137,7 @@ async function main() {
       room.sim.dispose();
     }
     const sim = createSimulation(level);
-    room = { id, stage, sim, texts: level.texts, stufe: difficulty.id, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
+    room = { id, stage, sim, own: isOwn(id), name: level.name, theme: level.theme, texts: level.texts, stufe: difficulty.id, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
     scene.add(room.levelView.group, room.virusView.group);
     lighting.enter(level, room.levelView.group);
     lighting.shade(room.virusView.group, false); // hunderte Viren: Ihre Schatten sähe man kaum
@@ -333,7 +337,7 @@ async function main() {
     const timer = setTimeout(done, seconds * 1000);
     skipPause = done;
   });
-  const musicOf = (id, stage = false) => (stage ? 'menue' : id); // Musikstücke heißen wie die Räume
+  const musicOf = (id, stage = false) => (stage ? 'menue' : isOwn(id) ? musicOfTheme(room.theme) : id); // Musikstücke heißen wie die Räume
   /** Erster Teil des Systemchecks: die Vorgeschichte als Film. Fehlt er, verabschiedet sich das Team in der echten Praxis. */
   async function tellStory() {
     // Wer sie schon kennt, fängt gleich mit dem Hochfahren an
@@ -449,7 +453,9 @@ async function main() {
     showLetter();
     showRoster();
     ui.hideToast();
-    if (!probe && textOf(room.id).auftrag) ui.toast(textOf(room.id).auftrag, 6);
+    const { auftrag, hinweis } = textOf(room.id);
+    const task = auftrag ?? (room.own ? hinweis : null); // eigene Räume haben keinen Startzettel, auf dem der Hinweis stünde
+    if (!probe && task) ui.toast(task, 6);
   }
 
   function finish() {
@@ -462,13 +468,20 @@ async function main() {
       ui.setParts([true]);
       return probe.finished({ seconds: played, virusHits });
     }
+    if (room.own) {
+      // Zählt weder für die Aufgabenliste noch für die Bestenliste
+      showDone();
+      const result = { roomId: room.id, room: textOf(room.id), next: null, minutes: minutes(), seconds: played, virusHits, tasks: [], score: null };
+      setTimeout(() => { if (state === 'finished') ui.showEnd(result); }, 1500);
+      return;
+    }
     if (tutorial) showCoach();
     if (room.id === checkRoom?.id) progress.setCheck('fertig');
     else progress.add(room.id);
     showDone();
     const score = room.id === checkRoom?.id ? null : scoreRoom();
     const next = nextRoom();
-    const result = () => ({ roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, tasks: listAll(), choose: (id) => open(roomById(id), play), score });
+    const result = () => ({ roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), seconds: played, virusHits, tasks: listAll(), choose: (id) => open(roomById(id), play), score });
     if (tutorial && stageFile) {
       played = 0; // in der Praxis ist keine Zeit vergangen
       wakeUp(result).catch(fail);
@@ -512,7 +525,7 @@ async function main() {
     const here = rooms.findIndex((r) => r.id === room.id);
     return [...rooms.slice(here + 1), ...rooms.slice(0, here)].find((r) => !finishedRooms().includes(r) && !(r === finale && finaleClosed())) ?? null;
   }
-  const showDone = () => ui.setParts(probe ? [false] : listTasks().map((t) => t.done));
+  const showDone = () => ui.setParts(probe ? [false] : room.own ? [state === 'finished'] : listTasks().map((t) => t.done));
 
   function handle(event) {
     audio.event(event);
@@ -640,7 +653,43 @@ async function main() {
     },
     restart() { menu.closePause(); start(); },
     toMenu: () => toMenu().catch(fail),
+    own: {
+      list: () => ownRooms.list().map(({ id, json, zeit }) => ({ id, name: json.name, zeit, problem: inspectLevel(json).problems[0] })),
+      play: (id) => playOwn(id),
+      load: loadOwn,
+      async save(id) {
+        const { json } = ownRooms.get(id);
+        const written = await saveFile(formatLevel(json), { name: fileNameFor(json.name), handle: null }, true);
+        return written && texts.menue.raumGespeichert.replace('{datei}', () => written.name);
+      },
+      remove: (id) => ownRooms.remove(id),
+    },
   });
+  /** Startet einen eigenen Raum aus dem Menü. Es gelten die Regler der gewählten Stufe. */
+  function playOwn(id) {
+    if (starting || loading) return;
+    try {
+      enter(parseLevel(ownRooms.get(id)?.json, id), id);
+    } catch (error) {
+      return fail(error);
+    }
+    return play();
+  }
+  /** Nimmt eine Level-Datei in die eigenen Räume auf. Liefert { text, bad } für den Zettel oder null, wenn abgebrochen wurde. */
+  async function loadOwn() {
+    const t = texts.menue;
+    try {
+      const picked = await pickFile();
+      if (!picked) return null;
+      const { id, known, problems } = ownRooms.add(picked.json);
+      const say = (text, bad) => ({ text: text.replace(/\{(raum|datei|grund)\}/g, (_, key) => ({ raum: picked.json?.name, datei: picked.name, grund: problems[0] })[key]), bad });
+      if (!id) return say(t.raumFehler, true);
+      if (known) return say(t.raumSchonDa, false);
+      return problems.length ? say(t.raumProblem, true) : say(t.raumGeladen, false);
+    } catch (error) {
+      return { text: error.message, bad: true };
+    }
+  }
   /** Andere Stufe: eigene Räume, eigener Spielstand. */
   async function chooseLevel(id) {
     if (id === difficulty.id || loading || starting) return;
@@ -652,6 +701,7 @@ async function main() {
   /** Zurück ins Startmenü. Die nächste offene Aufgabe ist dort schon gewählt. fresh: Der Raum wird in jedem Fall neu geladen. */
   async function toMenu(fresh = false) {
     const wasPlaying = state !== 'menu';
+    const wasOwn = room.own;
     state = 'menu';
     paused = false;
     input.setEnabled(false);
@@ -659,12 +709,13 @@ async function main() {
     ui.letter(null);
     ui.roster(null);
     ui.hideToast();
-    const open = !isBooted() ? checkRoom : finishedRooms().some((r) => r.id === room.id) || room.id === checkRoom?.id ? nextRoom() ?? room : room;
+    const open = !isBooted() ? checkRoom : wasOwn ? nextRoom() ?? rooms[0] : finishedRooms().some((r) => r.id === room.id) || room.id === checkRoom?.id ? nextRoom() ?? room : room;
     if (fresh || wasPlaying || open.id !== room.id) await show(roomById(open.id));
     audio.music('menue');
     menu.setFilms(filmList());
     menu.setLevels(levelList(), difficulty.id);
     menu.show({ next: textOf(room.id), fresh: !isBooted(), done: finishedRooms().length, total: rooms.length });
+    if (wasOwn) menu.openOwn();
   }
 
   if (probe) {
@@ -781,7 +832,10 @@ async function main() {
     probe.ready(play);
     play();
   } else if (roomById(wish)) ui.showStart(); // zum Testen gleich auf den Zettel des Raums
-  else await toMenu();
+  else {
+    await toMenu();
+    if (new URLSearchParams(location.search).has('eigene')) menu.openOwn(); // so kommt man aus dem Editor zurück
+  }
   if (new URLSearchParams(location.search).has('test')) window.spiel = { get sim() { return room.sim; }, tuning, renderer, follow, scene, lighting, audio, film, menu, effects, settings, handle };
 }
 

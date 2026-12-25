@@ -36,8 +36,22 @@
     "schliessen": "Fertig",
     "stand": "{fertig} von {alle} Aufgaben abgehakt",
     "zuZweitText": "Zwei Klepis, ein Bildschirm: Daran wird noch gebaut. Sobald es so weit ist, geht es hier los.",
-    "eigeneText": "Räume bauen und ausprobieren kannst du schon jetzt, und zwar im Level-Editor. Bald tauchen deine fertigen Räume auch hier im Menü auf.",
-    "editor": "Level-Editor öffnen",
+    "eigeneText": "Bau dir deine eigene Praxis oder lade einen Raum, den dir jemand geschickt hat. Gespeichert wird nur in diesem Browser.",
+    "raumBauen": "Neuen Raum bauen",
+    "raumLaden": "Raum aus Datei laden",
+    "raumStand": "geändert am {zeit}",
+    "raumUnfertig": "noch nicht spielbar",
+    "raumBearbeiten": "Bearbeiten",
+    "raumSpeichern": "Als Datei speichern",
+    "raumLoeschen": "Löschen",
+    "raumWirklich": "Wirklich?",
+    "raumWeg": "„{raum}“ ist gelöscht.",
+    "raumBleibt": "„{raum}“ ließ sich nicht löschen, der Browser erlaubt das Speichern nicht.",
+    "raumGespeichert": "{datei} ist gespeichert. Die Datei kannst du weitergeben.",
+    "raumGeladen": "„{raum}“ ist geladen. Viel Spaß!",
+    "raumSchonDa": "„{raum}“ war schon auf der Liste.",
+    "raumProblem": "„{raum}“ ist noch nicht spielbar: {grund} Im Level-Editor lässt sich das ändern.",
+    "raumFehler": "{datei} lässt sich nicht laden: {grund}",
     "filmeText": "Jeder Raum hat seinen eigenen kleinen Film. Frei wird er, sobald du den Raum betreten hast.",
     "filmZu": "noch nicht gesehen",
     "vorgeschichte": "Vorgeschichte",
@@ -276,6 +290,11 @@
       "Kurzschluss! Kurz trockengeföhnt, weiter geht’s.",
       "Nasse Füße! Bleib auf den blauen Flächen."
     ]
+  },
+  "eigenerRaum": {
+    "titel": "Eigener Raum: abgehakt!",
+    "text": "„{raum}“ geschafft in {zeit} Minuten.",
+    "treffer": {"null": "Patzer: keiner. Vorbildlich!", "einer": "Patzer: einer.", "viele": "Patzer: {zahl}."}
   },
   "abschluss": {
     "viren": {"null": "Virenkontakte: keiner. Vorbildlich!", "einer": "Virenkontakte: einer.", "viele": "Virenkontakte: {zahl}."},
