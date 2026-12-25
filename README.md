@@ -4,6 +4,10 @@ Kleines 3D-Hüpfspiel im Browser. Das Praxisteam ist nach einem langen Tag völl
 Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, EKG-Raum, Labor, Impfzimmer, Lager, Aufbereitungsraum, Serverraum, Arztzimmer, Praxismanagement, Anmeldung, Aktenkeller und zum Schluss die Abrechnung mit dem Fehlerteufel. Dazu Filme, Musik, Geräusche und ein Level-Editor.
 Reine statische Seite ohne Server, ohne Build-Schritt, ohne Tracking und Cookies. Der Spielstand bleibt im Browser.
 
+## Impressum
+
+Eigene Seite `impressum.html`, verlinkt unten im Startmenü. Speichert oder überträgt das Spiel einmal mehr als bisher, den Abschnitt „Datenschutz“ dort anpassen.
+
 ## Lokal starten
 
 Unter Windows: Doppelklick auf `start.bat`. Das Spiel öffnet sich im Browser, das schwarze Fenster dabei offen lassen. Python muss installiert sein. `start.bat editor` öffnet den Level-Editor.

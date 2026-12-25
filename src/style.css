@@ -643,3 +643,23 @@ body.seat #pause-toggle, body.seat #tuning-toggle, body.seat #touch, body.seat #
 .tasks:not(#duel-list) button:has(.points) .place { display: none; } /* der Platz gehört den Punkten, die Aufgabe nennt den Raum schon */
 .tasks:not(#duel-list) .points { margin-left: auto; }
 body:not(.tunable) #tuning-toggle { display: none; } /* das Einstellfeld erscheint nur mit ?regler */
+
+/* ---------- Impressum ---------- */
+.links { display: flex; flex-wrap: wrap; gap: .2rem 1.6rem; font-size: .95rem; line-height: 1.3; }
+.links a { padding: .3rem 0; color: var(--paper); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+.links a:hover { text-decoration-thickness: 2px; }
+.links a:focus-visible { outline-color: var(--paper); border-radius: 4px; }
+html:has(.legal) { height: auto; overflow: auto; }
+.legal { height: auto; min-height: 100%; overflow: visible; padding: 2.4rem clamp(.5rem, 3vw, 1rem); }
+.legal main { max-width: 44rem; margin: 0 auto; padding: 2.4rem clamp(1.3rem, 6vw, 3.4rem); background: var(--paper); border-radius: 3px 3px 26px 3px; box-shadow: var(--shadow); }
+.legal a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: 1px; }
+.legal a:hover { text-decoration-thickness: 2px; }
+.legal .plain { display: inline-block; margin-bottom: 1.6rem; padding: .5rem 1.2rem .4rem; font-weight: 700; line-height: 1.2; text-decoration: none; border-radius: 12px; box-shadow: inset 0 0 0 2px var(--ink); transition: background .2s; }
+.legal .plain:hover { background: var(--note); }
+.legal h1 { margin-bottom: .8rem; font-size: 2.7rem; font-weight: 800; letter-spacing: -.025em; }
+.legal h2 { margin: 2rem 0 .4rem; font-size: 1.3rem; font-weight: 800; }
+.legal p { margin: 0 0 .7rem; text-wrap: pretty; }
+.legal address { font-style: normal; }
+.legal dl { display: grid; grid-template-columns: max-content 1fr; gap: .1rem .8rem; }
+.legal dt { font-weight: 700; }
+.legal dd { overflow-wrap: anywhere; }
