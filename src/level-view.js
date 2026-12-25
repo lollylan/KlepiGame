@@ -30,6 +30,7 @@ export function createLevelView(level) {
   const material = worldMaterial();
   const b = new ShapeBuilder();
   const clocks = [];
+  const corner = digital ? null : cornerShade(level);
 
   for (const block of level.blocks) {
     const { type, x, z, y0, y1, facing, params, row, col } = block;
@@ -38,7 +39,10 @@ export function createLevelView(level) {
       const tile = (row + col) % 2 ? look.floorA : look.floorB;
       // Vom untersten Boden sieht man nur die Oberseite, Seitenflächen gäben sichtbare Fugen
       if (block.layer) b.place(x, 0, z).box(cs, y1 - y0, cs, tile, 0, (y0 + y1) / 2, 0);
-      else b.place(x, y1, z).add(new THREE.PlaneGeometry(cs, cs).rotateX(-TURN), tile);
+      else {
+        b.place(x, y1, z).add(new THREE.PlaneGeometry(cs, cs).rotateX(-TURN), tile);
+        if (corner) shadeCorners(b.parts.at(-1), corner, row, col, x, z);
+      }
     } else if (type === 'slickFloor') {
       // Frisch gewischt: kühler Ton mit Glanzstreifen
       b.place(x, y1, z).add(new THREE.PlaneGeometry(cs, cs).rotateX(-TURN), (row + col) % 2 ? '#c9e3e8' : '#b9d8df');
@@ -107,6 +111,25 @@ export function createLevelView(level) {
       shell.traverse((o) => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); });
     },
   };
+}
+
+/** Wie dunkel ist der Boden an einer Fliesenecke? In Raumecken und dicht an Möbeln kommt weniger Licht an. */
+function cornerShade(level) {
+  const taken = new Map();
+  for (const { type, layer, row, col } of level.blocks) {
+    if (layer !== 1) continue;
+    const weight = type === 'wall' || type === 'window' ? 0.13 : FURNITURE[type] ? 0.05 : 0;
+    if (weight) taken.set(`${row},${col}`, weight);
+  }
+  const at = (row, col) => taken.get(`${row},${col}`) ?? 0;
+  return (row, col) => 1 - Math.min(0.34, at(row, col) + at(row - 1, col) + at(row, col - 1) + at(row - 1, col - 1));
+}
+function shadeCorners(geometry, corner, row, col, x, z) {
+  const { position, color } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const shade = corner(row + (position.getZ(i) > z ? 1 : 0), col + (position.getX(i) > x ? 1 : 0));
+    color.setXYZ(i, color.getX(i) * shade, color.getY(i) * shade, color.getZ(i) * shade);
+  }
 }
 
 function addPoster(b, cs) {

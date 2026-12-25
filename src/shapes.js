@@ -88,6 +88,9 @@ export function boltGeometry() {
   return new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.04, bevelEnabled: false });
 }
 
+// fine: weicher Glanz und Spiegelung (Grafik „hoch“), sonst das sparsame Material. Der Editor bleibt sparsam.
+export const rendering = { fine: false };
+
 // Gemeinsame Werte für den Schatten unter dem Roboter: x, Fußhöhe, z, Radius.
 export const robotShadow = { value: new THREE.Vector4(0, 0, 0, 0.36) };
 
@@ -97,24 +100,29 @@ export const robotShadow = { value: new THREE.Vector4(0, 0, 0, 0.36) };
  * sauber über Stuhlkanten, statt wie eine Scheibe in der Luft zu hängen.
  */
 export function worldMaterial(options = {}) {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...options });
+  const material = rendering.fine
+    ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, ...options })
+    : new THREE.MeshLambertMaterial({ vertexColors: true, ...options });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.robotShadow = robotShadow;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vShadowPos;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vShadowPos;\nvarying float vUpness;')
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 shadowPos = vec4(transformed, 1.0);
         #ifdef USE_INSTANCING
           shadowPos = instanceMatrix * shadowPos;
         #endif
-        vShadowPos = (modelMatrix * shadowPos).xyz;`);
+        vShadowPos = (modelMatrix * shadowPos).xyz;
+        vUpness = normalize(mat3(modelMatrix) * objectNormal).y;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vShadowPos;\nuniform vec4 robotShadow;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vShadowPos;\nvarying float vUpness;\nuniform vec4 robotShadow;')
       .replace('#include <opaque_fragment>', `
         float shadowDist = distance(vShadowPos.xz, robotShadow.xz);
         float shadowBelow = step(vShadowPos.y, robotShadow.y + 0.06);
         float shadowEdge = 1.0 - smoothstep(robotShadow.w - 0.03, robotShadow.w + 0.03, shadowDist);
         outgoingLight *= 1.0 - 0.62 * shadowEdge * shadowBelow;
+        // Dicht über dem Boden kommt weniger Licht an: Seitenflächen laufen unten weich ins Dunkle
+        outgoingLight *= 1.0 - 0.24 * (1.0 - smoothstep(0.0, 0.7, vShadowPos.y)) * (1.0 - smoothstep(0.2, 0.7, vUpness)) * step(-0.05, vShadowPos.y);
         #include <opaque_fragment>`);
   };
   return material;

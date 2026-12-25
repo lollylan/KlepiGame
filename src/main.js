@@ -11,10 +11,14 @@ import { createInput } from './input.js';
 import { createUi, showError } from './ui.js';
 import { createTutorial } from './tutorial.js';
 import { farewellLength, speakerAt } from './front-view.js';
-import { createTuning, progress } from './storage.js';
-import { VOID } from './digital-view.js';
+import { createSettings, createTuning, progress, seenFilms } from './storage.js';
 import { startLoop } from './loop.js';
-import { LOOKS, robotShadow } from './shapes.js';
+import { robotShadow } from './shapes.js';
+import { createLighting } from './lighting.js';
+import { createAudio } from './audio.js';
+import { createEffects } from './effects.js';
+import { createFilm } from './film.js';
+import { createMenu } from './menu.js';
 import { WARN_TIME } from './enemies.js';
 import { cableKind, loadCableKinds } from './cable-kinds.js';
 import { crateKind, loadCrateKinds } from './crate-kinds.js';
@@ -69,24 +73,6 @@ function createRenderer(canvas) {
   return renderer;
 }
 
-/** Senkt die Auflösung, wenn der Rechner nicht hinterherkommt. */
-function createQuality(renderer) {
-  let ratio = Math.min(devicePixelRatio, 1.5);
-  let sum = 0;
-  let count = 0;
-  renderer.setPixelRatio(ratio);
-  return (dt) => {
-    if (dt >= 0.1) return;
-    sum += dt;
-    if (++count < 60) return;
-    if (sum / count > 0.022 && ratio > 0.6) {
-      ratio = Math.max(0.6, ratio * 0.82);
-      renderer.setPixelRatio(ratio);
-    }
-    sum = count = 0;
-  };
-}
-
 /** Probespiel: Der Editor zeigt das Spiel in einem Rahmen und reicht den Raum direkt herein. */
 function findProbe() {
   if (window.parent === window || !new URLSearchParams(location.search).has('probe')) return null;
@@ -97,55 +83,23 @@ async function main() {
   const probe = findProbe();
   const canvas = document.getElementById('scene');
   const renderer = createRenderer(canvas);
-  const [game, texts, learning, defaults, index] = await Promise.all([
+  const [game, texts, learning, defaults, index, films] = await Promise.all([
     loadJson('content/spiel.json'), loadJson('content/texte.json'), loadJson('content/lernen.json'),
-    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), initPhysics(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(), loadDiagnosisKinds(), loadRoster(), loadRoomKinds(),
+    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), loadJson('content/filme.json'), initPhysics(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(), loadDiagnosisKinds(), loadRoster(), loadRoomKinds(),
   ]);
   const robot = await createRobotView(game.figur);
   const tuning = createTuning(defaults);
   const ui = createUi(texts, learning, tuning);
   const input = createInput(canvas);
+  const settings = createSettings();
+  const audio = createAudio(settings);
+  const film = createFilm(films, settings, audio);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#1f3d57');
-  const sky = new THREE.HemisphereLight('#fff6e6', '#8fa9bd', 2.1);
-  const lamp = new THREE.DirectionalLight('#fff1d8', 1.7);
-  lamp.position.set(-4, 9, 6);
-  // Im Aktenkeller leuchtet nur Klepi: ein Schein um ihn herum und ein Lichtkegel nach vorn
-  const glow = new THREE.PointLight('#bff4ff', 0, 6, 1.2);
-  const beam = new THREE.SpotLight('#fff3cf', 0, 13, 0.62, 0.7, 1);
-  glow.visible = beam.visible = false;
-  scene.add(sky, lamp, robot.root, glow, beam, beam.target);
-  let dark = false;
-  let brightness = 1; // 0 finster, 1 das Licht brennt
-  /** Im Trainingsprogramm ist es dunkel, nur Klepi und die Dinge zum Anfassen sind beleuchtet. */
-  function setMood({ theme }) {
-    const digital = theme === 'digital';
-    dark = !!LOOKS[theme]?.dark;
-    brightness = dark ? 0 : 1;
-    glow.visible = beam.visible = dark;
-    scene.background.set(digital ? VOID : '#1f3d57');
-    sky.color.set(digital ? '#f1fffc' : '#fff6e6');
-    sky.groundColor.set(digital ? '#2c6b78' : '#8fa9bd');
-    sky.intensity = digital ? 2 : 2.1;
-    lamp.intensity = digital ? 1.6 : 1.7;
-    ui.setDigital(digital);
-  }
-  /** Licht im Keller: Die Zeitschaltuhr läuft ab, zuletzt flackert die Lampe. */
-  function lightRoom(dt, { left }, heading) {
-    if (!dark) return;
-    const flicker = left < 1.6 && Math.sin(left * 23) > 0.3 ? 0.35 : 1;
-    const goal = state === 'menu' ? 0.55 : left > 0 ? flicker : 0;
-    brightness += (goal - brightness) * (1 - Math.exp(-dt * 14));
-    sky.intensity = 0.2 + brightness * 1.8;
-    lamp.intensity = 0.05 + brightness * 1.4;
-    scene.background.set('#0b1118');
-    glow.intensity = 5 * (1 - brightness * 0.8);
-    beam.intensity = 26 * (1 - brightness * 0.8);
-    glow.position.set(shown.x, shown.y + 1.7, shown.z + 0.5);
-    beam.position.set(shown.x, shown.y + 1.15, shown.z);
-    beam.target.position.set(shown.x + Math.sin(heading) * 4, shown.y + 0.1, shown.z + Math.cos(heading) * 4);
-  }
+  scene.add(robot.root);
+  const lighting = createLighting(renderer, scene, settings);
+  lighting.shade(robot.root);
+  const effects = createEffects(scene);
 
   // ---------- Räume ----------
   const rooms = index.rooms.map((file) => ({ file, id: file.replace(/\.json$/, '') }));
@@ -169,7 +123,12 @@ async function main() {
     const sim = createSimulation(level);
     room = { id, stage, sim, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
     scene.add(room.levelView.group, room.virusView.group);
-    setMood(level);
+    lighting.enter(level, room.levelView.group);
+    lighting.shade(room.virusView.group, false); // hunderte Viren: Ihre Schatten sähe man kaum
+    ui.setDigital(level.theme === 'digital');
+    effects.clear();
+    effects.setMotes(level.theme !== 'digital');
+    audio.music(state === 'menu' ? 'menue' : musicOf(id, stage));
     if (stage) setStage(sim);
     robot.setAwake(!stage, true);
     intro = 0;
@@ -222,7 +181,6 @@ async function main() {
   }
 
   const follow = createFollowCamera((...args) => room.sim.physics.cameraClearance(...args));
-  const quality = createQuality(renderer);
   const resize = () => {
     renderer.setSize(innerWidth, innerHeight, false);
     follow.resize(innerWidth / innerHeight);
@@ -235,6 +193,7 @@ async function main() {
   let clockStart = 1080;
 
   let state = 'menu'; // menu, farewell, boot, playing, finished
+  let paused = false;
   let played = 0;
   let time = 0;
   let virusHits = 0;
@@ -361,7 +320,19 @@ async function main() {
     const timer = setTimeout(done, seconds * 1000);
     skipPause = done;
   });
-  /** Erster Teil des Systemchecks, in der echten Praxis. Diese Szene kann später ein gerenderter Film ersetzen. */
+  const musicOf = (id, stage = false) => (stage ? 'menue' : id); // Musikstücke heißen wie die Räume
+  /** Erster Teil des Systemchecks: die Vorgeschichte als Film. Fehlt er, verabschiedet sich das Team in der echten Praxis. */
+  async function tellStory() {
+    // Wer sie schon kennt, fängt gleich mit dem Hochfahren an
+    if (!film.has('intro') || (!film.seen('intro') && await film.play('intro') === 'fehler')) return sayGoodbye();
+    room.sim.restart();
+    setStage(room.sim);
+    tutorial = null;
+    intro = zoom = 0;
+    input.setEnabled(true);
+    ui.showStory();
+    return bootUp(await loadLevel(checkRoom.file));
+  }
   async function sayGoodbye() {
     room.sim.restart();
     setStage(room.sim);
@@ -417,10 +388,25 @@ async function main() {
     ui.showEnd(result());
   }
 
-  function play() {
-    if (state === 'farewell' || state === 'boot') return;
-    if (room.stage) sayGoodbye().catch(fail);
-    else start();
+  let starting = false;
+  /** Startet den gewählten Raum. Beim ersten Mal läuft vorher sein Film. */
+  async function play() {
+    if (starting || state === 'farewell' || state === 'boot') return;
+    starting = true;
+    menu.hide();
+    try {
+      if (room.stage) await tellStory();
+      else {
+        audio.music(musicOf(room.id));
+        if (!probe && !wish && film.has(room.id) && !film.seen(room.id)) await film.play(room.id);
+        start();
+        audio.shout('start', 0.8, true);
+      }
+    } catch (error) {
+      fail(error);
+    } finally {
+      starting = false;
+    }
   }
   function start() {
     const { sim } = room;
@@ -433,6 +419,9 @@ async function main() {
     hinted.clear();
     wasAiring = false;
     state = 'playing';
+    paused = false;
+    effects.clear();
+    audio.music(musicOf(room.id));
     shown.copy(player.pos);
     follow.snap(shown, player, tuning.values);
     input.setEnabled(true);
@@ -452,6 +441,7 @@ async function main() {
 
   function finish() {
     state = 'finished';
+    document.getElementById('pause-toggle').hidden = true;
     input.setEnabled(false);
     intent = NO_INTENT;
     robot.jumped();
@@ -468,7 +458,16 @@ async function main() {
     if (tutorial && stageFile) {
       played = 0; // in der Praxis ist keine Zeit vergangen
       wakeUp(result).catch(fail);
-    } else setTimeout(() => ui.showEnd(result()), 900);
+    } else setTimeout(() => showResult(result).catch(fail), 1500);
+  }
+  /** Ist die ganze Liste zum ersten Mal abgehakt, kommt vor dem Zettel der Abspann. */
+  async function showResult(result) {
+    if (state !== 'finished') return;
+    if (finishedRooms().length === rooms.length && !film.seen('ende')) {
+      audio.music('ende');
+      await film.play('ende');
+    }
+    ui.showEnd(result());
   }
   /** Die nächste offene Aufgabe auf der Liste, nach dem Ende geht es oben weiter. */
   function nextRoom() {
@@ -478,6 +477,8 @@ async function main() {
   const showDone = () => ui.setParts(probe ? [false] : listTasks().map((t) => t.done));
 
   function handle(event) {
+    audio.event(event);
+    effects.event(event, shown);
     if (tutorial) {
       // Hier spricht nur der Hinweis unten, Meldungen lägen darüber
       if (event === 'goal') finish();
@@ -569,17 +570,53 @@ async function main() {
   ui.onPlay(play);
   ui.onAgain(play);
   ui.onNext(() => { const next = nextRoom(); if (next) open(next, play); });
-  ui.onClear(() => { progress.clear(); open(checkRoom ?? rooms[0], offerRooms); });
+  ui.onClear(() => { progress.clear(); seenFilms.clear(); open(checkRoom ?? rooms[0], offerRooms); });
   ui.onSkip(() => { progress.setCheck('uebersprungen'); open(rooms[0], offerRooms); });
   ui.onToggle(() => ui.toggleTuning());
   input.onToggleTuning(() => ui.toggleTuning());
-  input.onConfirm(() => {
-    if (state === 'menu' || (probe && state === 'finished')) return play();
-    if (document.getElementById('end').hidden) return;
-    const next = nextRoom();
-    if (next) open(next, play);
-    else play();
+  input.onConfirm(() => { if (probe && state !== 'playing') play(); }); // sonst kümmert sich das Menü ums Gamepad
+
+  // ---------- Startmenü und Pause ----------
+  const filmList = () => [
+    { id: 'intro', name: texts.menue.vorgeschichte, free: film.seen('intro') || isBooted() },
+    ...rooms.map((r) => ({ id: r.id, name: textOf(r.id).name, free: film.seen(r.id) || finishedRooms().includes(r) })),
+    { id: 'ende', name: texts.menue.abspann, free: film.seen('ende') || finishedRooms().length === rooms.length },
+  ].filter((f) => film.has(f.id));
+  const menu = createMenu(texts, settings, audio, {
+    play: () => play(),
+    rooms: () => { menu.hide(); ui.showStart(); },
+    film: (id) => film.play(id),
+    pause() {
+      if (state !== 'playing' || paused || probe) return;
+      paused = true;
+      input.setEnabled(false);
+      menu.pause(textOf(room.id).aufgabe ?? '');
+    },
+    resume() {
+      if (!paused) return;
+      menu.closePause();
+      input.setEnabled(true);
+      paused = false;
+    },
+    restart() { menu.closePause(); start(); },
+    toMenu: () => toMenu().catch(fail),
   });
+  /** Zurück ins Startmenü. Die nächste offene Aufgabe ist dort schon gewählt. */
+  async function toMenu() {
+    const wasPlaying = state !== 'menu';
+    state = 'menu';
+    paused = false;
+    input.setEnabled(false);
+    ui.setCheck(null);
+    ui.letter(null);
+    ui.roster(null);
+    ui.hideToast();
+    const open = !isBooted() ? checkRoom : finishedRooms().some((r) => r.id === room.id) || room.id === checkRoom?.id ? nextRoom() ?? room : room;
+    if (wasPlaying || open.id !== room.id) await show(roomById(open.id));
+    audio.music('menue');
+    menu.setFilms(filmList());
+    menu.show({ next: textOf(room.id), fresh: !isBooted(), done: finishedRooms().length, total: rooms.length });
+  }
 
   if (probe) {
     enter(parseLevel(probe.json, probe.file));
@@ -591,6 +628,8 @@ async function main() {
   startLoop({
     begin(dt) {
       controls = input.read();
+      menu.update(dt);
+      if (paused) return;
       // Laufrichtung relativ zum Blick der Kamera
       const sin = Math.sin(follow.yaw);
       const cos = Math.cos(follow.yaw);
@@ -614,6 +653,7 @@ async function main() {
       reveal = revealGoal > reveal ? Math.min(revealGoal, reveal + dt * speed) : Math.max(revealGoal, reveal - dt * speed);
     },
     step() {
+      if (paused || film.running) return;
       const { player, virusField } = room.sim;
       const events = room.sim.step(intent, tuning.values);
       intent.jumpPressed = false;
@@ -622,14 +662,24 @@ async function main() {
         const left = tutorial.update(STEP, room.sim, follow.yaw);
         if (left?.check === 'look') follow.center(); // sonst stimmt „nach rechts“ im nächsten Hinweis nicht
       }
-      if (player.events.jumped) robot.jumped();
-      if (player.events.landed) robot.landed(player.events.landed);
+      if (player.events.jumped) {
+        robot.jumped();
+        audio.jumped();
+      }
+      if (player.events.landed) {
+        robot.landed(player.events.landed);
+        audio.landed(player.events.landed);
+        if (player.events.landed > 6) effects.burst('dust', shown);
+      }
       events.forEach(handle);
       const airing = virusField.airing > 0;
       if (wasAiring && !airing && state === 'playing' && !events.includes('virus')) ui.toast(texts.meldungen.vorbei);
       wasAiring = airing;
     },
     render(dt, alpha) {
+      // Hinter Startmenü und Film ist vom Raum nichts zu sehen
+      if (film.running || !document.getElementById('menu').hidden) return;
+      if (paused) return renderer.render(scene, follow.camera);
       frame = dt;
       const { player, virusField, tasks, machines, power, faxes, water, crates, light, belts, heart, cold, shredders, boss } = room.sim;
       shown.set(
@@ -654,7 +704,8 @@ async function main() {
       robot.root.visible = state === 'menu' || follow.distance > 1; // sonst steckt die Kamera im Roboter
       room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, crates, belts, heart, cold, shredders, boss, robot: shown, groundY, intro, reveal, center: reveal < WORLD ? shown : undefined });
       room.virusView.update(time, shown);
-      lightRoom(dt, light, player.heading);
+      lighting.update(dt, light, player.heading, shown, state === 'menu');
+      effects.update(dt, time, shown);
       shown.y = center;
       if (state === 'playing') {
         ui.setTime(minutes());
@@ -669,18 +720,20 @@ async function main() {
         ], WARN_TIME);
       }
       if (state === 'farewell') showFarewell();
-      quality(dt); // vor dem Zeichnen: Eine neue Auflösung leert die Zeichenfläche
+      lighting.measure(dt); // vor dem Zeichnen: Eine neue Auflösung leert die Zeichenfläche
       renderer.render(scene, follow.camera);
     },
   });
 
-  ui.showStart();
   if (probe) {
+    ui.showStart();
+    document.getElementById('pause-toggle').style.display = 'none'; // Esc führt hier zurück in den Editor
     addEventListener('keydown', (event) => { if (event.code === 'Escape') probe.exit(); });
     probe.ready(play);
     play();
-  }
-  if (new URLSearchParams(location.search).has('test')) window.spiel = { get sim() { return room.sim; }, tuning, renderer, follow, scene };
+  } else if (roomById(wish)) ui.showStart(); // zum Testen gleich auf den Zettel des Raums
+  else await toMenu();
+  if (new URLSearchParams(location.search).has('test')) window.spiel = { get sim() { return room.sim; }, tuning, renderer, follow, scene, lighting, audio, film, menu, effects, settings, handle };
 }
 
 if (location.protocol !== 'file:') {

@@ -19,6 +19,6 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8420
     handler = partial(Handler, directory=str(Path(__file__).resolve().parent))
     ThreadingHTTPServer(('127.0.0.1', port), handler).serve_forever()

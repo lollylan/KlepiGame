@@ -57,7 +57,26 @@
     <p id="boot-text"></p>
   </div>
 
+  <div id="vignette" aria-hidden="true"></div>
+  <button id="pause-toggle" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+
+  <main id="menu" hidden>
+    <video id="menu-film" src="./assets/filme/menue.mp4" poster="./assets/filme/menue.jpg" muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+    <div id="menu-side">
+      <h1 id="menu-title"></h1>
+      <nav id="menu-list" aria-labelledby="menu-title">
+        <button id="m-play" class="big" type="button"><span></span><small></small></button>
+        <button id="m-rooms" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6v3H9zM7 5.500H5V21h14V5.500h-2M8.500 12h7M8.500 16h7"/></svg><span></span></button>
+        <button id="m-films" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500h18V20H3zM3 9.500 20 5l.800 3M8.500 8l2-3M14 6.600l2-3"/></svg><span></span></button>
+        <button id="m-duo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14M6 15.500v-3h3v3M15 15.500v-3h3v3"/></svg><span></span><i></i></button>
+        <button id="m-own" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500 17.500 10"/></svg><span></span><i></i></button>
+        <button id="m-settings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg><span></span></button>
+      </nav>
+    </div>
+  </main>
+
   <main id="start" class="sheet" hidden>
+    <button class="back link" type="button"></button>
     <h1></h1>
     <div id="letter" class="letter"></div>
     <h2 class="list-title"></h2>
@@ -84,6 +103,47 @@
     <button id="next" class="primary" type="button"></button>
     <button id="again" class="primary" type="button"></button>
     <p id="end-next"></p>
+    <button id="end-menu" class="link" type="button"></button>
+  </section>
+
+  <section id="films" class="sheet wide" aria-labelledby="films-title" hidden>
+    <button class="back link" type="button"></button>
+    <h2 id="films-title"></h2>
+    <p id="films-text" class="letter"></p>
+    <ul id="films-list"></ul>
+  </section>
+
+  <section id="info" class="sheet" aria-labelledby="info-title" hidden>
+    <button class="back link" type="button"></button>
+    <h2 id="info-title"></h2>
+    <p id="info-text" class="letter"></p>
+    <a id="info-link" class="primary" href="./editor.html"></a>
+  </section>
+
+  <section id="pause" class="sheet" aria-labelledby="pause-title" hidden>
+    <h2 id="pause-title"></h2>
+    <p id="pause-task" class="letter"></p>
+    <button id="p-go" class="primary" type="button"></button>
+    <button id="p-again" class="second" type="button"></button>
+    <button id="p-settings" class="second" type="button"></button>
+    <button id="p-menu" class="second" type="button"></button>
+  </section>
+
+  <section id="settings" class="sheet" aria-labelledby="settings-title" hidden>
+    <h2 id="settings-title"></h2>
+    <div id="volumes"></div>
+    <label class="check"><input id="s-subtitles" type="checkbox"><span></span></label>
+    <label class="check"><input id="s-full" type="checkbox"><span></span></label>
+    <fieldset id="graphics"><legend></legend><div class="choices"></div><p></p></fieldset>
+    <button id="s-done" class="primary" type="button"></button>
+  </section>
+
+  <section id="film" aria-label="Film" hidden>
+    <video id="film-video" playsinline preload="auto"></video>
+    <p id="film-wait" role="status"></p>
+    <p id="film-line" hidden></p>
+    <div id="film-track" aria-hidden="true"><i id="film-bar"></i></div>
+    <button id="film-skip" type="button"><span></span> <kbd class="wide">Leertaste</kbd></button>
   </section>
 
   <aside id="tuning" aria-labelledby="tuning-title" hidden></aside>

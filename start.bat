@@ -2,7 +2,7 @@
 setlocal
 title Klepi-Spiel
 cd /d "%~dp0"
-set "PORT=8000"
+set "PORT=8420"
 set "URL=http://localhost:%PORT%/"
 if /i "%~1"=="editor" set "URL=%URL%editor.html"
 

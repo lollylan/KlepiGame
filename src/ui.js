@@ -196,18 +196,17 @@ export function createUi(texts, learning, tuning) {
     showStart() {
       $('#loading').hidden = true;
       $('#start').hidden = false;
-      $('#tuning-toggle').hidden = false;
       $('#play').focus({ preventScroll: true });
     },
     showGame() {
       $('#start').hidden = $('#end').hidden = true;
-      $('#hud').hidden = false;
+      $('#hud').hidden = $('#pause-toggle').hidden = $('#tuning-toggle').hidden = false;
       document.activeElement?.blur();
     },
     /** Erzählszene: nur das Bild, Sprechblasen und der Hinweis zum Überspringen. */
     showStory() {
       ui.showGame();
-      $('#hud').hidden = true;
+      $('#hud').hidden = $('#pause-toggle').hidden = $('#tuning-toggle').hidden = true;
       ui.hideToast();
     },
     /** Im Trainingsprogramm sehen die Anzeigen anders aus, und eine Uhr gibt es dort nicht. */

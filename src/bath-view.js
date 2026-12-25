@@ -1,6 +1,6 @@
 // Zeichnet, was sich in Toilette und Wartezimmer bewegt: Wasser, Fische, Pömpel und lose Zeitschriften.
 import * as THREE from 'three';
-import { ShapeBuilder, COLORS } from './shapes.js';
+import { ShapeBuilder, COLORS, rendering } from './shapes.js';
 import { WATER_DEPTH } from './enemies.js';
 import { fishPath, fishSettings } from './machines.js';
 
@@ -61,7 +61,7 @@ export function createWaterView(level, group, material) {
   if (!cells.length) return () => {};
   const surface = new ShapeBuilder();
   for (const c of cells) surface.place(c.x, c.y1, c.z).add(new THREE.PlaneGeometry(cs, cs).rotateX(-HALF), MURKY);
-  const water = surface.mesh(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false }));
+  const water = surface.mesh(new THREE[rendering.fine ? 'MeshStandardMaterial' : 'MeshLambertMaterial']({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, ...(rendering.fine && { roughness: 0.42 }) }));
   water.userData.moves = true;
   // Handtuchrollen halten das Wasser von trockenen Feldern fern
   const wet = new Set(cells.map((c) => `${c.row},${c.col}`));

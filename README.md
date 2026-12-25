@@ -1,7 +1,7 @@
 # Klepis Abenteuer
 
 Kleines 3D-Hüpfspiel im Browser. Das Praxisteam ist nach einem langen Tag völlig fertig und überlässt Klepi eine Aufgabenliste.
-Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, EKG-Raum, Labor, Impfzimmer, Lager, Aufbereitungsraum, Serverraum, Arztzimmer, Praxismanagement, Anmeldung, Aktenkeller und zum Schluss die Abrechnung mit dem Fehlerteufel. Dazu ein Level-Editor.
+Räume: Empfang und Trainingsprogramm (Systemcheck), Wartezimmer, Patiententoilette, EKG-Raum, Labor, Impfzimmer, Lager, Aufbereitungsraum, Serverraum, Arztzimmer, Praxismanagement, Anmeldung, Aktenkeller und zum Schluss die Abrechnung mit dem Fehlerteufel. Dazu Filme, Musik, Geräusche und ein Level-Editor.
 Reine statische Seite ohne Server, ohne Build-Schritt, ohne Tracking und Cookies. Der Spielstand bleibt im Browser.
 
 ## Lokal starten
@@ -14,7 +14,7 @@ Von Hand: Ein Doppelklick auf `index.html` reicht nicht, Browser blockieren das.
 python server.py
 ```
 
-Dann <http://localhost:8000> öffnen. Beenden mit Strg+C.
+Dann <http://localhost:8420> öffnen. Beenden mit Strg+C.
 
 Sieht nach einer Änderung etwas alt aus oder startet nicht: Strg+F5 lädt alle Dateien frisch.
 
@@ -27,23 +27,47 @@ Sieht nach einer Änderung etwas alt aus oder startet nicht: Strg+F5 lädt alle 
 | Kamera drehen | Q und E, Maus ziehen | rechter Stick |
 | Kamera zurücksetzen | C | rechten Stick drücken |
 | Einstellfeld | T | |
+| Pause, zurück | Esc | Start, B |
+| Menü | Pfeiltasten, Eingabe | Steuerkreuz, A |
+| Film überspringen | Leertaste, Eingabe, Esc | A |
+
+## Startmenü und Einstellungen
+
+Texte des Menüs: `content/texte.json` unter `menue`. „Zu zweit spielen“ und „Eigene Räume“ sind vorbereitet und mit „folgt“ gekennzeichnet; sie öffnen bisher nur eine Ankündigung.
+
+**Grafik:** „Automatisch“ beginnt mit weichem Licht, Schatten und Spiegelungen. Kommt der Rechner nicht hinterher, spart das Spiel in Stufen: erst Auflösung, dann Schatten, dann (ab dem nächsten Raum) die aufwendigen Oberflächen. „Hoch“ spart nie, „Sparsam“ immer.
+
+## Filme
+
+Vorgeschichte, je Raum ein kurzer Film und der Abspann, sobald alles abgehakt ist. Jeder startet nur beim ersten Mal von selbst, danach gibt es ihn im Menü unter „Filme ansehen“. Beim Start über `?raum=` und im Probespiel laufen keine Filme.
+
+- `assets/filme/<raum>.mp4` (H.264, 1280 × 720) und `<raum>.jpg` als Standbild. `intro` ist die Vorgeschichte, `ende` der Abspann, `menue` die stumme Endlosschleife im Startmenü.
+- `content/filme.json`: Untertitel je Film als `[von, bis, "Text"]` in Sekunden. Ein Film ohne Eintrag hier wird nicht gezeigt, das Spiel läuft dann einfach ohne ihn. Fehlt `intro`, verabschiedet sich das Team wieder in der Spielgrafik.
+- Die Filme zeigen die Räume allgemein und nennen keine Mengen, damit sie zu jedem Schwierigkeitsgrad passen. Das bitte bei neuen Texten beibehalten.
+
+## Musik und Geräusche
+
+- `assets/musik/<raum>.mp3`, dazu `menue`, `systemcheck` und `ende`. `schleifen.json` nennt Anfang und Ende der Schleife in Sekunden. Ein Stück ohne Eintrag dort bleibt stumm.
+- `assets/ton/`: Geräusche, `ruf_*` sind Klepis Ausrufe. Welches Geräusch zu welchem Ereignis gehört, steht oben in `src/audio.js`.
+
+Browser erlauben Ton erst nach dem ersten Klick oder Tastendruck.
 
 ## Systemcheck (Übungslevel)
 
 Beim ersten Start läuft das so ab:
 
-1. Empfang, echte Praxis: Das Team verabschiedet sich, Klepi ist noch ausgeschaltet.
+1. Film mit der Vorgeschichte: Das Team geht heim, Klepi ist noch ausgeschaltet.
 2. Klepi fährt hoch: Die Kamera fliegt in sein Gesicht, seine Augen gehen an.
 3. Trainingsprogramm in seinem Kopf, eine Gitterwelt mit Zeichenregen: laufen, umschauen, springen, klettern, Firewall per Knopf abschalten, tragen, abhaken.
 4. Er wacht in der echten Praxis auf. Dort ist keine Zeit vergangen, jetzt geht es an die Liste.
 
-Abschied und Hochfahren überspringt die Leertaste.
+Film und Hochfahren überspringt die Leertaste.
 Erst dann ist die Aufgabenliste frei. „Systemcheck überspringen“ gibt sie sofort frei, wiederholen geht jederzeit über den ersten Eintrag der Liste.
 Wer schon einen Raum geschafft hat, muss den Systemcheck nicht machen. „Spielstand löschen“ setzt auch ihn zurück.
 
 - Texte, Lob, Abschied und die Zeilen beim Hochfahren: `content/texte.json` unter `systemcheck`.
 - Trainingsprogramm: `levels/systemcheck.json`, eingetragen als `tutorial` in `levels/index.json`. Ohne diesen Eintrag startet das Spiel direkt mit der Liste.
-- Empfang für Abschied und Aufwachen: `levels/empfang.json`, eingetragen als `intro`. Soll der Abschied später ein gerenderter Film werden, ersetzt er in `main.js` die Funktion `sayGoodbye`.
+- Empfang für Aufwachen und Ersatz-Abschied: `levels/empfang.json`, eingetragen als `intro`.
 - Reihenfolge der Übungen: `steps` in der Level-Datei. `id` verweist auf den Text, `check` sagt, was verlangt wird: `walk`, `look`, `past` (dazu das Zeichen
   des Hindernisses, an dem er rechts vorbei sein muss), `open`, `deliver`, `finish`. Der Editor lässt `steps` unverändert; im Probespiel laufen die Übungen nicht mit.
 
@@ -169,7 +193,7 @@ Alle Texte dieser fünf Räume sind Entwürfe mit erfundenen Personen und fachli
 
 ## Level-Editor
 
-Webserver starten (siehe oben) und <http://localhost:8000/editor.html> öffnen.
+Webserver starten (siehe oben) und <http://localhost:8420/editor.html> öffnen.
 
 1. Links einen Baustein wählen und in den Raum klicken. Die Ebene wechselt dabei von selbst: Boden liegt auf Ebene 1, Möbel und Wände auf 2.
    Für Zeitschriften auf einem Tisch rechts Ebene 3 wählen.
@@ -301,10 +325,12 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `room-kinds.js` | Sorten der neueren Räume: Elektroden, Impfstoffe, Akten, Stationen, Korrekturen |
 | `heart.js`, `cold-chain.js`, `belts.js`, `shredder.js`, `boss.js` | Herztakt und Elektrodenplätze; Kühlkette; Förderbänder; Kellerlicht und Aktenvernichter; Fehlerteufel |
 | `input.js`, `camera.js` | Eingabe; Kamera |
-| `ui.js`, `style.css` | Oberfläche |
+| `ui.js`, `menu.js`, `style.css` | Oberfläche; Startmenü, Einstellungen und Pause |
+| `audio.js`, `film.js` | Musik und Geräusche; Filme mit Untertiteln |
+| `lighting.js`, `effects.js` | Licht, Schatten und Grafikstufen; Funkeln, Konfetti und Staub |
 | `digital-view.js` | Gitterwelt und Zeichenregen im Trainingsprogramm |
 | `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `desk-view.js`, `office-view.js`, `roster-view.js`, `store-view.js`, `ekg-view.js`, `cold-view.js`, `steri-view.js`, `archive-view.js`, `boss-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
-| `storage.js` | Spielstand im Browser |
+| `storage.js` | Spielstand und Einstellungen im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |
 | `editor/scene.js`, `editor/catalog.js`, `editor/files.js` | Zeichenfläche; Bausteinleiste; Laden und Speichern |
