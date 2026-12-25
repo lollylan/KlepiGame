@@ -1,5 +1,6 @@
 {
   "uhrEnde": "23:59",
   "spielminutenProSekunde": 0.5,
+  "punkte": { "raum": 5000, "proSekunde": 5, "proPatzer": 250, "mindestens": 500 },
   "figur": { "datei": "robot.glb", "hoehe": 1.29, "drehungGrad": 0 }
 }

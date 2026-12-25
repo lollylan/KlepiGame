@@ -1,36 +1,36 @@
 {
-  "_hinweis": "Schwierigkeitsstufen in der Reihenfolge des Menüs. Jede Stufe hat ihren eigenen Ordner in levels/ mit einem Raum je Aufgabe, der Ordner heißt wie das Kürzel. standard gilt beim ersten Start. Dazu die Regler, die in allen Räumen der Stufe gelten: fax (pause und tempo als Faktor, 1 ist normal), teufel (pause zwischen den Angriffen und warnung vor dem Stempel als Faktor), waerme (wie schnell Impfstoff warm wird), vernichter (Tempo des Aktenvernichters), tipps (sofort, nachFehler oder nie) und stationen (weiter: Eine falsche Station kostet nichts. zurueck: Das Instrument fängt von vorn an).",
+  "_hinweis": "Schwierigkeitsstufen in der Reihenfolge des Menüs. Jede Stufe hat ihren eigenen Ordner in levels/ mit einem Raum je Aufgabe, der Ordner heißt wie das Kürzel. standard gilt beim ersten Start. Dazu die Regler, die in allen Räumen der Stufe gelten: fax (pause und tempo als Faktor, 1 ist normal), teufel (pause zwischen den Angriffen und warnung vor dem Stempel als Faktor), waerme (wie schnell Impfstoff warm wird), vernichter (Tempo des Aktenvernichters), punkte (Faktor, mit dem die Punkte eines Raums in dieser Stufe zählen), tipps (sofort, nachFehler oder nie) und stationen (weiter: Eine falsche Station kostet nichts. zurueck: Das Instrument fängt von vorn an).",
   "standard": "mittel",
   "stufen": {
     "sehr-leicht": {
       "name": "Sehr leicht",
       "text": "Zum Kennenlernen. Kleine Räume, kaum Gefahren, Tipps von Anfang an.",
       "fax": { "pause": 1.7, "tempo": 0.7 }, "teufel": { "pause": 1.6, "warnung": 1.5 },
-      "waerme": 0.6, "vernichter": 0.6, "tipps": "sofort", "stationen": "weiter"
+      "waerme": 0.6, "vernichter": 0.6, "punkte": 1, "tipps": "sofort", "stationen": "weiter"
     },
     "leicht": {
       "name": "Leicht",
       "text": "Gemütlich. Mehr zu tun, aber viel Zeit und kurze Wege.",
       "fax": { "pause": 1.3, "tempo": 0.85 }, "teufel": { "pause": 1.25, "warnung": 1.2 },
-      "waerme": 0.8, "vernichter": 0.8, "tipps": "nachFehler", "stationen": "weiter"
+      "waerme": 0.8, "vernichter": 0.8, "punkte": 1.5, "tipps": "nachFehler", "stationen": "weiter"
     },
     "mittel": {
       "name": "Mittel",
       "text": "So war es gedacht. Klettern, knobeln und ab und zu rennen.",
       "fax": { "pause": 1, "tempo": 1 }, "teufel": { "pause": 1, "warnung": 1 },
-      "waerme": 1, "vernichter": 1, "tipps": "nachFehler", "stationen": "zurueck"
+      "waerme": 1, "vernichter": 1, "punkte": 2, "tipps": "nachFehler", "stationen": "zurueck"
     },
     "schwer": {
       "name": "Schwer",
       "text": "Für Geübte. Größere Räume, knappe Zeiten, weite Sprünge.",
       "fax": { "pause": 0.85, "tempo": 1.1 }, "teufel": { "pause": 0.85, "warnung": 0.9 },
-      "waerme": 1.15, "vernichter": 1.12, "tipps": "nachFehler", "stationen": "zurueck"
+      "waerme": 1.15, "vernichter": 1.12, "punkte": 3, "tipps": "nachFehler", "stationen": "zurueck"
     },
     "sehr-schwer": {
       "name": "Sehr schwer",
       "text": "Für Profis. Alles auf einmal, nichts wird verraten, und trotzdem geht es auf.",
       "fax": { "pause": 0.7, "tempo": 1.2 }, "teufel": { "pause": 0.72, "warnung": 0.8 },
-      "waerme": 1.3, "vernichter": 1.25, "tipps": "nie", "stationen": "zurueck"
+      "waerme": 1.3, "vernichter": 1.25, "punkte": 4, "tipps": "nie", "stationen": "zurueck"
     }
   }
 }

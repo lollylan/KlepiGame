@@ -297,7 +297,7 @@ export function createUi(texts, learning, tuning) {
       $('#tubes-row').setAttribute('role', 'img');
       $('#tubes-row').setAttribute('aria-label', `${tubes.filter((t) => t.state === 'sorted').length} von ${tubes.length} erledigt`);
     },
-    showEnd({ roomId, room, next, minutes, virusHits, tasks, choose }) {
+    showEnd({ roomId, room, next, minutes, virusHits, tasks, choose, score }) {
       const t = texts.abschluss;
       const hits = room.treffer === null ? null : room.treffer ?? t.viren; // null: In diesem Raum kann nichts passieren
       ui.setCheck(null);
@@ -310,6 +310,14 @@ export function createUi(texts, learning, tuning) {
       $('#end-title').textContent = room.titel;
       $('#end-text').textContent = fill(room.text, { uhr: formatTime(minutes) });
       if (hits) $('#end-virus').textContent = fill(virusHits === 0 ? hits.null : virusHits === 1 ? hits.einer : hits.viele, { zahl: virusHits });
+      // Punkte: was der Raum gebracht hat, wie gerechnet wurde und die Summe der Stufe
+      $('#end-score').hidden = !score;
+      if (score) {
+        const points = (value) => value.toLocaleString('de-DE');
+        $('#end-score b').textContent = fill(t.punkte, { punkte: points(score.punkte) });
+        $('#end-score span').textContent = fill(t.rechnung, { zeit: points(score.zeit), patzer: points(score.patzer), faktor: formatNumber(score.faktor) });
+        $('#end-score small').textContent = `${score.rekord ? t.rekord : fill(t.bisher, { beste: points(score.beste) })} ${fill(t.gesamt, { gesamt: points(score.gesamt) })}`;
+      }
       $('#next').hidden = !next;
       $('#next').textContent = next ? fill(t.weiter, { aufgabe: next.aufgabe, raum: next.name }) : '';
       $('#end-next').hidden = !!next;

@@ -39,6 +39,14 @@ Texte des Menüs: `content/texte.json` unter `menue`. „Zu zweit spielen“ und
 
 **Grafik:** „Automatisch“ beginnt mit weichem Licht, Schatten und Spiegelungen. Kommt der Rechner nicht hinterher, spart das Spiel in Stufen: erst Auflösung, dann Schatten, dann (ab dem nächsten Raum) die aufwendigen Oberflächen. „Hoch“ spart nie, „Sparsam“ immer.
 
+## Punkte und Bestenliste
+
+Jeder geschaffte Raum bringt Punkte: ein Grundwert, davon gehen Zeit und Patzer (Treffer, Fehlgriffe) ab, das Ergebnis zählt mal dem Faktor der Stufe. Je Raum gilt das beste Ergebnis, die Summe aller Räume einer Stufe ist der Durchgang. Ist die ganze Liste abgehakt und reicht die Summe für die besten zehn, erscheint die Bestenliste im Stil eines Spielautomaten und fragt nach einem Kürzel aus drei Zeichen: tippen, mit Pfeiltasten oder Steuerkreuz blättern (hoch, runter) und wechseln (links, rechts), auf dem Touchscreen mit den Pfeilen über und unter jedem Zeichen. Wer danach einen Raum besser spielt, hebt seinen Eintrag an. „Spielstand löschen“ beginnt einen neuen Durchgang, alte Einträge bleiben stehen. Die Liste liegt wie der Spielstand nur im Browser.
+
+- `content/spiel.json` unter `punkte`: `raum` (Grundwert), `proSekunde` und `proPatzer` (Abzüge), `mindestens` (weniger gibt es für einen geschafften Raum nie).
+- `content/stufen.json`: `punkte` je Stufe ist der Faktor.
+- Texte: `content/texte.json` unter `bestenliste` und `abschluss`. Die Klötzchenschrift in `src/scores-view.js` kennt Großbuchstaben, Umlaute, Ziffern und ein paar Satzzeichen.
+
 ## Schwierigkeitsstufen
 
 Im Startmenü unter „Schwierigkeit“: sehr leicht, leicht, mittel, schwer und sehr schwer. Jede Stufe hat für jede Aufgabe einen eigenen Raum und ihren eigenen Spielstand, der Systemcheck gilt für alle.
@@ -347,6 +355,8 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `digital-view.js` | Gitterwelt und Zeichenregen im Trainingsprogramm |
 | `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `desk-view.js`, `office-view.js`, `roster-view.js`, `store-view.js`, `ekg-view.js`, `cold-view.js`, `steri-view.js`, `archive-view.js`, `boss-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
 | `storage.js` | Spielstand je Stufe und Einstellungen im Browser |
+| `highscore.js` | Punkte je Raum, Durchgang und Bestenliste |
+| `scores-view.js` | Bestenliste und Kürzel-Eingabe in Klötzchenschrift |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |
 | `editor/scene.js`, `editor/catalog.js`, `editor/files.js` | Zeichenfläche; Bausteinleiste; Laden und Speichern |

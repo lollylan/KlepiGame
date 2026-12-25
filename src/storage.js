@@ -32,10 +32,32 @@ export const progress = {
   clear() {
     write(stateKey(), { teile: [] });
     write('systemcheck', null);
+    write(`punkte-${level}`, null); // ein neuer Durchgang, der alte Eintrag bleibt auf der Bestenliste
   },
   /** Systemcheck: 'fertig', 'uebersprungen' oder null. Wer schon Räume geschafft hat, braucht ihn nicht mehr. */
   check: () => read('systemcheck', null) ?? (progress.parts().length ? 'uebersprungen' : null),
   setCheck: (value) => write('systemcheck', value),
+};
+
+/** Punkte des laufenden Durchgangs der gewählten Stufe: bestes Ergebnis je Raum und sein Eintrag auf der Bestenliste. */
+export const runScores = {
+  load() {
+    const run = read(`punkte-${level}`, null);
+    const rooms = run?.raeume && typeof run.raeume === 'object' ? run.raeume : {};
+    return { raeume: Object.fromEntries(Object.entries(rooms).filter(([, p]) => Number.isFinite(p))), eintrag: typeof run?.eintrag === 'string' ? run.eintrag : null };
+  },
+  save: (run) => write(`punkte-${level}`, run),
+};
+
+/** Bestenliste über alle Stufen und das zuletzt eingegebene Kürzel. */
+export const savedScores = {
+  load() {
+    const list = read('bestenliste', []);
+    return Array.isArray(list) ? list.filter((e) => e && typeof e.name === 'string' && Number.isFinite(e.punkte)) : [];
+  },
+  save: (list) => write('bestenliste', list),
+  name: () => { const name = read('kuerzel', ''); return typeof name === 'string' ? name : ''; },
+  setName: (name) => write('kuerzel', name),
 };
 
 /** Einstellungen aus dem Startmenü. Lautstärken von 0 bis 1, grafik: 'auto', 'hoch' oder 'sparsam'. */

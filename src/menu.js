@@ -8,13 +8,13 @@ const el = (tag, props = {}, ...children) => {
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
 
 // Von oben nach unten: Was hier zuerst sichtbar ist, bekommt Tasten und Gamepad
-const LAYERS = ['#film', '#settings', '#films', '#levels', '#info', '#pause', '#end', '#start', '#menu'];
+const LAYERS = ['#film', '#scores', '#settings', '#films', '#levels', '#info', '#pause', '#end', '#start', '#menu'];
 const VOLUMES = ['musik', 'effekte', 'stimme'];
 const GRAPHICS = { auto: 'grafikAuto', hoch: 'grafikHoch', sparsam: 'grafikSparsam' };
 const FIRST_REPEAT = 0.38; // Sekunden, bis ein gehaltenes Steuerkreuz weiterspringt
 const REPEAT = 0.14;
 
-/** on: { play, rooms, film(id), level(id), resume, restart, toMenu, pause } */
+/** on: { play, rooms, scores, film(id), level(id), resume, restart, toMenu, pause } */
 export function createMenu(texts, settings, audio, on) {
   const t = texts.menue;
   let back = null;       // wohin „Zurück“ führt
@@ -25,6 +25,7 @@ export function createMenu(texts, settings, audio, on) {
   $('#menu-title').textContent = texts.start.titel;
   label('#m-rooms', t.liste);
   label('#m-films', t.filme);
+  label('#m-scores', t.bestenliste);
   label('#m-level', t.stufe);
   $('#levels-title').textContent = t.stufe;
   $('#levels-text').textContent = t.stufeText;
@@ -103,6 +104,7 @@ export function createMenu(texts, settings, audio, on) {
   function goBack() {
     const layer = topLayer()?.id;
     audio.play('zurueck');
+    if (layer === 'scores') return $('#scores').dispatchEvent(new Event('back'));
     if (['settings', 'films', 'info', 'levels'].includes(layer)) return back?.();
     if (layer === 'pause') return on.resume();
     if (layer === 'start' || layer === 'end') return on.toMenu();
@@ -112,6 +114,7 @@ export function createMenu(texts, settings, audio, on) {
   const click = (id, fn) => $(id).addEventListener('click', fn);
   click('#m-play', () => on.play());
   click('#m-rooms', () => { audio.play('blatt'); on.rooms(); });
+  click('#m-scores', () => on.scores().then(() => focus('#m-scores')));
   click('#m-films', () => openPanel('#films', () => { $('#films').hidden = true; focus('#m-films'); }, '#films-list button:not(:disabled), #films .back'));
   const closeLevels = () => { $('#levels').hidden = true; focus('#m-level'); };
   click('#m-level', () => openPanel('#levels', closeLevels, '#levels-list [aria-current]'));
@@ -126,10 +129,10 @@ export function createMenu(texts, settings, audio, on) {
   click('#end-menu', () => on.toMenu());
   $('#pause-toggle').addEventListener('click', (event) => { event.currentTarget.blur(); on.pause(); });
   // Ein leiser Klick für jeden Knopf außerhalb des Spiels
-  addEventListener('click', (event) => { if (event.target.id !== 's-done' && event.target.closest?.('.primary, .second, #menu-list button, .tasks button, #films-list button')) audio.play('waehlen'); });
+  addEventListener('click', (event) => { if (event.target.id !== 's-done' && event.target.closest?.('.primary, .second, #menu-list button, .tasks button, #films-list button, #scores .key')) audio.play('waehlen'); });
 
   // ---------- Tastatur und Gamepad ----------
-  const stops = (layer) => [...layer.querySelectorAll('button, a[href], input, summary')].filter((n) => !n.disabled && n.offsetParent !== null && !(n.type === 'radio' && !n.checked));
+  const stops = (layer) => [...layer.querySelectorAll('button, a[href], input, summary')].filter((n) => !n.disabled && n.tabIndex >= 0 && n.offsetParent !== null && !(n.type === 'radio' && !n.checked));
   /** Springt zum nächsten Knopf in dieser Richtung, gemessen am Bildschirm. */
   function move(dx, dy) {
     const layer = topLayer();
@@ -137,6 +140,7 @@ export function createMenu(texts, settings, audio, on) {
     const here = document.activeElement;
     const list = stops(layer);
     if (!layer.contains(here) || !list.includes(here)) return list[0]?.focus(), true;
+    if (dy && here.classList.contains('slot')) return here.dispatchEvent(new CustomEvent('spin', { detail: -dy })), true; // Kürzel der Bestenliste: hoch und runter blättert
     if (dx && here.type === 'range') { here.value = Number(here.value) + dx * 5; here.dispatchEvent(new Event('input')); return true; }
     if (dx && here.type === 'radio') {
       const group = [...layer.querySelectorAll(`input[name="${here.name}"]`)];
@@ -181,7 +185,7 @@ export function createMenu(texts, settings, audio, on) {
       $('#tuning').hidden = true;
       label('#m-play', fresh ? t.neu : t.weiter);
       $('#m-play small').textContent = fresh ? '' : next?.aufgabe ?? fill(t.stand, { fertig: done, alle: total });
-      $('#m-films').hidden = fresh;
+      $('#m-films').hidden = $('#m-scores').hidden = fresh;
       $('#menu-film').play().catch(() => {});
       focus('#m-play');
     },

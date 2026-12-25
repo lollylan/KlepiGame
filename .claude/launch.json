@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "klepi", "runtimeExecutable": "python", "runtimeArgs": ["server.py", "8420"], "port": 8420 }
+  ]
+}

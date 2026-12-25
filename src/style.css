@@ -501,3 +501,64 @@ body:has(.sheet:not([hidden]), #film:not([hidden]), #boot.on) #t-full { display:
 .volume input:focus-visible { outline: 0; }
 .volume input:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--ink); outline-offset: 2px; }
 .volume input:focus-visible::-moz-range-thumb { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Punkte auf dem Abschlusszettel */
+#end-score { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 .8rem; margin-top: .8rem; padding-top: .6rem; border-top: 1.5px dashed var(--ink); }
+#end-score b { font-size: 1.7rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#end-score span { font-size: .92rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+#end-score small { grid-column: 1 / -1; font-size: .92rem; }
+
+/* Bestenliste: ein Spielautomat aus den Achtzigern. Röhrenbild mit Zeilen, Klötzchenschrift (scores-view.js), --u ist die Kantenlänge eines Klötzchens */
+#scores {
+  --u: clamp(1.6px, min(.5vw, .48vh), 4px); --glow: #6ff0e0; --gold: #ffc531; --pink: #ff7ab8;
+  position: fixed; inset: 0; z-index: 15; display: grid; overflow: auto; padding: calc(8 * var(--u)) 1rem; color: var(--glow);
+  background: radial-gradient(ellipse at 50% 45%, #0b2a3a 0, #03131c 62%, #010a10 100%); scrollbar-color: #1c7f80 transparent; scrollbar-width: thin;
+  animation: tube .45s var(--ease);
+}
+@keyframes tube { from { clip-path: inset(49.5% 0); filter: brightness(3); } }
+#scores::after { content: ''; position: fixed; inset: 0; background: repeating-linear-gradient(rgb(0 0 0 / .26) 0 1px, transparent 1px 3px); pointer-events: none; }
+#scores ::selection { background: var(--gold); color: #03131c; }
+#scores .screen { display: grid; justify-items: center; align-content: center; gap: calc(6 * var(--u)); margin: auto; }
+#scores .px { display: block; }
+#scores .px svg { display: block; width: auto; height: calc(7 * var(--u)); overflow: visible; }
+#scores h2 { margin: 0 0 calc(4 * var(--u)); color: var(--gold); filter: drop-shadow(0 calc(1.5 * var(--u)) 0 #7a3b12); }
+#scores h2 .px svg { height: calc(14 * var(--u)); }
+#scores .dim { color: #7fa9b8; }
+#scores .total { color: #fffdf4; }
+#scores .total .px svg { height: calc(21 * var(--u)); }
+#scores .place { color: var(--pink); }
+#scores .ask { margin-top: calc(6 * var(--u)); }
+#scores button { padding: 0; color: inherit; background: none; border: 0; border-radius: 0; -webkit-tap-highlight-color: transparent; }
+#scores :focus-visible { outline: 0; }
+/* Das Kürzel: drei Zeichen, darüber und darunter Pfeile für Finger und Maus */
+#scores .slots { display: flex; align-items: center; gap: calc(5 * var(--u)); }
+#scores .column { display: grid; justify-items: center; }
+#scores .turn { display: grid; place-items: center; width: calc(26 * var(--u)); min-width: 2.75rem; height: calc(12 * var(--u)); min-height: 2.5rem; color: #7fa9b8; }
+#scores .turn svg { width: calc(14 * var(--u)); }
+#scores .turn.down svg { transform: scaleY(-1); }
+#scores .turn:hover, #scores .turn:active { color: var(--gold); }
+#scores .slot { display: grid; place-items: center; width: calc(26 * var(--u)); min-width: 2.75rem; height: calc(36 * var(--u)); border-bottom: calc(2 * var(--u)) solid currentColor; }
+#scores .slot .px svg { height: calc(28 * var(--u)); }
+#scores .slot:focus { color: var(--gold); animation: blink .9s steps(1) infinite; }
+@keyframes blink { 50% { border-bottom-color: transparent; } }
+#scores .key { margin-left: calc(6 * var(--u)); padding: calc(5 * var(--u)) calc(8 * var(--u)); min-height: 2.75rem; color: var(--gold); box-shadow: inset 0 0 0 calc(1 * var(--u)) currentColor; }
+#scores .key:hover, #scores .key:focus { color: #03131c; background: var(--gold); box-shadow: none; }
+#scores .screen > .key { margin: calc(6 * var(--u)) 0 0; }
+/* Die Liste: Platz, Kürzel, Punkte, Stufe. Platz 1 golden, 2 und 3 rosa, die eigene Zeile blinkt */
+#scores ol, #scores .head { display: grid; grid-template-columns: auto auto auto auto; gap: calc(5 * var(--u)) calc(12 * var(--u)); margin: 0; padding: 0; list-style: none; }
+#scores .head { color: #7fa9b8; }
+#scores ol { grid-template-columns: subgrid; grid-column: 1 / -1; }
+#scores .screen:has(ol) { grid-template-columns: auto auto auto auto; column-gap: calc(12 * var(--u)); }
+#scores .screen:has(ol) > :not(ol, .head) { grid-column: 1 / -1; }
+#scores .head, #scores li { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; }
+#scores li { animation: line .01s steps(1) calc(.18s + var(--i) * .06s) backwards; }
+@keyframes line { from { opacity: 0; } }
+#scores li:first-child { color: var(--gold); }
+#scores li:nth-child(2), #scores li:nth-child(3) { color: var(--pink); }
+#scores li.mine { color: #fffdf4; }
+#scores li.mine .px { animation: flash .8s steps(1) infinite; }
+@keyframes flash { 50% { opacity: .35; } }
+#scores .num { justify-self: end; }
+@media (prefers-reduced-motion: reduce) {
+  #scores li.mine .px, #scores .slot:focus { animation: none; }
+}

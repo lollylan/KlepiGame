@@ -57,7 +57,28 @@
     "grafikAuto": "Automatisch",
     "grafikHoch": "Hoch",
     "grafikSparsam": "Sparsam",
-    "grafikText": "Automatisch beginnt mit allen Schatten und spart erst, wenn der Rechner ins Stocken kommt."
+    "grafikText": "Automatisch beginnt mit allen Schatten und spart erst, wenn der Rechner ins Stocken kommt.",
+    "bestenliste": "Bestenliste"
+  },
+  "bestenliste": {
+    "titel": "Bestenliste",
+    "neu": "Neuer Highscore",
+    "besser": "Neue Bestleistung",
+    "platz": "Platz {rang}",
+    "name": "Dein Kürzel",
+    "hinweis": "Tippen oder mit den Pfeilen wählen",
+    "hinweisTouch": "Mit den Pfeilen wählen",
+    "ok": "OK",
+    "weiter": "Weiter",
+    "rang": "Nr",
+    "kuerzel": "Name",
+    "punkte": "Punkte",
+    "stufe": "Stufe",
+    "buchstabe": "{nummer}. Buchstabe: {zeichen}",
+    "vor": "Nächstes Zeichen",
+    "zurueck": "Voriges Zeichen",
+    "zeile": "Platz {rang}: {name}, {punkte} Punkte, Stufe {stufe}",
+    "frei": "Platz {rang}: noch frei"
   },
   "anzeige": {
     "teile": "Aufgaben",
@@ -260,6 +281,11 @@
     "viren": {"null": "Virenkontakte: keiner. Vorbildlich!", "einer": "Virenkontakte: einer.", "viele": "Virenkontakte: {zahl}."},
     "weiter": "Weiter: {aufgabe}",
     "nochmal": "Nochmal spielen",
+    "punkte": "{punkte} Punkte",
+    "rechnung": "Zeit −{zeit}, Patzer −{patzer}, Stufe ×{faktor}",
+    "rekord": "Dein bestes Ergebnis in diesem Raum!",
+    "bisher": "Dein bestes Ergebnis hier bleibt {beste}.",
+    "gesamt": "Auf dieser Stufe insgesamt: {gesamt} Punkte",
     "ende": "Die ganze Liste ist abgehakt! Um acht schließt das Team auf und traut seinen Augen nicht. Danke, Klepi! Und jetzt ab an die Ladestation."
   },
   "systemcheck": {

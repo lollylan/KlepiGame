@@ -12,7 +12,7 @@ import { createTouch } from './touch.js';
 import { createUi, showError } from './ui.js';
 import { createTutorial } from './tutorial.js';
 import { farewellLength, speakerAt } from './front-view.js';
-import { createSettings, createTuning, progress, seenFilms } from './storage.js';
+import { createSettings, createTuning, progress, runScores, savedScores, seenFilms } from './storage.js';
 import { startLoop } from './loop.js';
 import { robotShadow } from './shapes.js';
 import { createLighting } from './lighting.js';
@@ -20,6 +20,8 @@ import { createAudio } from './audio.js';
 import { createEffects } from './effects.js';
 import { createFilm } from './film.js';
 import { createMenu } from './menu.js';
+import { recordRoom, roomScore, runTotal, table } from './highscore.js';
+import { createScoresView } from './scores-view.js';
 import { WARN_TIME } from './enemies.js';
 import { difficulties, difficulty, levelPath, loadDifficulties, setDifficulty } from './difficulty.js';
 import { cableKind, loadCableKinds } from './cable-kinds.js';
@@ -102,6 +104,7 @@ async function main() {
   progress.use(setDifficulty(new URLSearchParams(location.search).get('stufe') || settings.values.stufe));
   const audio = createAudio(settings);
   const film = createFilm(films, settings, audio);
+  const scoresView = createScoresView(texts, audio, (id) => difficulties().find((d) => d.id === id)?.name ?? id, () => input.device === 'touch');
 
   const scene = new THREE.Scene();
   scene.add(robot.root);
@@ -463,20 +466,45 @@ async function main() {
     if (room.id === checkRoom?.id) progress.setCheck('fertig');
     else progress.add(room.id);
     showDone();
+    const score = room.id === checkRoom?.id ? null : scoreRoom();
     const next = nextRoom();
-    const result = () => ({ roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, tasks: listAll(), choose: (id) => open(roomById(id), play) });
+    const result = () => ({ roomId: room.id, room: textOf(room.id), next: next && textOf(next.id), minutes: minutes(), virusHits, tasks: listAll(), choose: (id) => open(roomById(id), play), score });
     if (tutorial && stageFile) {
       played = 0; // in der Praxis ist keine Zeit vergangen
       wakeUp(result).catch(fail);
-    } else setTimeout(() => showResult(result).catch(fail), 1500);
+    } else setTimeout(() => showResult(result, score).catch(fail), 1500);
+  }
+  /** Punkte für den eben geschafften Raum. Je Raum zählt das beste Ergebnis des Durchgangs. */
+  function scoreRoom() {
+    const score = roomScore(game.punkte, difficulty.punkte, played, virusHits);
+    const rekord = recordRoom(room.id, score.punkte);
+    return { ...score, rekord, beste: runScores.load().raeume[room.id], gesamt: runTotal(rooms.map((r) => r.id)) };
+  }
+  /** Ist die Liste abgehakt und der Durchgang gut genug, kommt die Bestenliste mit dem Kürzel. */
+  async function offerHighscore(total) {
+    const mine = table.mine();
+    if (mine) {
+      if (total <= mine.punkte) return;
+      table.raise(mine.id, total);
+      return scoresView.show(table.list(), mine.id, texts.bestenliste.besser);
+    }
+    const rang = table.place(total);
+    if (!rang) return;
+    const name = await scoresView.enter({ punkte: total, rang, name: savedScores.name() });
+    savedScores.setName(name);
+    const id = table.add(name, total, difficulty.id);
+    await scoresView.show(table.list(), id);
   }
   /** Ist die ganze Liste zum ersten Mal abgehakt, kommt vor dem Zettel der Abspann. */
-  async function showResult(result) {
+  async function showResult(result, score) {
     if (state !== 'finished') return;
-    if (finishedRooms().length === rooms.length && !film.seen('ende')) {
+    const all = finishedRooms().length === rooms.length;
+    if (all && !film.seen('ende')) {
       audio.music('ende');
       await film.play('ende');
     }
+    if (all && score?.rekord) await offerHighscore(score.gesamt);
+    if (state !== 'finished') return;
     ui.showEnd(result());
   }
   /** Die nächste offene Aufgabe auf der Liste, nach dem Ende geht es oben weiter. */
@@ -583,7 +611,7 @@ async function main() {
   ui.onClear(() => { progress.clear(); seenFilms.clear(); open(checkRoom ?? rooms[0], offerRooms); });
   ui.onSkip(() => { progress.setCheck('uebersprungen'); open(rooms[0], offerRooms); });
   ui.onToggle(() => ui.toggleTuning());
-  input.onToggleTuning(() => ui.toggleTuning());
+  input.onToggleTuning(() => { if (document.getElementById('scores').hidden) ui.toggleTuning(); }); // dort ist T ein Buchstabe fürs Kürzel
   input.onConfirm(() => { if (probe && state !== 'playing') play(); }); // sonst kümmert sich das Menü ums Gamepad
 
   // ---------- Startmenü und Pause ----------
@@ -595,6 +623,7 @@ async function main() {
   const menu = createMenu(texts, settings, audio, {
     play: () => play(),
     rooms: () => { menu.hide(); ui.showStart(); },
+    scores: () => scoresView.show(table.list(), table.mine()?.id),
     film: (id) => film.play(id),
     level: (id) => chooseLevel(id).catch(fail),
     pause() {

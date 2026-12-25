@@ -1,7 +1,7 @@
 // Schwierigkeitsstufen aus content/stufen.json. Jede hat eigene Räume in levels/<kürzel>/ und Regler, die für alle Räume der Stufe gelten.
 // difficulty ist die gerade gewählte Stufe. Die anderen Module lesen ihre Werte, wenn sie einen Raum aufbauen.
 const FILE = 'content/stufen.json';
-const NORMAL = { name: 'Mittel', text: '', fax: { pause: 1, tempo: 1 }, teufel: { pause: 1, warnung: 1 }, waerme: 1, vernichter: 1, tipps: 'nachFehler', stationen: 'zurueck' };
+const NORMAL = { name: 'Mittel', text: '', fax: { pause: 1, tempo: 1 }, teufel: { pause: 1, warnung: 1 }, waerme: 1, vernichter: 1, punkte: 1, tipps: 'nachFehler', stationen: 'zurueck' };
 const HINTS = ['sofort', 'nachFehler', 'nie'];
 const STATIONS = ['weiter', 'zurueck'];
 
@@ -20,7 +20,7 @@ export function setDifficulties(json) {
     for (const [group, key] of [['fax', 'pause'], ['fax', 'tempo'], ['teufel', 'pause'], ['teufel', 'warnung']]) {
       if (s[group]?.[key] !== undefined && !factor(s[group][key])) throw new Error(`${at}: „${group}.${key}“ muss eine Zahl größer als 0 sein.`);
     }
-    for (const key of ['waerme', 'vernichter']) if (s[key] !== undefined && !factor(s[key])) throw new Error(`${at}: „${key}“ muss eine Zahl größer als 0 sein.`);
+    for (const key of ['waerme', 'vernichter', 'punkte']) if (s[key] !== undefined && !factor(s[key])) throw new Error(`${at}: „${key}“ muss eine Zahl größer als 0 sein.`);
     if (s.tipps !== undefined && !HINTS.includes(s.tipps)) throw new Error(`${at}: „tipps“ muss eines davon sein: ${HINTS.join(', ')}.`);
     if (s.stationen !== undefined && !STATIONS.includes(s.stationen)) throw new Error(`${at}: „stationen“ muss eines davon sein: ${STATIONS.join(', ')}.`);
   }
