@@ -376,17 +376,51 @@ body.touch-on #brief, body.touch-on #roster { top: 4.6rem; bottom: auto; transfo
 /* Liegt ein Zettel über der Ecke des Sticks, zeigt der sich nur, solange der Daumen aufliegt. Berührungen gehen durch den Zettel hindurch */
 #t-stick { transition: opacity .2s, background .2s; }
 @media (max-height: 620px) {
-  body.touch-on:has(#brief:not([hidden]), #roster:not([hidden])) #t-stick:not(.held) { opacity: 0; }
-  body.touch-on:has(#brief:not([hidden]), #roster:not([hidden])) #t-stick.held { opacity: .75; }
+  body.touch-on:has(#brief:not([hidden], .folded), #roster:not([hidden], .folded)) #t-stick:not(.held) { opacity: 0; }
+  body.touch-on:has(#brief:not([hidden], .folded), #roster:not([hidden], .folded)) #t-stick.held { opacity: .75; }
 }
 body.touch-on #film-skip kbd, body.touch-on #tuning-toggle { display: none; }
-body.touch-on #toast, body.touch-on #coach { max-width: calc(100vw - 21rem); bottom: 1rem; }
+body.touch-on #toast, body.touch-on #coach { max-width: calc(100vw - 21rem); bottom: .8rem; padding: .4rem .9rem; pointer-events: auto; }
+body.touch-on #toast { font-size: 1.12rem; line-height: 1.2; }
+body.touch-on #toast:not(.show) { pointer-events: none; }
+body.touch-on #coach { gap: .6rem; transition: opacity .3s, visibility .3s; }
+body.touch-on #coach.away { opacity: 0; visibility: hidden; pointer-events: none; }
+body.touch-on #coach p { font-size: 1.12rem; line-height: 1.2; }
+body.touch-on #coach kbd { min-width: 0; height: 1.7rem; padding: 0 .5rem; font-size: .85rem; }
+body.touch-on #check { pointer-events: auto; }
+body.touch-on #brief h2, body.touch-on #roster h2 { display: flex; justify-content: space-between; gap: .6rem; pointer-events: auto; }
+body.touch-on #brief h2::after, body.touch-on #roster h2::after { content: ''; flex: none; align-self: center; width: .5rem; height: .5rem; margin-top: -.2rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+body.touch-on .folded h2::after { margin-top: .2rem; transform: rotate(-135deg); }
+body.touch-on .folded > :not(h2) { display: none !important; }
+body.touch-on #brief.folded, body.touch-on #roster.folded { width: max-content; max-width: 44vw; padding-bottom: .5rem; }
+body.touch-on .folded h2 { padding-bottom: 0; border-bottom: 0; }
+/* Die Übungsliste des Systemchecks zeigt auf kleinen Bildschirmen nur die laufende Übung */
+@media (max-height: 620px), (max-width: 640px) {
+  body.touch-on #check { left: .5rem; top: .5rem; padding: .35rem .7rem .35rem .5rem; }
+  body.touch-on #check h2, body.touch-on #check li:not([aria-current]) { display: none; }
+  body.touch-on #check ol { margin: 0; }
+}
+.digital #t-full { color: #dffcf7; background: var(--panel); }
+/* Vollbildknopf: oben rechts, neben der Pause */
+#t-full { position: fixed; right: 1rem; top: 1rem; z-index: 4; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; color: var(--ink); background: var(--paper); border: 0; border-radius: 12px; box-shadow: 0 4px 12px rgb(8 22 38 / .28); }
+#t-full[hidden] { display: none; }
+#t-full:active { background: var(--note); }
+#t-full svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+#t-full .close, #t-full.on .open { display: none; }
+#t-full.on .close { display: inline; }
+#pause-toggle:not([hidden]) ~ #t-full { right: 4.3rem; }
+body:has(.sheet:not([hidden]), #film:not([hidden]), #boot.on) #t-full { display: none; }
 @media (orientation: portrait), (max-width: 640px) {
   body.touch-on #toast, body.touch-on #coach { max-width: calc(100vw - 2rem); bottom: calc(10.5rem + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 640px), (max-height: 480px) {
   #hud { inset: .5rem .5rem auto; gap: .4rem; flex-wrap: wrap; padding-right: 3.2rem; }
-  #pause-toggle { right: .5rem; top: .5rem; }
+  #pause-toggle, #t-full { right: .5rem; top: .5rem; }
+  #pause-toggle:not([hidden]) ~ #t-full { right: 3.6rem; }
+  body.touch-on #hud { padding-right: 6.4rem; }
+  body.touch-on #toast, body.touch-on #coach { font-size: 1rem; }
+  body.touch-on #toast { font-size: 1.02rem; }
+  body.touch-on #coach p { font-size: 1.02rem; }
   body.touch-on #brief, body.touch-on #roster { left: .5rem; top: 4rem; padding: .55rem .8rem .65rem; width: min(17rem, 44vw); }
   body.touch-on #brief p { font-size: 1.02rem; line-height: 1.2; }
   body.touch-on #brief h2, body.touch-on #roster h2 { font-size: 1rem; padding-bottom: .2rem; }

@@ -83,6 +83,8 @@ export function createInput(canvas) {
     /** Quelle: Funktion, die {x, y, jumpHeld, jumpPressed, camX, camY, dragYaw, dragPitch, camReset, confirm, touch} oder null liefert. */
     get device() { return device; },
     get enabled() { return enabled; },
+    /** Die Touch-Steuerung meldet, dass gerade mit dem Finger gespielt wird. */
+    use(name) { device = name; },
     addSource: (source) => sources.push(source),
     onToggleTuning: (fn) => listeners.tuning.push(fn),
     onConfirm: (fn) => listeners.confirm.push(fn),

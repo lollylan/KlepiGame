@@ -31,7 +31,7 @@ Sieht nach einer Änderung etwas alt aus oder startet nicht: Strg+F5 lädt alle 
 | Menü | Pfeiltasten, Eingabe | Steuerkreuz, A | antippen |
 | Film überspringen | Leertaste, Eingabe, Esc | A | „Überspringen“ antippen |
 
-Auf Handy und Tablet erscheinen Stick und Knöpfe nach der ersten Berührung des Bildschirms, am besten im Querformat. Alle drei Arten zu steuern gelten gleichzeitig: Wer am Tablet eine Tastatur anschließt, spielt einfach damit weiter. Die Touch-Steuerung steht in `src/touch.js`, ihre Texte im Systemcheck in `content/texte.json` unter `touch` und `touchTaste`.
+Auf Handy und Tablet erscheinen Stick und Knöpfe nach der ersten Berührung des Bildschirms, am besten im Querformat. Oben rechts gibt es dann einen Vollbildknopf (nicht auf dem iPhone, dort erlaubt der Browser es nicht; „Zum Home-Bildschirm“ hilft). Hinweise verschwinden auf dem Touchscreen nach ein paar Sekunden oder auf Antippen, ein Tipp auf die Übungsliste holt den Hinweis im Systemcheck zurück. Brief und Wunschzettel klappen auf kleinen Bildschirmen von selbst zu, ein Tipp auf die Überschrift klappt sie wieder auf. Alle drei Arten zu steuern gelten gleichzeitig: Wer am Tablet eine Tastatur anschließt, spielt einfach damit weiter. Die Touch-Steuerung steht in `src/touch.js`, ihre Texte im Systemcheck in `content/texte.json` unter `touch` und `touchTaste`.
 
 ## Startmenü und Einstellungen
 
