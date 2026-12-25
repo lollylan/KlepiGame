@@ -2,6 +2,7 @@
 import { unhappy, weekWishes } from './roster.js';
 import { leadSpots } from './heart.js';
 import { recordKinds, stationKinds } from './room-kinds.js';
+import { difficulty } from './difficulty.js';
 
 const STEP = 1 / 60;
 const GRAB = 0.7;     // so nah kommt man an ein Röhrchen heran, um es mitzunehmen
@@ -165,7 +166,7 @@ export function createTasks(level, virusField, machines, crates, { light, belts 
     if (index < tool.step) return false; // war schon hier
     tool.wanted = order[tool.step]; // für den Tipp
     if (index > tool.step) {
-      tool.step = 0;
+      if (difficulty.stationen === 'zurueck') tool.step = 0; // auf den leichten Stufen kostet der Irrtum nur den Weg
       events.push('wrongRack');
       return false;
     }

@@ -1,3 +1,5 @@
+import { difficulty } from './difficulty.js';
+
 // Gegner: Virenboden, Wasser, Stromplatten und Faxgeräte. Jeder hat dieselbe Form: update(dt), touches(player) und restart().
 const RETURN_TIME = 0.5;   // so lange wachsen die Viren sichtbar nach, bevor sie wieder wirken
 export const WARN_TIME = 3; // so früh vor der Rückkehr wird gewarnt
@@ -108,7 +110,8 @@ export function createFaxes(level) {
   const cs = level.cellSize;
   const faxes = level.blocks.filter((b) => b.type === 'fax').map((block) => {
     const turn = (block.facing * Math.PI) / 2;
-    return { block, ...faxSettings(block.params), home: turn, turn, timer: 0, jamLeft: 0, ringing: false, pressed: false, sheets: [] };
+    const settings = faxSettings(block.params);
+    return { block, ...settings, pause: settings.pause * difficulty.fax.pause, home: turn, turn, timer: 0, jamLeft: 0, ringing: false, pressed: false, sheets: [] };
   });
   const blockedAt = (f, x, z) => level.isSolidAt(x, f.block.y0 + 0.25 * cs, z);
   // Felder in der Schussbahn sind keine sicheren Punkte, sonst stünde man nach einem Treffer wieder mittendrin
@@ -158,7 +161,7 @@ export function createFaxes(level) {
         f.timer = 0;
         f.ringing = false;
         const [sin, cos] = [Math.sin(f.turn), Math.cos(f.turn)];
-        f.sheets.push({ x: block.x + sin * 0.75 * cs, z: block.z + cos * 0.75 * cs, y: block.y0, dx: sin * SHEET_SPEED * cs, dz: cos * SHEET_SPEED * cs, age: 0 });
+        f.sheets.push({ x: block.x + sin * 0.75 * cs, z: block.z + cos * 0.75 * cs, y: block.y0, dx: sin * SHEET_SPEED * difficulty.fax.tempo * cs, dz: cos * SHEET_SPEED * difficulty.fax.tempo * cs, age: 0 });
       }
       return events;
     },

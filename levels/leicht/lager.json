@@ -1,0 +1,56 @@
+{
+  "name": "Lager",
+  "theme": "lager",
+  "hinweis": "Drei Kartons stehen im Weg. Schieb jeden auf den Platz mit derselben Farbe und demselben Zeichen. In der Mitte ist frisch gewischt, da rutscht ein Karton weiter, bis ihn etwas aufhält. Verfahren? Der gelbe Knopf holt alles zurück.",
+  "auftrag": "Lauf gegen einen Karton, dann schiebst du ihn. Probier ruhig aus, wie weit er auf dem nassen Boden rutscht.",
+  "cellSize": 1,
+  "legend": {
+    "1": {"type": "stockSpot", "kind": "a"},
+    "2": {"type": "stockSpot", "kind": "b"},
+    "3": {"type": "stockSpot", "kind": "c"},
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "_": "slickFloor",
+    "U": {"type": "wall", "decor": "clock"},
+    "P": {"type": "wall", "decor": "poster"},
+    "G": "storeShelf",
+    "T": "plant",
+    "c": {"type": "crate", "kind": "c"},
+    "a": {"type": "crate", "kind": "a"},
+    "b": {"type": "crate", "kind": "b"},
+    "R": "robotStart",
+    "k": "paperBox",
+    "Z": "goal",
+    "N": {"type": "button", "id": "rueckholer", "action": "recall"},
+    "s": "wetSign"
+  },
+  "layers": [
+    [
+      "..................",
+      "..................",
+      "..................",
+      "........._____....",
+      "........._____....",
+      "........._____....",
+      "..................",
+      "..................",
+      "..................",
+      "..................",
+      ".................."
+    ],
+    [
+      "#####U######P#####",
+      "#GG     2       T#",
+      "#                #",
+      "#          c     #",
+      "#   a          3 #",
+      "#                #",
+      "#      b    1    #",
+      "#  R             #",
+      "# k        Z   N #",
+      "#T     s       T #",
+      "=================="
+    ]
+  ]
+}

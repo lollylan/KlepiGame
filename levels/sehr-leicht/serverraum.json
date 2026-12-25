@@ -1,0 +1,56 @@
+{
+  "name": "Serverraum",
+  "theme": "serverraum",
+  "hinweis": "Zwei Kabel sind draußen. Zieh jedes zur Buchse mit derselben Farbe und demselben Zeichen. Steckt das erste, geht der Strom am Boden aus und der Weg nach hinten ist frei. Das alte Fax links spuckt ab und zu ein Blatt, hüpf einfach drüber.",
+  "auftrag": "Nimm das Kabel neben dir und zieh es zur Buchse gleich rechts.",
+  "cellSize": 1,
+  "legend": {
+    "1": {"type": "powerFloor", "kind": "a"},
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "U": {"type": "wall", "decor": "clock"},
+    "P": {"type": "wall", "decor": "poster"},
+    "S": "serverRack",
+    "b": {"type": "cable", "kind": "b"},
+    "q": {"type": "socket", "kind": "b"},
+    "K": "acUnit",
+    "y": "battery",
+    "F": {"type": "fax", "facing": "east", "seconds": 2.6, "duration": 10},
+    "R": "robotStart",
+    "a": {"type": "cable", "kind": "a"},
+    "p": {"type": "socket", "kind": "a"},
+    "Z": "goal",
+    "k": "paperBox"
+  },
+  "layers": [
+    [
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      ".11111111111111.",
+      ".11111111111111.",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    [
+      "####U######P####",
+      "#S    b     q K#",
+      "#              #",
+      "#  yy      yy  #",
+      "#              #",
+      "#              #",
+      "#              #",
+      "#              #",
+      "#F             #",
+      "#  R  a    p Z #",
+      "#K           kk#",
+      "================"
+    ]
+  ]
+}

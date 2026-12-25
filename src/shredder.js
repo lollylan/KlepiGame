@@ -1,6 +1,7 @@
 // Aktenkeller: Der Aktenvernichter rollt herum und wittert Papier. Akten, die weg dürfen, frisst er. Akten, die bleiben müssen, reißt er Klepi aus der Hand.
 // Dazu das Licht, das nach dem Knopfdruck eine Weile brennt. Reine Logik, keine Grafik.
 import { recordKinds } from './room-kinds.js';
+import { difficulty } from './difficulty.js';
 
 const ROAM = 1.5;   // Felder je Sekunde
 const HUNT = 2.5;   // mit Papier in der Nase, langsamer als Klepi
@@ -61,7 +62,7 @@ export function createShredders(level, tasks) {
     const dz = z - s.z;
     const length = Math.hypot(dx, dz);
     if (length < 0.001) return;
-    const share = Math.min(1, (speed * cs * dt) / length);
+    const share = Math.min(1, (speed * difficulty.vernichter * cs * dt) / length);
     s.x += dx * share;
     s.z += dz * share;
     s.turn = Math.atan2(dx, dz);

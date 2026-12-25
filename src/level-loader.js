@@ -48,6 +48,7 @@ export function inspectLevel(json, file = 'unbenannt') {
 
   if (json.theme !== undefined && !Object.hasOwn(THEMES, json.theme)) problems.push(`„theme“ muss eines davon sein: ${Object.keys(THEMES).join(', ')}.`);
 
+  for (const key of ['hinweis', 'auftrag']) if (json[key] !== undefined && typeof json[key] !== 'string') problems.push(`„${key}“ muss ein Text sein.`);
   const legend = readLegend(json.legend, problems);
   if (json.steps !== undefined) problems.push(...stepProblems(json.steps, legend));
   const layers = json.layers;
@@ -220,6 +221,7 @@ function buildLevel(json, file, cs, width, depth, blocks) {
 
   return {
     id: file.replace(/\.json$/, ''), name: json.name, theme: json.theme ?? 'wartezimmer', cellSize: cs, width, depth, blocks, solids, steps: json.steps ?? null, cameraWalls,
+    texts: { ...(json.hinweis ? { hinweis: json.hinweis } : {}), ...(json.auftrag ? { auftrag: json.auftrag } : {}) }, // was nur für diesen Raum dieser Stufe gilt
     start: start ? { x: start.x, y: start.y0, z: start.z } : null, // null nur im Editor
     goal: goal ? { x: goal.x, y: goal.y0, z: goal.z } : null,
     hazards: blocks.filter((b) => b.def.hazard),

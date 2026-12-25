@@ -1,6 +1,8 @@
 {
   "name": "Labor",
   "theme": "labor",
+  "hinweis": "Bring jedes Röhrchen zum Ständer mit derselben Farbe und demselben Zeichen. Auf den blauen Bechern der Zentrifugen kannst du mitfahren und umsteigen. Zu schnell? Der gelbe Knopf bremst sie.",
+  "auftrag": "Nimm das erste Röhrchen gleich neben dir und bring es zum passenden Ständer.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

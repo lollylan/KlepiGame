@@ -1,0 +1,68 @@
+{
+  "name": "Arztzimmer",
+  "theme": "arztzimmer",
+  "hinweis": "Drei Arztbriefe liegen herum, und überall fehlt die Diagnose. Heb einen auf, lies ihn und bring ihn zum passenden Karteischrank an der hinteren Wand. Unter dem Brief steht gleich ein Tipp.",
+  "auftrag": "Der erste Brief liegt links auf dem Schreibtisch. Hüpf hinauf, dann kannst du ihn lesen.",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "p": {"type": "diagnosis", "kind": "a"},
+    "s": {"type": "diagnosis", "kind": "b"},
+    "t": {"type": "diagnosis", "kind": "c"},
+    "l": "examCouch",
+    "o": {"type": "chair", "back": false},
+    "b": {"type": "letter", "kind": "b"},
+    "h": {"type": "examCouch", "head": true},
+    "c": {"type": "letter", "kind": "c"},
+    "K": "table",
+    "a": {"type": "letter", "kind": "a"},
+    "R": "robotStart",
+    "Z": "goal",
+    "T": "plant",
+    "w": "waterDispenser",
+    "g": "coatRack"
+  },
+  "layers": [
+    [
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    [
+      "################",
+      "#  p   s   t   #",
+      "#              #",
+      "#              #",
+      "# l        o   #",
+      "# l    b       #",
+      "# h          c #",
+      "#  KKK         #",
+      "# o    R    Z  #",
+      "#T   w      g T#",
+      "================"
+    ],
+    [
+      "                ",
+      "                ",
+      "                ",
+      "                ",
+      "                ",
+      "                ",
+      "                ",
+      "   a            ",
+      "                ",
+      "                ",
+      "                "
+    ]
+  ]
+}

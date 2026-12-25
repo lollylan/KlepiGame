@@ -1,0 +1,51 @@
+{
+  "name": "Lager",
+  "theme": "lager",
+  "hinweis": "Zwei Kartons stehen im Weg. Zum Tragen sind sie zu schwer, also schieb jeden auf den Platz mit derselben Farbe und demselben Zeichen. Niemand stört dich. Verfahren? Der gelbe Knopf holt alles zurück.",
+  "auftrag": "Lauf gegen einen Karton, dann schiebst du ihn. Einer muss nach rechts, einer nach hinten.",
+  "cellSize": 1,
+  "legend": {
+    "1": {"type": "stockSpot", "kind": "a"},
+    "2": {"type": "stockSpot", "kind": "b"},
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "U": {"type": "wall", "decor": "clock"},
+    "P": {"type": "wall", "decor": "poster"},
+    "G": "storeShelf",
+    "T": "plant",
+    "a": {"type": "crate", "kind": "a"},
+    "R": "robotStart",
+    "b": {"type": "crate", "kind": "b"},
+    "k": "paperBox",
+    "Z": "goal",
+    "N": {"type": "button", "id": "rueckholer", "action": "recall"},
+    "s": "wetSign"
+  },
+  "layers": [
+    [
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "...............",
+      "..............."
+    ],
+    [
+      "####U#####P####",
+      "#GG    2     T#",
+      "#             #",
+      "#             #",
+      "#   a    1    #",
+      "#             #",
+      "#  R   b      #",
+      "# k       Z N #",
+      "#T     s     T#",
+      "==============="
+    ]
+  ]
+}

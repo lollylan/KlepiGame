@@ -1,0 +1,68 @@
+{
+  "name": "Aufbereitungsraum",
+  "theme": "aufbereitung",
+  "hinweis": "Zwei Instrumente müssen durch fünf Stationen. Sie stehen hinten schon in der richtigen Reihenfolge, von links nach rechts. Geh sie einfach der Reihe nach ab. In der Mitte ist eine Pfütze, da läufst du außen herum oder fährst mit dem Band.",
+  "auftrag": "Nimm ein Instrument vom Tisch und fang hinten links an.",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "~": "waterFloor",
+    "U": {"type": "wall", "decor": "clock"},
+    "d": {"type": "station", "kind": "a"},
+    "e": {"type": "station", "kind": "b"},
+    "f": {"type": "station", "kind": "c"},
+    "g": {"type": "station", "kind": "d"},
+    "h": {"type": "station", "kind": "e"},
+    "b": {"type": "belt", "id": "hin", "facing": "east", "speed": 3},
+    "l": "table",
+    "i": {"type": "instrument", "look": 1},
+    "j": {"type": "instrument", "look": 2},
+    "R": "robotStart",
+    "Z": "goal",
+    "o": "plant",
+    "t": "transportBox",
+    "r": "paperRolls",
+    "s": "bucket",
+    "q": "towelRack"
+  },
+  "layers": [
+    [
+      ".....................",
+      ".....................",
+      ".....................",
+      ".....................",
+      ".........~~~.........",
+      ".........~~~.........",
+      ".....................",
+      ".....................",
+      ".....................",
+      "....................."
+    ],
+    [
+      "##########U##########",
+      "#  d  e   f   g  h  #",
+      "#                   #",
+      "#                   #",
+      "#        bbb        #",
+      "#                   #",
+      "#  l          l     #",
+      "#     R     Z       #",
+      "#o    t      rs    q#",
+      "====================="
+    ],
+    [
+      "                     ",
+      "                     ",
+      "                     ",
+      "                     ",
+      "                     ",
+      "                     ",
+      "   i          j      ",
+      "                     ",
+      "                     ",
+      "                     "
+    ]
+  ]
+}

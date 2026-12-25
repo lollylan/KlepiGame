@@ -8,13 +8,13 @@ const el = (tag, props = {}, ...children) => {
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
 
 // Von oben nach unten: Was hier zuerst sichtbar ist, bekommt Tasten und Gamepad
-const LAYERS = ['#film', '#settings', '#films', '#info', '#pause', '#end', '#start', '#menu'];
+const LAYERS = ['#film', '#settings', '#films', '#levels', '#info', '#pause', '#end', '#start', '#menu'];
 const VOLUMES = ['musik', 'effekte', 'stimme'];
 const GRAPHICS = { auto: 'grafikAuto', hoch: 'grafikHoch', sparsam: 'grafikSparsam' };
 const FIRST_REPEAT = 0.38; // Sekunden, bis ein gehaltenes Steuerkreuz weiterspringt
 const REPEAT = 0.14;
 
-/** on: { play, rooms, film(id), resume, restart, toMenu, pause } */
+/** on: { play, rooms, film(id), level(id), resume, restart, toMenu, pause } */
 export function createMenu(texts, settings, audio, on) {
   const t = texts.menue;
   let back = null;       // wohin „Zurück“ führt
@@ -25,6 +25,9 @@ export function createMenu(texts, settings, audio, on) {
   $('#menu-title').textContent = texts.start.titel;
   label('#m-rooms', t.liste);
   label('#m-films', t.filme);
+  label('#m-level', t.stufe);
+  $('#levels-title').textContent = t.stufe;
+  $('#levels-text').textContent = t.stufeText;
   label('#m-duo', t.zuZweit);
   label('#m-own', t.eigene);
   label('#m-settings', t.einstellungen);
@@ -100,7 +103,7 @@ export function createMenu(texts, settings, audio, on) {
   function goBack() {
     const layer = topLayer()?.id;
     audio.play('zurueck');
-    if (['settings', 'films', 'info'].includes(layer)) return back?.();
+    if (['settings', 'films', 'info', 'levels'].includes(layer)) return back?.();
     if (layer === 'pause') return on.resume();
     if (layer === 'start' || layer === 'end') return on.toMenu();
   }
@@ -110,6 +113,8 @@ export function createMenu(texts, settings, audio, on) {
   click('#m-play', () => on.play());
   click('#m-rooms', () => { audio.play('blatt'); on.rooms(); });
   click('#m-films', () => openPanel('#films', () => { $('#films').hidden = true; focus('#m-films'); }, '#films-list button:not(:disabled), #films .back'));
+  const closeLevels = () => { $('#levels').hidden = true; focus('#m-level'); };
+  click('#m-level', () => openPanel('#levels', closeLevels, '#levels-list [aria-current]'));
   click('#m-duo', () => openInfo(t.zuZweit, t.zuZweitText, false));
   click('#m-own', () => openInfo(t.eigene, t.eigeneText, true));
   click('#m-settings', () => openSettings('#m-settings'));
@@ -183,6 +188,18 @@ export function createMenu(texts, settings, audio, on) {
     hide() {
       $('#menu').hidden = true;
       $('#menu-film').pause();
+    },
+    /** levels: [{ id, name, text, done, total }], current: Kürzel der gewählten Stufe. */
+    setLevels(levels, current) {
+      $('#m-level i').textContent = levels.find((l) => l.id === current)?.name ?? '';
+      $('#levels-list').replaceChildren(...levels.map(({ id, name, text, done, total }, index) => {
+        const bars = el('span', { className: 'bars', ariaHidden: 'true' }, ...levels.map((_, i) => el('i', { className: i <= index ? 'on' : '', style: `height: ${40 + (60 * i) / Math.max(1, levels.length - 1)}%` })));
+        const button = el('button', { type: 'button' }, bars, el('span', {}, el('b', { textContent: name }), el('small', { textContent: text })),
+          el('span', { className: 'count', textContent: fill(t.stufeStand, { fertig: done, alle: total }) }));
+        if (id === current) button.setAttribute('aria-current', 'true');
+        button.addEventListener('click', () => { closeLevels(); on.level(id); });
+        return el('li', {}, button);
+      }));
     },
     /** films: [{ id, name, free }] */
     setFilms(films) {

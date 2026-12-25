@@ -1,5 +1,7 @@
 // Der Fehlerteufel in der Abrechnung: stempelt dorthin, wo Klepi steht, und schickt Tintenwellen. Jede behobene Fehlermeldung schwächt ihn. Reine Logik, keine Grafik.
-export const WARN = 1.25;      // so lange ist der Ring am Boden zu sehen, bevor der Stempel kracht
+import { difficulty } from './difficulty.js';
+
+const WARN = 1.25;             // so lange ist der Ring am Boden zu sehen, bevor der Stempel kracht (mal difficulty.teufel.warnung)
 export const STAMP_REACH = 1.15;
 const STAY = 0.7;              // so lange bleibt der Stempel stehen
 const WAVE_SPEED = 4.6;
@@ -7,7 +9,7 @@ const WAVE_RANGE = 24;
 const WAVE_TOP = 0.32;         // darüber hüpft man hinweg, auch auf Möbeln ist man sicher
 const GRACE = 1.8;             // Schonzeit nach einem Treffer
 const CALM_START = 3.5;        // so lange lässt er Klepi am Anfang in Ruhe
-const PAUSES = [3.5, 3.1, 2.8]; // Sekunden zwischen zwei Angriffen je Stufe
+const PAUSES = [3.5, 3.1, 2.8]; // Sekunden zwischen zwei Angriffen je Stufe seiner Wut (mal difficulty.teufel.pause)
 
 export function createBoss(level, tasks) {
   const cs = level.cellSize;
@@ -16,8 +18,10 @@ export function createBoss(level, tasks) {
   let timer = 0;
   let grace = 0;
   let attacks = 0;
+  const warn = WARN * difficulty.teufel.warnung;
+  const pauses = PAUSES.map((p) => p * difficulty.teufel.pause);
   const boss = {
-    block, stamps: [], waves: [], stage: 0, slam: 0,
+    block, warn, stamps: [], waves: [], stage: 0, slam: 0,
     total: claims.length,
     get left() { return claims.filter((t) => t.state !== 'sorted').length; },
     get dizzy() { return boss.total > 0 && boss.left === 0; },
@@ -32,9 +36,9 @@ export function createBoss(level, tasks) {
       boss.stage = stage;
       for (const s of boss.stamps) {
         s.age += dt;
-        if (!s.down && s.age >= WARN) { s.down = true; s.fresh = true; boss.slam = 0.3; }
+        if (!s.down && s.age >= warn) { s.down = true; s.fresh = true; boss.slam = 0.3; }
       }
-      boss.stamps = boss.stamps.filter((s) => s.age < WARN + STAY);
+      boss.stamps = boss.stamps.filter((s) => s.age < warn + STAY);
       for (const w of boss.waves) w.r += WAVE_SPEED * cs * dt;
       boss.waves = boss.waves.filter((w) => w.r < WAVE_RANGE * cs);
       if (boss.dizzy) {
@@ -43,7 +47,7 @@ export function createBoss(level, tasks) {
         return events;
       }
       timer += dt;
-      if (timer < PAUSES[boss.stage]) return events;
+      if (timer < pauses[boss.stage]) return events;
       timer = 0;
       attacks++;
       if (boss.stage === 2 && attacks % 2) {
@@ -70,7 +74,7 @@ export function createBoss(level, tasks) {
     },
     restart() {
       Object.assign(boss, { stamps: [], waves: [], stage: 0, slam: 0 });
-      timer = PAUSES[0] - CALM_START;
+      timer = pauses[0] - CALM_START;
       grace = attacks = 0;
     },
   };

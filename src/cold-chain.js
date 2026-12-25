@@ -1,5 +1,6 @@
 // Impfzimmer: Ein getragener Impfstoff wird wärmer, Heizlüfter beschleunigen das, Kühlakkus kühlen. Reine Logik, keine Grafik.
 import { coldSettings } from './room-kinds.js';
+import { difficulty } from './difficulty.js';
 
 export const HEAT_RANGE = 2.3; // so weit bläst ein Heizlüfter, in Feldern
 const PACK_REACH = 0.75;
@@ -22,7 +23,7 @@ export function createColdChain(level, tasks) {
       cold.heated = false;
       if (!carried) return [];
       cold.heated = heaters.some((h) => near(player, h, HEAT_RANGE));
-      cold.temperature += (coldSettings.jeSekunde + (cold.heated ? coldSettings.heizung : 0)) * dt;
+      cold.temperature += (coldSettings.jeSekunde + (cold.heated ? coldSettings.heizung : 0)) * difficulty.waerme * dt;
       const events = [];
       const pack = packs.find((p) => !p.away && near(player, p.block, PACK_REACH));
       if (pack) {

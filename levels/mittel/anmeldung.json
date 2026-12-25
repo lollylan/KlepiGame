@@ -1,5 +1,7 @@
 {
   "name": "Anmeldung",
+  "hinweis": "Überall liegt noch Papier vom Tag. Bring jedes Formular in den Ordner mit demselben Namen, bis zu drei trägst du auf einmal. Vor dem Tresen sitzen Viren, da stand die Schlange. Und wer sich vom Fax treffen lässt, verliert den obersten Zettel.",
+  "auftrag": "Sammle die ersten Zettel ein. Die meisten Ordner stehen hinter dem Tresen, einer gleich hier vorn.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

@@ -20,6 +20,7 @@ import { createEffects } from './effects.js';
 import { createFilm } from './film.js';
 import { createMenu } from './menu.js';
 import { WARN_TIME } from './enemies.js';
+import { difficulties, difficulty, levelPath, loadDifficulties, setDifficulty } from './difficulty.js';
 import { cableKind, loadCableKinds } from './cable-kinds.js';
 import { crateKind, loadCrateKinds } from './crate-kinds.js';
 import { diagnosisKind, loadDiagnosisKinds } from './diagnosis-kinds.js';
@@ -85,13 +86,15 @@ async function main() {
   const renderer = createRenderer(canvas);
   const [game, texts, learning, defaults, index, films] = await Promise.all([
     loadJson('content/spiel.json'), loadJson('content/texte.json'), loadJson('content/lernen.json'),
-    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), loadJson('content/filme.json'), initPhysics(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(), loadDiagnosisKinds(), loadRoster(), loadRoomKinds(),
+    loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), loadJson('content/filme.json'), initPhysics(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(), loadDiagnosisKinds(), loadRoster(), loadRoomKinds(), loadDifficulties(),
   ]);
   const robot = await createRobotView(game.figur);
   const tuning = createTuning(defaults);
   const ui = createUi(texts, learning, tuning);
   const input = createInput(canvas);
   const settings = createSettings();
+  // Die Stufe aus den Einstellungen, zum Testen auch index.html?stufe=schwer
+  progress.use(setDifficulty(new URLSearchParams(location.search).get('stufe') || settings.values.stufe));
   const audio = createAudio(settings);
   const film = createFilm(films, settings, audio);
 
@@ -109,7 +112,8 @@ async function main() {
   const stageFile = checkRoom && index.intro;
   const wish = new URLSearchParams(location.search).get('raum'); // z. B. index.html?raum=labor zum Testen
   const isBooted = () => !checkRoom || !!progress.check() || rooms.some((r) => r.id === wish);
-  const textOf = (id) => ({ name: id, ...texts.raeume[id] });
+  // Hinweis und Auftrag dürfen im Raum selbst stehen, dann passen sie zu genau diesem Aufbau
+  const textOf = (id) => ({ name: id, ...texts.raeume[id], ...(room?.id === id && !room.stage ? room.texts : {}) });
   const finishedRooms = () => rooms.filter((r) => progress.parts().includes(r.id));
   let room = null; // { id, stage, sim, levelView, virusView }
 
@@ -121,7 +125,7 @@ async function main() {
       room.sim.dispose();
     }
     const sim = createSimulation(level);
-    room = { id, stage, sim, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
+    room = { id, stage, sim, texts: level.texts, stufe: difficulty.id, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
     scene.add(room.levelView.group, room.virusView.group);
     lighting.enter(level, room.levelView.group);
     lighting.shade(room.virusView.group, false); // hunderte Viren: Ihre Schatten sähe man kaum
@@ -145,7 +149,7 @@ async function main() {
   /** Lädt einen Raum für den Startzettel. Beim Systemcheck ist das die Bühne. */
   async function show(target) {
     const stage = target === checkRoom && !!stageFile;
-    enter(await loadLevel(stage ? stageFile : target.file), target.id, stage);
+    enter(await loadLevel(stage ? stageFile : target === checkRoom ? target.file : levelPath(target.file)), target.id, stage);
   }
   let loading = false;
   /** Lädt einen Raum; done läuft danach. Ein zweiter Klick währenddessen zählt nicht. */
@@ -153,7 +157,7 @@ async function main() {
     if (loading) return;
     loading = true;
     try {
-      if (room?.id !== target.id) await show(target);
+      if (room?.id !== target.id || room.stufe !== difficulty.id) await show(target);
       done?.();
     } catch (error) {
       fail(error);
@@ -248,7 +252,7 @@ async function main() {
   /** Was auf der Karte zum getragenen Ding steht. null: Es gibt nichts zu lesen. */
   function cardOf(item) {
     const say = texts.anzeige;
-    const hint = (tipp) => (hinted.has(item) ? tipp : '');
+    const hint = (tipp) => (difficulty.tipps === 'sofort' || (difficulty.tipps !== 'nie' && hinted.has(item)) ? tipp : '');
     if (item?.family === 'letter' || item?.family === 'claim') {
       const { briefe, tipp } = (item.family === 'letter' ? diagnosisKind : repairKinds.get)(item.kind);
       if (!briefe) return null;
@@ -266,10 +270,11 @@ async function main() {
     }
     if (item?.family === 'instrument') {
       const order = stationKinds.ids();
+      const wanted = difficulty.tipps === 'sofort' ? order[item.step] : item.wanted;
       const done = order.slice(0, item.step).map((id) => stationKinds.get(id).name.replace(/\u00ad/g, ''));
       return {
         von: nameOf(item), text: done.length ? say.schritteFertig.replace('{liste}', done.join(', ')) : say.schritteKeine,
-        tipp: order.indexOf(item.wanted) >= item.step ? hint(stationKinds.get(item.wanted).tipp) : '', offen: say.schrittOffen,
+        tipp: order.indexOf(wanted) >= item.step ? hint(stationKinds.get(wanted).tipp) : '', offen: say.schrittOffen,
       };
     }
     return null;
@@ -586,6 +591,7 @@ async function main() {
     play: () => play(),
     rooms: () => { menu.hide(); ui.showStart(); },
     film: (id) => film.play(id),
+    level: (id) => chooseLevel(id).catch(fail),
     pause() {
       if (state !== 'playing' || paused || probe) return;
       paused = true;
@@ -601,8 +607,16 @@ async function main() {
     restart() { menu.closePause(); start(); },
     toMenu: () => toMenu().catch(fail),
   });
-  /** Zurück ins Startmenü. Die nächste offene Aufgabe ist dort schon gewählt. */
-  async function toMenu() {
+  /** Andere Stufe: eigene Räume, eigener Spielstand. */
+  async function chooseLevel(id) {
+    if (id === difficulty.id || loading || starting) return;
+    settings.set('stufe', id);
+    progress.use(setDifficulty(id));
+    await toMenu(true);
+  }
+  const levelList = () => difficulties().map((d) => ({ ...d, done: rooms.filter((r) => progress.parts(d.id).includes(r.id)).length, total: rooms.length }));
+  /** Zurück ins Startmenü. Die nächste offene Aufgabe ist dort schon gewählt. fresh: Der Raum wird in jedem Fall neu geladen. */
+  async function toMenu(fresh = false) {
     const wasPlaying = state !== 'menu';
     state = 'menu';
     paused = false;
@@ -612,9 +626,10 @@ async function main() {
     ui.roster(null);
     ui.hideToast();
     const open = !isBooted() ? checkRoom : finishedRooms().some((r) => r.id === room.id) || room.id === checkRoom?.id ? nextRoom() ?? room : room;
-    if (wasPlaying || open.id !== room.id) await show(roomById(open.id));
+    if (fresh || wasPlaying || open.id !== room.id) await show(roomById(open.id));
     audio.music('menue');
     menu.setFilms(filmList());
+    menu.setLevels(levelList(), difficulty.id);
     menu.show({ next: textOf(room.id), fresh: !isBooted(), done: finishedRooms().length, total: rooms.length });
   }
 

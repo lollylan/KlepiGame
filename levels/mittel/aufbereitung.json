@@ -1,6 +1,8 @@
 {
   "name": "Aufbereitungsraum",
   "theme": "aufbereitung",
+  "hinweis": "Drei Instrumente müssen durch fünf Stationen, in der richtigen Reihenfolge. Wer eine überspringt, fängt mit dem Instrument von vorn an. Über das Spülwasser führen Förderbänder, die nur in eine Richtung laufen. Der gelbe Knopf dreht sie um.",
+  "auftrag": "Nimm ein Instrument und überleg, was zuerst kommt. Auf der Karte unten steht, was schon erledigt ist.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

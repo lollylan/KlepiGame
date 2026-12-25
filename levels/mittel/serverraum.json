@@ -1,6 +1,8 @@
 {
   "name": "Serverraum",
   "theme": "serverraum",
+  "hinweis": "Der Putzwagen ist hängen geblieben, drei Kabel sind draußen. Zieh jedes zur Buchse mit derselben Farbe und demselben Zeichen, dann geht dort der Strom am Boden aus. Und Vorsicht, das Fax lebt noch! Spring ihm aufs Dach.",
+  "auftrag": "Nimm das Kabel neben dir und zieh es zur Buchse mit demselben Zeichen.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

@@ -1,0 +1,62 @@
+{
+  "name": "Lager",
+  "theme": "lager",
+  "hinweis": "Fünf Kartons, und mitten im Raum ist frisch gewischt: Dort rutscht jeder Karton weiter, bis ihn etwas aufhält. Überleg vorher, wo er landet. Die Aufsteller halten ihn auf, ein Platz mit seinem Zeichen auch. Verfahren? Der gelbe Knopf holt alles zurück.",
+  "auftrag": "Lauf gegen einen Karton, dann schiebst du ihn. Stell dich so hin, dass er in die richtige Richtung rutscht.",
+  "cellSize": 1,
+  "legend": {
+    "1": {"type": "stockSpot", "kind": "a"},
+    "2": {"type": "stockSpot", "kind": "b"},
+    "3": {"type": "stockSpot", "kind": "c"},
+    "4": {"type": "stockSpot", "kind": "d"},
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "_": "slickFloor",
+    "U": {"type": "wall", "decor": "clock"},
+    "P": {"type": "wall", "decor": "poster"},
+    "G": "storeShelf",
+    "T": "plant",
+    "c": {"type": "crate", "kind": "c"},
+    "d": {"type": "crate", "kind": "d"},
+    "a": {"type": "crate", "kind": "a"},
+    "s": "wetSign",
+    "R": "robotStart",
+    "b": {"type": "crate", "kind": "b"},
+    "N": {"type": "button", "id": "rueckholer", "action": "recall"},
+    "k": "paperBox",
+    "Z": "goal"
+  },
+  "layers": [
+    [
+      "....................",
+      "....................",
+      "....................",
+      ".....__________.....",
+      ".....__________.....",
+      ".....__________.....",
+      ".....__________.....",
+      ".....__________.....",
+      ".....__________.....",
+      "....................",
+      "....................",
+      "....................",
+      "...................."
+    ],
+    [
+      "####U##########P####",
+      "#GG               T#",
+      "#      2   c 1     #",
+      "#                  #",
+      "#               d  #",
+      "#  a     1s        #",
+      "#              3   #",
+      "#          s       #",
+      "#                  #",
+      "#   4              #",
+      "# R    b     a   N #",
+      "#T k           Z  T#",
+      "===================="
+    ]
+  ]
+}

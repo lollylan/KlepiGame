@@ -1,6 +1,8 @@
 {
   "name": "Lager",
   "theme": "lager",
+  "hinweis": "Die Lieferung steht mitten im Weg. Zum Tragen ist sie zu schwer, also schieb jeden Karton auf den Platz mit derselben Farbe und demselben Zeichen. Hinter dem Tor ist frisch gewischt, da rutscht alles. Diesmal will dir niemand etwas Böses, du darfst in Ruhe knobeln.",
+  "auftrag": "Lauf gegen einen Karton, dann schiebst du ihn. Das Tor öffnet der gelbe Knopf oben auf dem Regal. Der Rollhocker hilft dir hinauf.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

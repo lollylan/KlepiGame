@@ -37,6 +37,19 @@ Texte des Menüs: `content/texte.json` unter `menue`. „Zu zweit spielen“ und
 
 **Grafik:** „Automatisch“ beginnt mit weichem Licht, Schatten und Spiegelungen. Kommt der Rechner nicht hinterher, spart das Spiel in Stufen: erst Auflösung, dann Schatten, dann (ab dem nächsten Raum) die aufwendigen Oberflächen. „Hoch“ spart nie, „Sparsam“ immer.
 
+## Schwierigkeitsstufen
+
+Im Startmenü unter „Schwierigkeit“: sehr leicht, leicht, mittel, schwer und sehr schwer. Jede Stufe hat für jede Aufgabe einen eigenen Raum und ihren eigenen Spielstand, der Systemcheck gilt für alle.
+
+- `content/stufen.json`: Namen, Kurztexte und die Regler, die in allen Räumen einer Stufe gelten: Tempo der Faxgeräte, des Fehlerteufels und des Aktenvernichters, wie schnell Impfstoff warm wird, ob Tipps sofort, nach einem Fehlgriff oder nie erscheinen und ob eine falsche Station in der Aufbereitung das Instrument zurücksetzt. `standard` gilt beim ersten Start.
+- `levels/<stufe>/<raum>.json`: die Räume. Der Ordner heißt wie das Kürzel der Stufe. `levels/index.json` nennt die Aufgaben nur einmal, sie gelten für alle Stufen.
+- `"hinweis"` und `"auftrag"` oben in einer Level-Datei ersetzen für diesen Raum die Texte aus `content/texte.json`. So passt der Zettel zu Mengen und Wegen genau dieses Raums. Der Editor lässt beide unverändert.
+- Der Dienstplan hat je Stufe eigene Wochen, siehe unten.
+
+Was die Stufen unterscheidet: Größe der Räume, Zahl der Dinge, wie viel Boden gefährlich ist, Dauer von Lüftung, Bremse und Licht, Tempo von Zentrifugen und Förderbändern, wie weit die nötigen Sprünge sind und wie viel die Rätsel verraten.
+
+**Prüfen ohne Browser:** `node tools/pruefe-level.mjs` rechnet für alle Räume aller Stufen nach, ob sie lösbar sind: dieselbe Prüfung wie im Editor, dazu Erreichbarkeit mit Sprungweite und Sprunghöhe aus `content/spielgefuehl.json`, Lüftungszeiten, Kühlkette, das Schieben der Kartons und alle Wochen des Dienstplans. Mit `node tools/pruefe-level.mjs schwer labor` nur ein Raum. „Sprung“ in der Ausgabe ist der weiteste nötige Sprung als Anteil der größten Sprungweite. Faxgeräte, Aktenvernichter und Fehlerteufel bewegen sich und zählen dort nicht mit, die zeigt nur das Probespiel. Braucht Node.js ab Version 20.
+
 ## Filme
 
 Vorgeschichte, je Raum ein kurzer Film und der Abspann, sobald alles abgehakt ist. Jeder startet nur beim ersten Mal von selbst, danach gibt es ihn im Menü unter „Filme ansehen“. Beim Start über `?raum=` und im Probespiel laufen keine Filme.
@@ -63,11 +76,11 @@ Beim ersten Start läuft das so ab:
 
 Film und Hochfahren überspringt die Leertaste.
 Erst dann ist die Aufgabenliste frei. „Systemcheck überspringen“ gibt sie sofort frei, wiederholen geht jederzeit über den ersten Eintrag der Liste.
-Wer schon einen Raum geschafft hat, muss den Systemcheck nicht machen. „Spielstand löschen“ setzt auch ihn zurück.
+Wer schon einen Raum geschafft hat, muss den Systemcheck nicht machen. „Spielstand löschen“ leert die Liste der gewählten Stufe und setzt auch ihn zurück.
 
 - Texte, Lob, Abschied und die Zeilen beim Hochfahren: `content/texte.json` unter `systemcheck`.
 - Trainingsprogramm: `levels/systemcheck.json`, eingetragen als `tutorial` in `levels/index.json`. Ohne diesen Eintrag startet das Spiel direkt mit der Liste.
-- Empfang für Aufwachen und Ersatz-Abschied: `levels/empfang.json`, eingetragen als `intro`.
+- Empfang für Aufwachen und Ersatz-Abschied: `levels/empfang.json`, eingetragen als `intro`. Beide liegen direkt in `levels/` und sind für alle Stufen gleich.
 - Reihenfolge der Übungen: `steps` in der Level-Datei. `id` verweist auf den Text, `check` sagt, was verlangt wird: `walk`, `look`, `past` (dazu das Zeichen
   des Hindernisses, an dem er rechts vorbei sein muss), `open`, `deliver`, `finish`. Der Editor lässt `steps` unverändert; im Probespiel laufen die Übungen nicht mit.
 
@@ -141,7 +154,7 @@ Die Briefe sind Entwürfe mit erfundenen Personen und fachlich noch zu prüfen.
 `content/dienstplan.json` gilt für das Büro des Praxismanagers. Fünf Namensschilder liegen herum, jedes kommt an einen Wochentag der Wandtafel. Mit jedem gefundenen Schild erscheint links dessen Wunsch. Umhängen und Tauschen geht beliebig oft, jedes neue Gemecker zählt auf dem Abschlusszettel. Sind alle fünf zufrieden, steht der Plan.
 
 - `sorten`: genau fünf Personen (`a` bis `e`) mit `name` und `farbe`. Alle sind erfunden.
-- `wochen`: ein oder mehrere Rätsel, bei jedem Start wählt das Spiel eins aus. Je Person `wunsch` (der Text) und `regeln` (was das Spiel prüft). Beides muss zusammenpassen.
+- `wochen`: je Schwierigkeitsstufe eine Liste mit einem oder mehreren Rätseln, bei jedem Start wählt das Spiel eins der gewählten Stufe aus. Fehlt eine Stufe, gelten die Wochen unter `mittel`. Je Person `wunsch` (der Text) und `regeln` (was das Spiel prüft). Beides muss zusammenpassen. Auf „sehr leicht“ nennt jeder seinen Tag, auf „sehr schwer“ hängt jeder Wunsch an einem Kollegen.
 
 | Regel | |
 |---|---|
@@ -200,7 +213,7 @@ Webserver starten (siehe oben) und <http://localhost:8420/editor.html> öffnen.
 2. Rechts steht, was der Baustein kann: Blickrichtung, Höhe, Lüftungsdauer, welches Fenster ein Knopf öffnet. Gesetzte Bausteine mit **Auswählen** anklicken und ändern.
 3. Rechts unten steht laufend, ob der Raum spielbar ist und was noch fehlt.
 4. **Probespielen** startet das echte Spiel mit diesem Raum, Esc führt zurück.
-5. **Speichern** legt die Datei ab, am besten in `levels/`. Chrome und Edge überschreiben die Datei danach direkt, Firefox und Safari laden sie herunter.
+5. **Speichern** legt die Datei ab, am besten in `levels/<stufe>/`. „Öffnen“ zeigt die Räume aller Stufen. Chrome und Edge überschreiben die Datei danach direkt, Firefox und Safari laden sie herunter.
 
 Der Arbeitsstand bleibt im Browser erhalten. Nach dem Neuladen fragt Speichern wieder nach dem Ort.
 
@@ -219,11 +232,11 @@ Der Arbeitsstand bleibt im Browser erhalten. Nach dem Neuladen fragt Speichern w
 
 ## Neues Level anlegen
 
-1. Im Editor bauen und in `levels/` speichern, z. B. als `levels/labor.json`. Von Hand geht es auch: `levels/wartezimmer.json` kopieren und bearbeiten.
-2. In `levels/index.json` eintragen. Die Reihenfolge dort ist die Reihenfolge auf der Aufgabenliste. Alle Räume sind frei wählbar, nur `finale` kommt zuletzt.
+1. Im Editor bauen und im Ordner der Stufe speichern, z. B. als `levels/mittel/labor.json`. Von Hand geht es auch: `levels/mittel/wartezimmer.json` kopieren und bearbeiten. Eine neue Aufgabe braucht in jedem Stufenordner eine Datei mit demselben Namen.
+2. In `levels/index.json` eintragen, nur mit dem Dateinamen. Die Reihenfolge dort ist die Reihenfolge auf der Aufgabenliste. Alle Räume sind frei wählbar, nur `finale` kommt zuletzt.
 3. In `content/texte.json` unter `raeume` und in `content/lernen.json` einen Eintrag mit dem Dateinamen ohne `.json` anlegen.
 
-Zum Testen startet `index.html?raum=labor` direkt in einem Raum. `"theme": "labor"` im Level (im Editor: Wandfarbe) färbt die Wände. `"theme": "digital"` zeichnet den Raum als Gitterwelt: Alles Feste wird zu leuchtenden Kästen in den Farben der Farbregel, `gate` wird zur Firewall.
+Zum Testen startet `index.html?raum=labor` direkt in einem Raum, mit `&stufe=schwer` in dem einer bestimmten Stufe. `"theme": "labor"` im Level (im Editor: Wandfarbe) färbt die Wände. `"theme": "digital"` zeichnet den Raum als Gitterwelt: Alles Feste wird zu leuchtenden Kästen in den Farben der Farbregel, `gate` wird zur Firewall.
 
 Ein Level besteht aus Ebenen, jede Ebene aus gleich langen Textzeilen. Oben in der Karte ist hinten im Raum.
 Ebene 1 ist der Boden, Ebene 2 steht darauf, Ebene 3 darüber. Leerzeichen heißt leer.
@@ -317,6 +330,7 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `simulation.js` | ein Raum ohne Grafik: Physik, Spieler, Gegner, Aufgaben |
 | `physics.js`, `player.js` | Kollisionen; Laufen und Springen |
 | `level-loader.js`, `block-types.js` | Level prüfen; Katalog der Bausteine |
+| `difficulty.js` | Schwierigkeitsstufen und ihre Regler |
 | `enemies.js`, `tasks.js` | Virenboden, Wasser, Stromplatten und Faxgeräte; Knöpfe, alles zum Einsammeln und Abgeben, Aufgabenliste |
 | `tutorial.js` | Übungen des Systemchecks |
 | `roster.js` | Personen und Wünsche des Dienstplans, prüft den Plan |
@@ -330,7 +344,7 @@ Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf 
 | `lighting.js`, `effects.js` | Licht, Schatten und Grafikstufen; Funkeln, Konfetti und Staub |
 | `digital-view.js` | Gitterwelt und Zeichenregen im Trainingsprogramm |
 | `level-view.js`, `furniture.js`, `lab-view.js`, `server-view.js`, `bath-view.js`, `front-view.js`, `desk-view.js`, `office-view.js`, `roster-view.js`, `store-view.js`, `ekg-view.js`, `cold-view.js`, `steri-view.js`, `archive-view.js`, `boss-view.js`, `enemies-view.js`, `robot-view.js`, `robot-placeholder.js`, `shapes.js` | Darstellung |
-| `storage.js` | Spielstand und Einstellungen im Browser |
+| `storage.js` | Spielstand je Stufe und Einstellungen im Browser |
 | `editor/main.js`, `editor/editor.css` | Level-Editor: Bedienung und Oberfläche |
 | `editor/document.js` | Level bearbeiten und als Text schreiben |
 | `editor/scene.js`, `editor/catalog.js`, `editor/files.js` | Zeichenfläche; Bausteinleiste; Laden und Speichern |

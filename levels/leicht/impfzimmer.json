@@ -1,0 +1,70 @@
+{
+  "name": "Impfzimmer",
+  "theme": "impfzimmer",
+  "hinweis": "Vier Fläschchen stehen noch in den Kühlboxen. Trag jedes zum Kühlschrank, bevor es wärmer als 8 Grad wird. In der Mitte bläst ein Heizlüfter, mach lieber einen Bogen um ihn. Der Kühlakku am Boden hilft unterwegs.",
+  "auftrag": "Schnapp dir ein Fläschchen aus der Kühlbox. Der Kühlschrank mit der Schneeflocke steht rechts.",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "U": {"type": "wall", "decor": "clock"},
+    "u": "waterDispenser",
+    "s": "labBench",
+    "t": "coatRack",
+    "a": "coolBox",
+    "b": {"type": "vaccine", "kind": "a"},
+    "m": "heater",
+    "c": {"type": "vaccine", "kind": "b"},
+    "o": {"type": "vaccineFridge", "facing": "west"},
+    "d": {"type": "vaccine", "kind": "c"},
+    "l": "coolPack",
+    "e": {"type": "vaccine", "kind": "d"},
+    "j": "table",
+    "i": {"type": "chair", "back": false},
+    "R": "robotStart",
+    "Z": "goal",
+    "r": "plant"
+  },
+  "layers": [
+    [
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "....................",
+      "...................."
+    ],
+    [
+      "##########U#########",
+      "#u     ss       t  #",
+      "#                  #",
+      "# a      m         #",
+      "#    a            o#",
+      "# a          l     #",
+      "#    a   j  i      #",
+      "#                  #",
+      "#   R         Z    #",
+      "#r               r #",
+      "===================="
+    ],
+    [
+      "                    ",
+      "                    ",
+      "                    ",
+      "  b                 ",
+      "     c              ",
+      "  d                 ",
+      "     e              ",
+      "                    ",
+      "                    ",
+      "                    ",
+      "                    "
+    ]
+  ]
+}

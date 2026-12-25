@@ -1,0 +1,56 @@
+{
+  "name": "Aktenkeller",
+  "theme": "keller",
+  "hinweis": "Hier unten ist es dunkel, nur deine Augen leuchten. Vier Akten liegen am Boden. Lies jede: Was noch keine 10 Jahre alt ist, kommt ins Archivregal hinten. Der Rest darf in den Aktenvernichter, der gemächlich herumrollt.",
+  "auftrag": "Der gelbe Knopf neben dir macht lange Licht. Auf Möbeln bist du vor dem Aktenvernichter sicher.",
+  "cellSize": 1,
+  "legend": {
+    "1": {"type": "record", "kind": "a"},
+    "2": {"type": "record", "kind": "b"},
+    "3": {"type": "record", "kind": "c"},
+    "4": {"type": "record", "kind": "d"},
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "r": "palletRack",
+    "l": "archiveShelf",
+    "n": "shredder",
+    "a": {"type": "storeShelf", "height": 1.25},
+    "p": {"type": "button", "id": "licht", "action": "light", "duration": 25},
+    "R": "robotStart",
+    "Z": "goal",
+    "o": "table",
+    "c": "paperBox",
+    "s": "battery"
+  },
+  "layers": [
+    [
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      "................."
+    ],
+    [
+      "#################",
+      "#rr   l       n #",
+      "#               #",
+      "#  aaa   aaa    #",
+      "#     1     2   #",
+      "#               #",
+      "#  aaa   aaa    #",
+      "#   3      4    #",
+      "#               #",
+      "# p   R   Z   o #",
+      "#c            s #",
+      "================="
+    ]
+  ]
+}

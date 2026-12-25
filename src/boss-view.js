@@ -4,7 +4,7 @@ import { ShapeBuilder, COLORS } from './shapes.js';
 import { createSheetViews } from './desk-view.js';
 import { createBoard, drawCounter } from './office-view.js';
 import { repairKinds } from './room-kinds.js';
-import { STAMP_REACH, WARN } from './boss.js';
+import { STAMP_REACH } from './boss.js';
 import { canvasPlane } from './ekg-view.js';
 
 const HALF = Math.PI / 2;
@@ -169,15 +169,15 @@ export function createBossViews(level, group, material) {
       const s = boss.stamps[i];
       v.root.visible = !!s && s.age >= 0;
       if (!v.root.visible) return;
-      const warm = Math.min(1, s.age / WARN);
+      const warm = Math.min(1, s.age / boss.warn);
       v.root.position.set(s.x, s.y, s.z);
       v.ring.scale.setScalar(1 + (1 - warm) * 0.5);
       v.ring.material.opacity = 0.5 + 0.5 * Math.abs(Math.sin(time * (6 + warm * 14)));
       v.disc.scale.setScalar(Math.max(0.01, warm));
       v.ring.visible = v.disc.visible = !s.down;
       v.print.visible = s.down;
-      const fall = Math.max(0, (s.age - WARN + 0.22) / 0.22);
-      v.tool.position.y = s.down ? Math.max(0, (s.age - WARN - 0.25) * 12) : 6.5 - 6.5 * Math.min(1, fall) ** 2;
+      const fall = Math.max(0, (s.age - boss.warn + 0.22) / 0.22);
+      v.tool.position.y = s.down ? Math.max(0, (s.age - boss.warn - 0.25) * 12) : 6.5 - 6.5 * Math.min(1, fall) ** 2;
     });
     let n = 0;
     for (const w of boss.waves) {

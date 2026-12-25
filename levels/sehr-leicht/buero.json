@@ -1,0 +1,72 @@
+{
+  "name": "Praxismanagement",
+  "theme": "buero",
+  "hinweis": "Wer macht nächste Woche den Spätdienst? Fünf Namensschilder liegen herum, und diesmal sagt jeder klar, wann er kann. Häng an jeden Wochentag ein Schild, bis alle zufrieden sind. Umhängen darfst du, so oft du willst.",
+  "auftrag": "Nimm ein Namensschild, lies den Wunsch und häng es hinten an die Tafel.",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "p": {"type": "shiftDay", "day": "mo"},
+    "q": {"type": "shiftDay", "day": "di"},
+    "r": {"type": "shiftDay", "day": "mi"},
+    "s": {"type": "shiftDay", "day": "do"},
+    "t": {"type": "shiftDay", "day": "fr"},
+    "K": "table",
+    "a": {"type": "shiftCard", "kind": "a"},
+    "A": {"type": "chair", "facing": "north"},
+    "b": {"type": "shiftCard", "kind": "b"},
+    "d": {"type": "shiftCard", "kind": "d"},
+    "o": {"type": "chair", "back": false},
+    "C": {"type": "shiftCard", "kind": "c"},
+    "N": {"type": "chair", "facing": "north"},
+    "e": {"type": "shiftCard", "kind": "e"},
+    "R": "robotStart",
+    "Z": "goal",
+    "T": "plant",
+    "g": "coatRack",
+    "w": {"type": "waterDispenser", "facing": "west"}
+  },
+  "layers": [
+    [
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "..................."
+    ],
+    [
+      "###################",
+      "#  p  q  r  s  t  #",
+      "#                 #",
+      "#                 #",
+      "#   KKK      a    #",
+      "#    A            #",
+      "# b          KKo  #",
+      "#       C    NN   #",
+      "#  e     R     Z  #",
+      "#T     g        wT#",
+      "==================="
+    ],
+    [
+      "                   ",
+      "                   ",
+      "                   ",
+      "                   ",
+      "                   ",
+      "                   ",
+      "             d     ",
+      "                   ",
+      "                   ",
+      "                   ",
+      "                   "
+    ]
+  ]
+}

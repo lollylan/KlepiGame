@@ -1,0 +1,66 @@
+{
+  "name": "Wartezimmer",
+  "hinweis": "Sammle die Hefte vom Lesezirkel ein und leg sie ins Regal mit dem roten Dach. Hinten in der Mitte sitzen ein paar Viren. Der gelbe Knopf am Boden öffnet das Fenster, dann ist der Fleck lange frei.",
+  "auftrag": "Hüpf auf den gelben Knopf, dann kommst du in Ruhe an das Heft in der Mitte.",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "%": "virusFloor",
+    "U": {"type": "wall", "decor": "clock"},
+    "W": {"type": "window", "id": "fenster"},
+    "P": {"type": "wall", "decor": "poster"},
+    "T": "plant",
+    "k": "toyBox",
+    "g": "coatRack",
+    "z": "looseMagazine",
+    "w": "waterDispenser",
+    "A": {"type": "chair", "facing": "east"},
+    "O": {"type": "chair", "facing": "west"},
+    "K": "table",
+    "B": {"type": "button", "id": "lueftung", "action": "ventilate", "target": "fenster", "duration": 20},
+    "R": "robotStart",
+    "Y": "magazineShelf",
+    "Z": "goal",
+    "N": {"type": "chair", "facing": "north"}
+  },
+  "layers": [
+    [
+      "..............",
+      "..............",
+      ".....%%%%%....",
+      ".....%%%%%....",
+      ".....%%%%%....",
+      "..............",
+      "..............",
+      "..............",
+      "..............",
+      ".............."
+    ],
+    [
+      "###U##WW##P###",
+      "#T   k     gT#",
+      "# z    z    w#",
+      "#            #",
+      "#            #",
+      "# A        O #",
+      "#   K  B   z #",
+      "# z     R  YZ#",
+      "#T    NN    T#",
+      "=============="
+    ],
+    [
+      "              ",
+      "              ",
+      "              ",
+      "              ",
+      "              ",
+      "              ",
+      "    z         ",
+      "              ",
+      "              ",
+      "              "
+    ]
+  ]
+}

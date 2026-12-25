@@ -1,0 +1,64 @@
+{
+  "name": "Impfzimmer",
+  "theme": "impfzimmer",
+  "hinweis": "Drei Fläschchen stehen noch in den Kühlboxen. Trag jedes zum Kühlschrank mit der Schneeflocke, bevor es wärmer als 8 Grad wird. Der Weg ist kurz, du hast reichlich Zeit.",
+  "auftrag": "Hüpf auf eine Kühlbox, nimm das Fläschchen und bring es nach rechts zum Kühlschrank.",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "U": {"type": "wall", "decor": "clock"},
+    "u": "waterDispenser",
+    "s": "labBench",
+    "t": "coatRack",
+    "a": "coolBox",
+    "b": {"type": "vaccine", "kind": "a"},
+    "c": {"type": "vaccine", "kind": "b"},
+    "o": {"type": "vaccineFridge", "facing": "west"},
+    "d": {"type": "vaccine", "kind": "c"},
+    "j": "table",
+    "i": {"type": "chair", "back": false},
+    "R": "robotStart",
+    "Z": "goal",
+    "r": "plant"
+  },
+  "layers": [
+    [
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    [
+      "########U#######",
+      "#u    ss     t #",
+      "#              #",
+      "# a            #",
+      "#   a         o#",
+      "# a            #",
+      "#      j  i    #",
+      "#   R       Z  #",
+      "#r            r#",
+      "================"
+    ],
+    [
+      "                ",
+      "                ",
+      "                ",
+      "  b             ",
+      "    c           ",
+      "  d             ",
+      "                ",
+      "                ",
+      "                ",
+      "                "
+    ]
+  ]
+}

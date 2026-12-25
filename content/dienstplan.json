@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Der Spätdienst der nächsten Woche, eine Person je Tag von Montag bis Freitag. Unter sorten stehen die fünf Personen (alle erfunden) mit Name und Farbe (#rrggbb). Blau vermeiden, das heißt im Spiel „hier darf man stehen“. Unter wochen steht je Rätsel ein Wunschzettel pro Person, das Spiel wählt bei jedem Start eine Woche aus. wunsch ist der Text, regeln prüft das Spiel: nur und nicht mit Tagen (mo, di, mi, do, fr), vor, nach, direktVor, direktNach und nichtNeben mit dem Kürzel einer anderen Person. Text und Regeln müssen zusammenpassen. Geht eine Woche nicht auf, sagt es das Spiel beim Start.",
+  "_hinweis": "Der Spätdienst der nächsten Woche, eine Person je Tag von Montag bis Freitag. Unter sorten stehen die fünf Personen (alle erfunden) mit Name und Farbe (#rrggbb). Blau vermeiden, das heißt im Spiel „hier darf man stehen“. Unter wochen steht je Schwierigkeitsstufe (Kürzel aus content/stufen.json) eine Liste von Rätseln, jedes mit einem Wunschzettel pro Person. Das Spiel wählt bei jedem Start eine Woche der gewählten Stufe aus. Fehlt eine Stufe, gelten die Wochen unter mittel. wunsch ist der Text, regeln prüft das Spiel: nur und nicht mit Tagen (mo, di, mi, do, fr), vor, nach, direktVor, direktNach und nichtNeben mit dem Kürzel einer anderen Person. Text und Regeln müssen zusammenpassen. Geht eine Woche nicht auf, sagt es das Spiel beim Start.",
   "sorten": {
     "a": { "name": "Azubi Finn", "farbe": "#f2e06a" },
     "b": { "name": "Frau Tupfer", "farbe": "#e8833a" },
@@ -7,34 +7,114 @@
     "d": { "name": "Frau Locher", "farbe": "#7a55c7" },
     "e": { "name": "Frau Spatz", "farbe": "#f2a3b3" }
   },
-  "wochen": [
-    {
-      "a": { "wunsch": "Montag und Dienstag ist Berufsschule, Donnerstag Fußballtraining.", "regeln": { "nicht": ["mo", "di", "do"] } },
-      "b": { "wunsch": "Montag singt der Chor, Dienstag und Mittwoch wird Tango getanzt.", "regeln": { "nicht": ["mo", "di", "mi"] } },
-      "c": { "wunsch": "Bitte genau am Tag vor Frau Tupfer. Dann ist die Kaffeemaschine noch heil.", "regeln": { "direktVor": "b" } },
-      "d": { "wunsch": "Früher in der Woche als Frau Spatz. Sie gießt hinterher die Blumen richtig.", "regeln": { "vor": "e" } },
-      "e": { "wunsch": "Freitag geht’s ans Meer. Und nicht direkt vor oder nach Herrn Stempel, er pfeift.", "regeln": { "nicht": ["fr"], "nichtNeben": "c" } }
-    },
-    {
-      "a": { "wunsch": "Mittwoch und Donnerstag ist Berufsschule, Freitag die große Party.", "regeln": { "nicht": ["mi", "do", "fr"] } },
-      "b": { "wunsch": "Genau am Tag nach Azubi Finn. Einer muss ja die Schlüssel suchen.", "regeln": { "direktNach": "a" } },
-      "c": { "wunsch": "Montag und Freitag ist Skat. Beides ist heilig.", "regeln": { "nicht": ["mo", "fr"] } },
-      "d": { "wunsch": "Später in der Woche als Herr Stempel, aber freitags kommt die Schwiegermutter.", "regeln": { "nicht": ["fr"], "nach": "c" } },
-      "e": { "wunsch": "Nicht direkt vor oder nach Frau Tupfer. Wir verquatschen uns sonst.", "regeln": { "nichtNeben": "b" } }
-    },
-    {
-      "a": { "wunsch": "Dienstag und Mittwoch ist Berufsschule, Montag schlafe ich noch.", "regeln": { "nicht": ["mo", "di", "mi"] } },
-      "b": { "wunsch": "Genau am Tag vor Frau Locher. Sie bringt danach Kuchen mit.", "regeln": { "direktVor": "d" } },
-      "c": { "wunsch": "Später in der Woche als Azubi Finn, dann kontrolliere ich die Ablage.", "regeln": { "nach": "a" } },
-      "d": { "wunsch": "Dienstag ist Töpferkurs. Die Vase wird dieses Mal wirklich eine Vase.", "regeln": { "nicht": ["di"] } },
-      "e": { "wunsch": "Mittwoch ist Yoga. Danach komme ich nicht mehr vom Boden hoch.", "regeln": { "nicht": ["mi"] } }
-    },
-    {
-      "a": { "wunsch": "Montag und Freitag ist Berufsschule, Mittwoch Bandprobe.", "regeln": { "nicht": ["mo", "mi", "fr"] } },
-      "b": { "wunsch": "Nur Montag oder Mittwoch. An den anderen Abenden ruft der Garten.", "regeln": { "nur": ["mo", "mi"] } },
-      "c": { "wunsch": "Genau am Tag nach Frau Spatz. Sie lässt immer Kekse übrig.", "regeln": { "direktNach": "e" } },
-      "d": { "wunsch": "Genau am Tag nach Azubi Finn. Ich finde, was er verlegt hat.", "regeln": { "direktNach": "a" } },
-      "e": { "wunsch": "Montag ist Yoga, und Dienstag spüre ich das Yoga.", "regeln": { "nicht": ["mo", "di"] } }
-    }
-  ]
+  "wochen": {
+    "sehr-leicht": [
+      {
+        "a": { "wunsch": "Ich kann nur am Mittwoch. Sonst ist Berufsschule oder Fußball.", "regeln": { "nur": ["mi"] } },
+        "b": { "wunsch": "Bitte Freitag. Da hat der Chor Pause.", "regeln": { "nur": ["fr"] } },
+        "c": { "wunsch": "Montag, wie immer. Montags ist die Kaffeemaschine noch heil.", "regeln": { "nur": ["mo"] } },
+        "d": { "wunsch": "Dienstag passt mir, und nur der.", "regeln": { "nur": ["di"] } },
+        "e": { "wunsch": "Donnerstag! Da gieße ich sowieso die Blumen.", "regeln": { "nur": ["do"] } }
+      },
+      {
+        "a": { "wunsch": "Freitag bitte. Da fällt die Berufsschule aus.", "regeln": { "nur": ["fr"] } },
+        "b": { "wunsch": "Montag, dann habe ich es hinter mir.", "regeln": { "nur": ["mo"] } },
+        "c": { "wunsch": "Donnerstag. Mittwoch ist Skat, und Freitag auch.", "regeln": { "nur": ["do"] } },
+        "d": { "wunsch": "Mittwoch, da hat der Töpferkurs zu.", "regeln": { "nur": ["mi"] } },
+        "e": { "wunsch": "Dienstag. Montag ist Yoga, und danach geht nichts mehr.", "regeln": { "nur": ["di"] } }
+      }
+    ],
+    "leicht": [
+      {
+        "a": { "wunsch": "Mittwoch oder Donnerstag, sonst ist Berufsschule.", "regeln": { "nur": ["mi", "do"] } },
+        "b": { "wunsch": "Nur Montag. Der Rest der Woche gehört dem Garten.", "regeln": { "nur": ["mo"] } },
+        "c": { "wunsch": "Erst ab Donnerstag, vorher ist Skatturnier.", "regeln": { "nicht": ["mo", "di", "mi"] } },
+        "d": { "wunsch": "Dienstag oder Freitag, das ist mir gleich.", "regeln": { "nur": ["di", "fr"] } },
+        "e": { "wunsch": "Freitag bitte, da bringe ich Kuchen mit.", "regeln": { "nur": ["fr"] } }
+      },
+      {
+        "a": { "wunsch": "Montag und Dienstag ist Berufsschule, Freitag die große Party.", "regeln": { "nicht": ["mo", "di", "fr"] } },
+        "b": { "wunsch": "Nur Dienstag. Sonst wird Tango getanzt.", "regeln": { "nur": ["di"] } },
+        "c": { "wunsch": "Montag oder Mittwoch, da pfeift es sich am besten.", "regeln": { "nur": ["mo", "mi"] } },
+        "d": { "wunsch": "Donnerstag, und zwar nur Donnerstag.", "regeln": { "nur": ["do"] } },
+        "e": { "wunsch": "Mir ist jeder Tag recht. Hauptsache, die Blumen sind gegossen.", "regeln": {} }
+      }
+    ],
+    "mittel": [
+      {
+        "a": { "wunsch": "Montag und Dienstag ist Berufsschule, Donnerstag Fußballtraining.", "regeln": { "nicht": ["mo", "di", "do"] } },
+        "b": { "wunsch": "Montag singt der Chor, Dienstag und Mittwoch wird Tango getanzt.", "regeln": { "nicht": ["mo", "di", "mi"] } },
+        "c": { "wunsch": "Bitte genau am Tag vor Frau Tupfer. Dann ist die Kaffeemaschine noch heil.", "regeln": { "direktVor": "b" } },
+        "d": { "wunsch": "Früher in der Woche als Frau Spatz. Sie gießt hinterher die Blumen richtig.", "regeln": { "vor": "e" } },
+        "e": { "wunsch": "Freitag geht’s ans Meer. Und nicht direkt vor oder nach Herrn Stempel, er pfeift.", "regeln": { "nicht": ["fr"], "nichtNeben": "c" } }
+      },
+      {
+        "a": { "wunsch": "Mittwoch und Donnerstag ist Berufsschule, Freitag die große Party.", "regeln": { "nicht": ["mi", "do", "fr"] } },
+        "b": { "wunsch": "Genau am Tag nach Azubi Finn. Einer muss ja die Schlüssel suchen.", "regeln": { "direktNach": "a" } },
+        "c": { "wunsch": "Montag und Freitag ist Skat. Beides ist heilig.", "regeln": { "nicht": ["mo", "fr"] } },
+        "d": { "wunsch": "Später in der Woche als Herr Stempel, aber freitags kommt die Schwiegermutter.", "regeln": { "nicht": ["fr"], "nach": "c" } },
+        "e": { "wunsch": "Nicht direkt vor oder nach Frau Tupfer. Wir verquatschen uns sonst.", "regeln": { "nichtNeben": "b" } }
+      },
+      {
+        "a": { "wunsch": "Dienstag und Mittwoch ist Berufsschule, Montag schlafe ich noch.", "regeln": { "nicht": ["mo", "di", "mi"] } },
+        "b": { "wunsch": "Genau am Tag vor Frau Locher. Sie bringt danach Kuchen mit.", "regeln": { "direktVor": "d" } },
+        "c": { "wunsch": "Später in der Woche als Azubi Finn, dann kontrolliere ich die Ablage.", "regeln": { "nach": "a" } },
+        "d": { "wunsch": "Dienstag ist Töpferkurs. Die Vase wird dieses Mal wirklich eine Vase.", "regeln": { "nicht": ["di"] } },
+        "e": { "wunsch": "Mittwoch ist Yoga. Danach komme ich nicht mehr vom Boden hoch.", "regeln": { "nicht": ["mi"] } }
+      },
+      {
+        "a": { "wunsch": "Montag und Freitag ist Berufsschule, Mittwoch Bandprobe.", "regeln": { "nicht": ["mo", "mi", "fr"] } },
+        "b": { "wunsch": "Nur Montag oder Mittwoch. An den anderen Abenden ruft der Garten.", "regeln": { "nur": ["mo", "mi"] } },
+        "c": { "wunsch": "Genau am Tag nach Frau Spatz. Sie lässt immer Kekse übrig.", "regeln": { "direktNach": "e" } },
+        "d": { "wunsch": "Genau am Tag nach Azubi Finn. Ich finde, was er verlegt hat.", "regeln": { "direktNach": "a" } },
+        "e": { "wunsch": "Montag ist Yoga, und Dienstag spüre ich das Yoga.", "regeln": { "nicht": ["mo", "di"] } }
+      }
+    ],
+    "schwer": [
+      {
+        "a": { "wunsch": "Genau am Tag nach Frau Locher, sie findet, was ich verlege. Aber nicht Freitag, da ist Party.", "regeln": { "direktNach": "d", "nicht": ["fr"] } },
+        "b": { "wunsch": "Früher in der Woche als Herr Stempel. Danach ist die Kaffeemaschine nicht mehr dieselbe.", "regeln": { "vor": "c" } },
+        "c": { "wunsch": "Donnerstag ist Skat. Das ist heilig.", "regeln": { "nicht": ["do"] } },
+        "d": { "wunsch": "Nicht direkt vor oder nach Frau Spatz. Wir verquatschen uns sonst.", "regeln": { "nichtNeben": "e" } },
+        "e": { "wunsch": "Nur Montag oder Dienstag, ab Mittwoch bin ich am Meer.", "regeln": { "nur": ["mo", "di"] } }
+      },
+      {
+        "a": { "wunsch": "Montag und Dienstag ist Berufsschule, Freitag Bandprobe.", "regeln": { "nicht": ["mo", "di", "fr"] } },
+        "b": { "wunsch": "Genau am Tag vor Azubi Finn. Einer muss ihm ja die Schlüssel hinlegen.", "regeln": { "direktVor": "a" } },
+        "c": { "wunsch": "Montag und Dienstag ist Skat. Und nicht direkt vor oder nach dem Azubi, er pfeift schief.", "regeln": { "nichtNeben": "a", "nicht": ["mo", "di"] } },
+        "d": { "wunsch": "Später in der Woche als Frau Spatz. Sie gießt vorher die Blumen.", "regeln": { "nach": "e" } },
+        "e": { "wunsch": "Mittwoch ist Yoga. Danach komme ich nicht mehr vom Boden hoch.", "regeln": { "nicht": ["mi"] } }
+      },
+      {
+        "a": { "wunsch": "Genau am Tag nach Herrn Stempel. Dann ist die Ablage frisch kontrolliert.", "regeln": { "direktNach": "c" } },
+        "b": { "wunsch": "Nur Dienstag oder Donnerstag. Sonst singt der Chor.", "regeln": { "nur": ["di", "do"] } },
+        "c": { "wunsch": "Nicht direkt vor oder nach Frau Tupfer. Sie räumt immer meine Stempel um.", "regeln": { "nichtNeben": "b" } },
+        "d": { "wunsch": "Später in der Woche als Frau Spatz. Sie lässt Kekse übrig.", "regeln": { "nach": "e" } },
+        "e": { "wunsch": "Montag schlafe ich noch, und Freitag geht’s ans Meer.", "regeln": { "nicht": ["mo", "fr"] } }
+      }
+    ],
+    "sehr-schwer": [
+      {
+        "a": { "wunsch": "Genau am Tag vor Frau Tupfer. Sie räumt hinter mir auf.", "regeln": { "direktVor": "b" } },
+        "b": { "wunsch": "Früher in der Woche als Herr Stempel.", "regeln": { "vor": "c" } },
+        "c": { "wunsch": "Später als Frau Locher, und nicht direkt vor oder nach Frau Spatz.", "regeln": { "nichtNeben": "e", "nach": "d" } },
+        "d": { "wunsch": "Später als Azubi Finn, aber nicht direkt vor oder nach Frau Tupfer.", "regeln": { "nach": "a", "nichtNeben": "b" } },
+        "e": { "wunsch": "Früher in der Woche als Frau Locher. Sie gießt hinterher die Blumen richtig.", "regeln": { "vor": "d" } }
+      },
+      {
+        "a": { "wunsch": "Genau am Tag nach Frau Locher. Sie findet, was ich verlegt habe.", "regeln": { "direktNach": "d" } },
+        "b": { "wunsch": "Früher als Azubi Finn, aber bitte mit einem Tag Abstand.", "regeln": { "nichtNeben": "a", "vor": "a" } },
+        "c": { "wunsch": "Genau am Tag nach Frau Spatz. Sie lässt immer Kekse übrig.", "regeln": { "direktNach": "e" } },
+        "d": { "wunsch": "Nicht direkt vor oder nach Herrn Stempel. Er pfeift.", "regeln": { "nichtNeben": "c" } },
+        "e": { "wunsch": "Später in der Woche als Frau Tupfer.", "regeln": { "nach": "b" } }
+      },
+      {
+        "a": { "wunsch": "Genau am Tag nach Frau Spatz. Dann sind noch Kekse da.", "regeln": { "direktNach": "e" } },
+        "b": { "wunsch": "Genau am Tag nach Herrn Stempel. Dann ist die Kaffeemaschine noch warm.", "regeln": { "direktNach": "c" } },
+        "c": { "wunsch": "Später in der Woche als Frau Spatz.", "regeln": { "nach": "e" } },
+        "d": { "wunsch": "Früher als Frau Tupfer, und nicht direkt vor oder nach Frau Spatz.", "regeln": { "vor": "b", "nichtNeben": "e" } },
+        "e": { "wunsch": "Früher in der Woche als Azubi Finn. Ich zeige ihm vorher noch die Ablage.", "regeln": { "vor": "a" } }
+      }
+    ]
+  }
 }

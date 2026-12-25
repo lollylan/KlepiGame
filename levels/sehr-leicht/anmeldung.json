@@ -1,0 +1,70 @@
+{
+  "name": "Anmeldung",
+  "hinweis": "Vier Zettel liegen noch vom Tag herum. Bring jeden in den Ordner mit demselben Namen, bis zu drei trägst du auf einmal. Heute stört dich niemand.",
+  "auftrag": "Sammle die Zettel ein und lauf an den Ordnern hinten vorbei.",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "U": {"type": "wall", "decor": "clock"},
+    "P": {"type": "wall", "decor": "poster"},
+    "w": "waterDispenser",
+    "p": {"type": "binder", "kind": "a"},
+    "q": {"type": "binder", "kind": "b"},
+    "r": {"type": "binder", "kind": "c"},
+    "T": "plant",
+    "E": "counter",
+    "a": {"type": "form", "kind": "a"},
+    "C": {"type": "chair", "back": false},
+    "b": {"type": "form", "kind": "b"},
+    "K": "table",
+    "c": {"type": "form", "kind": "c"},
+    "k": "paperBox",
+    "R": "robotStart",
+    "Z": "goal",
+    "i": "brochures",
+    "g": "coatRack"
+  },
+  "layers": [
+    [
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      ".................",
+      "................."
+    ],
+    [
+      "#####U#######P###",
+      "#w p   q   r   T#",
+      "#               #",
+      "#    EEEEEEE    #",
+      "#               #",
+      "# a    C     b  #",
+      "#    KK         #",
+      "#  k       a    #",
+      "#     R     Z   #",
+      "#T  i      g   T#",
+      "================="
+    ],
+    [
+      "                 ",
+      "                 ",
+      "                 ",
+      "                 ",
+      "                 ",
+      "                 ",
+      "     c           ",
+      "                 ",
+      "                 ",
+      "                 ",
+      "                 "
+    ]
+  ]
+}

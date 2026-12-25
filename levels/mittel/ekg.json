@@ -1,6 +1,8 @@
 {
   "name": "EKG-Raum",
   "theme": "ekg",
+  "hinweis": "Zehn Elektroden liegen herum, und jede hat ihren festen Platz auf der Übungspuppe: vier an Armen und Beinen, sechs auf der Brust. Links ist Strom auf dem Boden, darüber heben sich Platten im Takt des Herzschlags. Die große in der Mitte schleudert dich in die Höhe.",
+  "auftrag": "Nimm die erste Elektrode und lies unten, wohin sie gehört. Alle Ringe auf der Puppe sind mögliche Plätze.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

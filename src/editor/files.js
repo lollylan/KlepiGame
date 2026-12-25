@@ -18,9 +18,10 @@ async function get(path) {
   if (!response.ok) throw new Error(`Datei ${path} nicht gefunden (HTTP ${response.status}).`);
   return readJson(await response.text());
 }
+/** Empfang und Systemcheck gibt es einmal, jeden anderen Raum je Schwierigkeitsstufe in deren Ordner. */
 export const listRooms = async () => {
-  const { intro, tutorial, rooms } = await get('levels/index.json');
-  return [intro, tutorial, ...rooms].filter(Boolean);
+  const [{ intro, tutorial, rooms }, { stufen }] = await Promise.all([get('levels/index.json'), get('content/stufen.json')]);
+  return [intro, tutorial, ...Object.keys(stufen).flatMap((stufe) => rooms.map((room) => `${stufe}/${room}`))].filter(Boolean);
 };
 export const loadRoom = (file) => get(`levels/${file}`);
 export const loadGameSettings = () => get('content/spiel.json');

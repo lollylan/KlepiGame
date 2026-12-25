@@ -1,0 +1,57 @@
+{
+  "name": "Abrechnung",
+  "theme": "abrechnung",
+  "hinweis": "In der Quartalsabrechnung sitzt der Fehlerteufel, heute noch ziemlich verschlafen. Lies jede der drei Fehlermeldungen und bring sie zur passenden Korrektur. Wo ein Ring am Boden erscheint, kracht gleich ein Stempel herunter, also geh einfach zur Seite. Zum Schluss hüpf auf den Sendeknopf.",
+  "auftrag": "Hol dir eine Fehlermeldung und lies sie. Unter dem Text steht ein Tipp.",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "f": "fileCabinet",
+    "a": "boss",
+    "b": {"type": "repair", "kind": "a", "facing": "east"},
+    "d": {"type": "repair", "kind": "c", "facing": "west"},
+    "i": {"type": "claim", "kind": "a"},
+    "h": {"type": "claim", "kind": "c"},
+    "c": {"type": "repair", "kind": "b", "facing": "east"},
+    "r": "transportBox",
+    "o": {"type": "claim", "kind": "b"},
+    "R": "robotStart",
+    "Z": "goal",
+    "v": {"type": "button", "id": "senden", "action": "send"},
+    "w": "plant"
+  },
+  "layers": [
+    [
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "...................",
+      "..................."
+    ],
+    [
+      "###################",
+      "#  f           f  #",
+      "#        a        #",
+      "#                 #",
+      "#b               d#",
+      "#     i     h     #",
+      "#                 #",
+      "#c       r        #",
+      "#            o    #",
+      "#   R         Z   #",
+      "#      v          #",
+      "#w               w#",
+      "==================="
+    ]
+  ]
+}

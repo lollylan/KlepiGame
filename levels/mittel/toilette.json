@@ -1,6 +1,8 @@
 {
   "name": "Patiententoilette",
   "theme": "toilette",
+  "hinweis": "Irgendwer hat alle drei Klos verstopft, alles steht unter Wasser. Du bist voller Elektrik, also nicht nass werden! Drei Pömpel liegen herum, jeder passt zu jedem Klo. Der große Fisch nimmt dich mit, auch um die Ecke.",
+  "auftrag": "Ein Pömpel liegt hinten links auf dem hohen Schrank. Hüpf über Eimer, Klopapier und Handtuchhalter hinauf.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

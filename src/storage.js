@@ -14,16 +14,23 @@ function write(key, value) {
   } catch { /* privates Fenster: dann eben ohne Speichern */ }
 }
 
+// Jede Schwierigkeitsstufe hat ihre eigene Liste. „mittel“ behält den alten Namen, damit ältere Spielstände weiter gelten.
+let level = 'mittel';
+const stateKey = () => (level === 'mittel' ? 'stand' : `stand-${level}`);
+
 export const progress = {
-  parts: () => {
-    const parts = read('stand', { teile: [] })?.teile;
+  /** Ab jetzt gilt der Spielstand dieser Stufe. */
+  use(id) { level = id; },
+  parts: (id = level) => {
+    const parts = read(id === 'mittel' ? 'stand' : `stand-${id}`, { teile: [] })?.teile;
     return Array.isArray(parts) ? parts : [];
   },
   add(roomId) {
-    write('stand', { teile: [...new Set([...progress.parts(), roomId])] });
+    write(stateKey(), { teile: [...new Set([...progress.parts(), roomId])] });
   },
+  /** Löscht den Stand der gewählten Stufe und den Systemcheck. */
   clear() {
-    write('stand', { teile: [] });
+    write(stateKey(), { teile: [] });
     write('systemcheck', null);
   },
   /** Systemcheck: 'fertig', 'uebersprungen' oder null. Wer schon Räume geschafft hat, braucht ihn nicht mehr. */
@@ -33,7 +40,7 @@ export const progress = {
 
 /** Einstellungen aus dem Startmenü. Lautstärken von 0 bis 1, grafik: 'auto', 'hoch' oder 'sparsam'. */
 export function createSettings() {
-  const defaults = { musik: 0.6, effekte: 0.8, stimme: 1, grafik: 'auto', untertitel: true };
+  const defaults = { musik: 0.6, effekte: 0.8, stimme: 1, grafik: 'auto', untertitel: true, stufe: '' }; // stufe leer: Es gilt der Standard aus content/stufen.json
   const saved = read('einstellungen', {});
   const values = { ...defaults };
   for (const key of Object.keys(defaults)) if (typeof saved?.[key] === typeof defaults[key]) values[key] = saved[key];

@@ -1,5 +1,7 @@
 {
   "name": "Wartezimmer",
+  "hinweis": "Sammle die Hefte vom Lesezirkel ein und leg sie ins Regal mit dem roten Dach. Auf dem Boden sitzen Viren! Die gelben Knöpfe öffnen das Fenster, dann ist er kurz frei: einer oben auf dem Bücherregal, einer hinten rechts.",
+  "auftrag": "Der gelbe Knopf ist hinten links auf dem hohen Regal. Klettere Stufe für Stufe hinauf.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

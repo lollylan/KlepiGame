@@ -1,5 +1,6 @@
 // Dienstplan aus content/dienstplan.json: wer im Team was wünscht und ob ein Plan dazu passt. Reine Logik, keine Grafik.
 import { createKinds } from './tube-kinds.js';
+import { difficulty } from './difficulty.js';
 
 export const DAYS = { mo: 'Montag', di: 'Dienstag', mi: 'Mittwoch', do: 'Donnerstag', fr: 'Freitag' };
 const ORDER = Object.keys(DAYS);
@@ -55,15 +56,19 @@ function checkWeek(wishes, ids, at) {
 const staff = createKinds(FILE, 'Person', (id, k) => {
   if (!k.name) throw new Error(`${FILE}, Person „${id}“: „name“ fehlt.`);
 });
-let weeks = [];
+let weeks = {}; // je Stufe eine Liste, „alle“ gilt für Stufen ohne eigene
 
 export function setRoster(json) {
   staff.set(json);
   const ids = staff.ids();
   if (ids.length !== ORDER.length) throw new Error(`${FILE}: Unter „sorten“ müssen genau ${ORDER.length} Personen stehen, eine je Wochentag.`);
-  if (!Array.isArray(json.wochen) || !json.wochen.length) throw new Error(`${FILE}: Unter „wochen“ fehlt mindestens eine Woche mit Wünschen.`);
-  json.wochen.forEach((week, i) => checkWeek(week, ids, `${FILE}, Woche ${i + 1}`));
-  weeks = json.wochen;
+  const lists = Array.isArray(json.wochen) ? { alle: json.wochen } : json.wochen ?? {};
+  if (!Object.keys(lists).length) throw new Error(`${FILE}: Unter „wochen“ fehlt mindestens eine Woche mit Wünschen.`);
+  for (const [stufe, list] of Object.entries(lists)) {
+    if (!Array.isArray(list) || !list.length) throw new Error(`${FILE}: Unter „wochen“, Stufe „${stufe}“, fehlt mindestens eine Woche mit Wünschen.`);
+    list.forEach((week, i) => checkWeek(week, ids, `${FILE}, Stufe „${stufe}“, Woche ${i + 1}`));
+  }
+  weeks = lists;
 }
 export async function loadRoster() {
   setRoster(await staff.load());
@@ -71,4 +76,9 @@ export async function loadRoster() {
 export const staffIds = staff.ids;
 export const staffKind = staff.get;
 /** Wünsche der Woche Nummer round, danach geht es von vorn los. */
-export const weekWishes = (round) => weeks[round % weeks.length] ?? {};
+export const weekWishes = (round) => {
+  const list = weeks[difficulty.id] ?? weeks.alle ?? weeks.mittel ?? Object.values(weeks)[0] ?? [];
+  return list[round % list.length] ?? {};
+};
+/** Alle Wochen je Stufe, für die Prüfung. */
+export const allWeeks = () => weeks;

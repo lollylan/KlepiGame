@@ -1,6 +1,8 @@
 {
   "name": "Impfzimmer",
   "theme": "impfzimmer",
+  "hinweis": "Die Lieferung steht noch in den Kühlboxen. Trag jedes Fläschchen zum Kühlschrank, bevor es wärmer als 8 Grad wird. Kühlakkus helfen unterwegs, aber zu früh genommen friert der Impfstoff ein. Und die Heizlüfter hat natürlich wieder niemand ausgemacht.",
+  "auftrag": "Schnapp dir ein Fläschchen aus der Kühlbox. Der Kühlschrank mit der Schneeflocke steht hinten.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

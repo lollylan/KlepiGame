@@ -1,6 +1,8 @@
 {
   "name": "Arztzimmer",
   "theme": "arztzimmer",
+  "hinweis": "Fünf Arztbriefe liegen herum, und überall fehlt die Diagnose. Heb einen auf, lies ihn und bring ihn zum passenden Karteischrank an der hinteren Wand. Ein Schrank bleibt übrig. Dazwischen sitzen Viren: Hüpf über Liege und Hocker oder lüfte mit dem gelben Knopf.",
+  "auftrag": "Der erste Brief liegt links auf dem Schreibtisch. Hüpf hinauf, dann kannst du ihn lesen.",
   "cellSize": 1,
   "legend": {
     "#": "wall",

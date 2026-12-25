@@ -1,0 +1,53 @@
+{
+  "name": "Patiententoilette",
+  "theme": "toilette",
+  "hinweis": "Zwei Klos sind verstopft, hinten steht das Wasser. Du bist voller Elektrik, also nicht nass werden! Die Pömpel liegen vorn im Trockenen, jeder passt zu jedem Klo. Über Eimer und Klopapier kommst du trocken hinüber.",
+  "auftrag": "Schnapp dir einen Pömpel und hüpf über die Eimer zum Klo.",
+  "cellSize": 1,
+  "legend": {
+    "#": "wall",
+    "=": {"type": "wall", "height": 0.9},
+    ".": "floor",
+    "~": "waterFloor",
+    "U": {"type": "wall", "decor": "clock"},
+    "P": {"type": "wall", "decor": "poster"},
+    "H": "hygieneCabinet",
+    "X": "cloggedToilet",
+    "I": {"type": "stallWall", "facing": "east"},
+    "w": "sink",
+    "n": {"type": "paperRolls", "height": 0.5},
+    "e": "bucket",
+    "f": {"type": "fish", "facing": "east", "range": 3, "seconds": 6},
+    "p": "plunger",
+    "k": "paperRolls",
+    "R": "robotStart",
+    "Z": "goal",
+    "h": {"type": "towelRack", "facing": "east"}
+  },
+  "layers": [
+    [
+      "..............",
+      "..............",
+      ".~~~~~~~~~~~~.",
+      ".~~~~~~~~~~~~.",
+      ".~~~~~~~~~~~~.",
+      "..............",
+      "..............",
+      "..............",
+      "..............",
+      ".............."
+    ],
+    [
+      "####U####P####",
+      "#H  X I  X  w#",
+      "#   n    n   #",
+      "#   ef   e   #",
+      "#   e    e   #",
+      "#            #",
+      "# p       k  #",
+      "#   R  Z   p #",
+      "#h          h#",
+      "=============="
+    ]
+  ]
+}
