@@ -36,7 +36,15 @@ export function createMenu(texts, settings, audio, on) {
   label('#m-level', t.stufe);
   $('#levels-title').textContent = t.stufe;
   $('#levels-text').textContent = t.stufeText;
-  label('#m-duo', t.zuZweit);
+  label('#m-duo .name', t.zuZweit);
+  // Zu zweit braucht Tastatur oder Gamepads: Auf Handy und Tablet ist der Knopf gesperrt
+  const handheld = matchMedia('(pointer: coarse)');
+  const lockDuo = () => {
+    $('#m-duo').disabled = handheld.matches;
+    $('#m-duo small').textContent = handheld.matches ? t.nurDesktop : '';
+  };
+  handheld.addEventListener('change', lockDuo);
+  lockDuo();
   label('#m-own', t.eigene);
   label('#m-settings', t.einstellungen);
   label('#m-new', t.neuerSpieler);

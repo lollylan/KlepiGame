@@ -44,7 +44,7 @@ Texte des Menüs: `content/texte.json` unter `menue`.
 
 ## Zu zweit spielen
 
-Zwei Klepis an einem Bildschirm, Klepi Weiß und Klepi Gelb. Texte: `content/texte.json` unter `zuZweit` und `duell`.
+Zwei Klepis an einem Bildschirm, Klepi Weiß und Klepi Gelb. Nur am Desktop: Auf Handy und Tablet ist der Menüpunkt ausgegraut (`pointer: coarse`). Texte: `content/texte.json` unter `zuZweit` und `duell`.
 
 | | Klepi Weiß | Klepi Gelb |
 |---|---|---|
