@@ -93,6 +93,8 @@ export const rendering = { fine: false };
 
 // Gemeinsame Werte für den Schatten unter dem Roboter: x, Fußhöhe, z, Radius.
 export const robotShadow = { value: new THREE.Vector4(0, 0, 0, 0.36) };
+// Der zweite Klepi, wenn zu zweit gespielt wird. Radius -1: kein Schatten.
+export const robotShadow2 = { value: new THREE.Vector4(0, 0, 0, -1) };
 
 /**
  * Low-Poly-Material, das den runden Schatten direkt unter dem Roboter mitzeichnet.
@@ -105,6 +107,7 @@ export function worldMaterial(options = {}) {
     : new THREE.MeshLambertMaterial({ vertexColors: true, ...options });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.robotShadow = robotShadow;
+    shader.uniforms.robotShadow2 = robotShadow2;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vShadowPos;\nvarying float vUpness;')
       .replace('#include <project_vertex>', `#include <project_vertex>
@@ -115,12 +118,14 @@ export function worldMaterial(options = {}) {
         vShadowPos = (modelMatrix * shadowPos).xyz;
         vUpness = normalize(mat3(modelMatrix) * objectNormal).y;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vShadowPos;\nvarying float vUpness;\nuniform vec4 robotShadow;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vShadowPos;\nvarying float vUpness;\nuniform vec4 robotShadow;\nuniform vec4 robotShadow2;')
       .replace('#include <opaque_fragment>', `
         float shadowDist = distance(vShadowPos.xz, robotShadow.xz);
         float shadowBelow = step(vShadowPos.y, robotShadow.y + 0.06);
         float shadowEdge = 1.0 - smoothstep(robotShadow.w - 0.03, robotShadow.w + 0.03, shadowDist);
         outgoingLight *= 1.0 - 0.62 * shadowEdge * shadowBelow;
+        float shadowEdge2 = 1.0 - smoothstep(robotShadow2.w - 0.03, robotShadow2.w + 0.03, distance(vShadowPos.xz, robotShadow2.xz));
+        outgoingLight *= 1.0 - 0.62 * shadowEdge2 * step(vShadowPos.y, robotShadow2.y + 0.06) * step(0.0, robotShadow2.w);
         // Dicht über dem Boden kommt weniger Licht an: Seitenflächen laufen unten weich ins Dunkle
         outgoingLight *= 1.0 - 0.24 * (1.0 - smoothstep(0.0, 0.7, vShadowPos.y)) * (1.0 - smoothstep(0.2, 0.7, vUpness)) * step(-0.05, vShadowPos.y);
         #include <opaque_fragment>`);

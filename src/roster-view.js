@@ -159,7 +159,7 @@ export function createRosterViews(level, group) {
   const pose = new THREE.Euler();
   const turned = new THREE.Quaternion();
   let stamped = 0;
-  return (dt, { time, tasks, robot }) => {
+  return (dt, { time, tasks, robot, robotOf }) => {
     if (!views.length) return;
     const cards = views.map((v) => (robot && tasks.items?.find((t) => t.block === v.block)) || { state: 'lying', rack: null });
     const angry = robot ? tasks.unhappy : [];
@@ -184,6 +184,7 @@ export function createRosterViews(level, group) {
         pose.set(0, turn, mood === 'angry' ? Math.sin(time * 9 + v.phase) * 0.06 : 0);
         size = 1;
       } else if (state === 'carried') {
+        const robot = robotOf(cards[i]);
         goal.set(robot.x, robot.y + 1.72, robot.z);
         pose.set(-0.35, 0, Math.sin(time * 3) * 0.04);
       } else {

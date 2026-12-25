@@ -120,10 +120,12 @@ export function createCableViews(level, group, material) {
     if (trail.at(-1).distanceTo(here) > LINK && trail.length < MAX_LINKS - 1) trail.push(here.clone());
   }
 
-  return (dt, { time, tasks, robot, groundY }) => {
+  return (dt, { time, tasks, robotOf, groundOf }) => {
     for (const v of views) {
       const item = tasks.items?.find((t) => t.block === v.block);
       const state = item?.state ?? 'lying';
+      const robot = robotOf(item);
+      const groundY = groundOf(item);
       v.ring.visible = state === 'lying';
       v.plug.rotation.set(0, 0, 0);
       if (state === 'lying') {

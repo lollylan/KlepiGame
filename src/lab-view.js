@@ -46,10 +46,11 @@ export function createTubeViews(level, group, material) {
   }
   const goal = new THREE.Vector3();
   return {
-    update(dt, { time, tasks, robot }) {
+    update(dt, { time, tasks, robotOf }) {
       for (const [block, v] of byBlock) {
         const tube = tasks.tubes?.find((t) => t.block === block);
         const state = tube?.state ?? 'lying';
+        const robot = robotOf(tube);
         if (state !== v.last) { v.from.copy(v.root.position); v.flight = 0; v.last = state; }
         v.flight = Math.min(1, v.flight + dt * 3.2);
         const ease = 1 - (1 - v.flight) ** 3;

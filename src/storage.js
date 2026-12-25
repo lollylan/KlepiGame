@@ -35,8 +35,18 @@ export const progress = {
   /** Löscht den Stand der gewählten Stufe und den Systemcheck. */
   clear() {
     write(stateKey(), { teile: [] });
-    write('systemcheck', null);
+    if (!level.startsWith('koop-')) write('systemcheck', null); // zu zweit gibt es keinen Systemcheck
     write(`punkte-${level}`, null); // ein neuer Durchgang, der alte Eintrag bleibt auf der Bestenliste
+  },
+  /** Neuer Spieler: alle Stufen, allein und zu zweit, dazu Systemcheck, gesehene Filme und das Kürzel. Bestenliste, eigene Räume und Einstellungen bleiben. */
+  clearAll(ids) {
+    for (const id of ids.flatMap((i) => [i, `koop-${i}`])) {
+      write(id === 'mittel' ? 'stand' : `stand-${id}`, { teile: [] });
+      write(`punkte-${id}`, null);
+    }
+    write('systemcheck', null);
+    write('filme', []);
+    write('kuerzel', '');
   },
   /** Systemcheck: 'fertig', 'uebersprungen' oder null. Wer schon Räume geschafft hat, braucht ihn nicht mehr. */
   check: () => read('systemcheck', null) ?? (progress.parts().length ? 'uebersprungen' : null),

@@ -83,9 +83,10 @@ export function createUi(texts, learning, tuning) {
   // Startzettel
   $('#start h1').textContent = texts.start.titel;
   document.querySelectorAll('[data-text]').forEach((n) => { n.textContent = texts.start[n.dataset.text]; });
-  for (const turn of [0, 270, 180, 90]) {
-    $('.arrows').append(el('kbd', {}, arrow(turn)));
+  for (const box of document.querySelectorAll('.arrows')) {
+    for (const turn of [0, 270, 180, 90]) box.append(el('kbd', {}, arrow(turn)));
   }
+  $('#duo-note').textContent = texts.zuZweit.zettel;
   $('#controls summary').textContent = texts.start.steuerung;
   $('#skip').textContent = texts.start.ueberspringen;
   $('#check-title').textContent = texts.systemcheck.titel;
@@ -158,10 +159,13 @@ export function createUi(texts, learning, tuning) {
 
   /** Zeilen der Aufgabenliste: Kästchen, Aufgabe, Raum. fresh ist der Eintrag, der gerade abgehakt wurde. */
   function taskRows(tasks, current, choose, fresh = null) {
-    return tasks.map(({ id, name, aufgabe, done, locked, last }) => {
+    const points = (value) => fill(texts.abschluss.punkteKurz, { punkte: value.toLocaleString('de-DE') });
+    return tasks.map(({ id, name, aufgabe, done, locked, last, punkte }) => {
       const button = el('button', { type: 'button', className: done ? 'done' : '', disabled: !!locked },
         svg('<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="17" height="17" rx="3"/><path pathLength="1" d="m6 11.5 5 5.5L22 3"/></svg>'),
         el('span', { className: 'task', textContent: aufgabe ?? name }), el('span', { className: 'place', textContent: last ? texts.start.finale : name }));
+      // Neben jedem geschafften Raum steht, was er gebracht hat: So sieht man schon unterwegs, wo man steht
+      if (Number.isFinite(punkte)) button.append(el('span', { className: 'points', textContent: points(punkte) }));
       if (last) button.title = texts.start.finaleZu;
       if (done) button.append(el('span', { className: 'sr-only', textContent: ', erledigt' }));
       if (id === current) button.setAttribute('aria-current', 'true');
@@ -192,7 +196,12 @@ export function createUi(texts, learning, tuning) {
       list.replaceChildren(...taskRows(tasks, current, choose));
       if (focused >= 0) list.children[focused]?.firstChild.focus({ preventScroll: true });
       $('#clear').hidden = !tasks.some((t) => t.done);
+      const total = tasks.reduce((sum, t) => sum + (t.punkte ?? 0), 0);
+      $('#run-total').hidden = !total;
+      $('#run-total').textContent = fill(texts.abschluss.zwischenstand, { gesamt: total.toLocaleString('de-DE'), fertig: tasks.filter((t) => Number.isFinite(t.punkte)).length, alle: tasks.filter((t) => t.punkte !== undefined).length });
     },
+    /** Zu zweit: Der Startzettel nennt die Tasten beider Klepis. */
+    setDuo: (on) => document.body.classList.toggle('duo', on),
     showStart() {
       $('#loading').hidden = true;
       $('#start').hidden = false;
@@ -238,9 +247,17 @@ export function createUi(texts, learning, tuning) {
       $('#coach-keys').replaceChildren(...(pad ? (gamepad ? [keycap(gamepad)] : []) : tasten.map(keycap)));
       $('#coach-text').textContent = text;
     },
-    /** Karte zum Lesen, etwa der Arztbrief: { von, text, tipp, offen }, null klappt sie zu. */
-    letter(brief) {
+    /** Karte zum Lesen, etwa der Arztbrief: { von, text, tipp, offen }, null klappt sie zu. more: zu zweit die Karte des anderen Klepis darunter. */
+    letter(brief, more = null) {
       $('#brief').hidden = !brief;
+      $('#brief-more').hidden = !more;
+      if (more) {
+        $('#brief-more h2').textContent = more.von;
+        $('#brief-more .text').textContent = more.text;
+        $('#brief-more .tip').hidden = !more.tipp;
+        $('#brief-more .tip').textContent = more.tipp;
+        $('#brief-more .open').textContent = more.offen;
+      }
       if (!brief) return;
       $('#brief-from').textContent = brief.von;
       $('#brief-text').textContent = brief.text;

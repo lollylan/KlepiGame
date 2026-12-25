@@ -47,7 +47,7 @@
   </div>
   <button id="tuning-toggle" type="button" hidden><kbd>T</kbd> <span></span></button>
   <section id="check" aria-labelledby="check-title" hidden><h2 id="check-title"></h2><ol id="check-list"></ol></section>
-  <section id="brief" role="status" aria-labelledby="brief-from" hidden><h2 id="brief-from"></h2><p id="brief-text"></p><p id="brief-tip"></p><p id="brief-open"></p></section>
+  <section id="brief" role="status" aria-labelledby="brief-from" hidden><h2 id="brief-from"></h2><p id="brief-text"></p><p id="brief-tip"></p><p id="brief-open"></p><div id="brief-more" hidden><h2></h2><p class="text"></p><p class="tip"></p><p class="open"></p></div></section>
   <section id="roster" aria-labelledby="roster-title" hidden><h2 id="roster-title"></h2><ul id="roster-list"></ul><p id="roster-open"></p></section>
   <div id="coach" role="status" hidden><span id="coach-keys" class="keys"></span><p id="coach-text"></p></div>
   <p id="speech" role="status" hidden></p>
@@ -70,8 +70,9 @@
         <button id="m-level" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h4v-4h5v-4h5V8h4"/></svg><span></span><i></i></button>
         <button id="m-scores" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20V8h6v12M9 13H3v7M15 15h6v5M2 20h20"/></svg><span></span></button>
         <button id="m-films" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.500h18V20H3zM3 9.500 20 5l.800 3M8.500 8l2-3M14 6.600l2-3"/></svg><span></span></button>
-        <button id="m-duo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14M6 15.500v-3h3v3M15 15.500v-3h3v3"/></svg><span></span><i></i></button>
+        <button id="m-duo" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM12 5v14M6 15.500v-3h3v3M15 15.500v-3h3v3"/></svg><span></span></button>
         <button id="m-own" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500 17.500 10"/></svg><span></span><i></i></button>
+        <button id="m-new" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.500"/><path d="M3.500 20c.500-4 3-6 6.500-6s6 2 6.500 6M19 5v6M16 8h6"/></svg><span></span></button>
         <button id="m-settings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></svg><span></span></button>
       </nav>
     </div>
@@ -83,7 +84,9 @@
     <div id="letter" class="letter"></div>
     <h2 class="list-title"></h2>
     <ul id="task-list" class="tasks"></ul>
+    <p id="run-total" hidden></p>
     <p id="hint" class="letter" aria-live="polite"></p>
+    <p id="duo-note" class="letter"></p>
     <details id="controls"><summary></summary><dl class="controls">
       <dt><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span class="keys arrows" aria-label="Pfeiltasten"></span></dt><dd data-text="laufen"></dd>
       <dt><kbd class="wide">Leertaste</kbd></dt><dd data-text="springen"></dd>
@@ -128,6 +131,37 @@
     <h2 id="info-title"></h2>
     <p id="info-text" class="letter"></p>
   </section>
+
+  <section id="duo" class="sheet" aria-labelledby="duo-title" hidden>
+    <button class="back link" type="button"></button>
+    <h2 id="duo-title"></h2>
+    <p id="duo-text" class="letter"></p>
+    <dl id="duo-keys" class="controls">
+      <dt><i class="chip one"></i><b id="duo-one"></b></dt><dd><span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> <kbd class="wide">Leertaste</kbd> <span class="keys"><kbd>Q</kbd><kbd>E</kbd></span></dd>
+      <dt><i class="chip two"></i><b id="duo-two"></b></dt><dd><span class="keys arrows" aria-label="Pfeiltasten"></span> <kbd class="wide">Eingabe</kbd> <span class="keys"><kbd>,</kbd><kbd>.</kbd></span></dd>
+    </dl>
+    <p id="duo-pads" class="gamepad"></p>
+    <button id="duo-coop" class="primary" type="button"><span></span><small></small></button>
+    <button id="duo-duel" class="primary" type="button"><span></span><small></small></button>
+  </section>
+
+  <section id="duel" class="sheet" aria-labelledby="duel-title" hidden>
+    <button class="back link" type="button"></button>
+    <h2 id="duel-title"></h2>
+    <p id="duel-text" class="letter"></p>
+    <div id="duel-result" hidden></div>
+    <h3 id="duel-list-title" class="list-title"></h3>
+    <ul id="duel-list" class="tasks"></ul>
+    <p id="duel-total"></p>
+    <button id="duel-again" class="primary" type="button" hidden></button>
+    <button id="duel-end" class="second" type="button"></button>
+  </section>
+
+  <div id="duel-stage" hidden>
+    <div class="half"><p class="tag"><i class="chip one"></i><span></span></p><p class="banner" role="status" hidden></p></div>
+    <div class="half"><p class="tag"><i class="chip two"></i><span></span></p><p class="banner" role="status" hidden></p></div>
+    <p id="duel-count" role="status" hidden></p>
+  </div>
 
   <section id="own" class="sheet" aria-labelledby="own-title" hidden>
     <button class="back link" type="button"></button>

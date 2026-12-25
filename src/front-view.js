@@ -197,11 +197,12 @@ export function createPowerCellViews(level, group, material) {
   const goal = new THREE.Vector3();
   const on = new THREE.Color(COLORS.glow);
   const off = new THREE.Color(COLORS.robotDark);
-  return (dt, { time, tasks, robot }) => {
+  return (dt, { time, tasks, robotOf }) => {
     let carrying = false;
     for (const v of cells) {
       const item = tasks.items?.find((t) => t.block === v.block);
       const state = item?.state ?? 'lying';
+      const robot = robotOf(item);
       v.ring.visible = state === 'lying';
       v.mesh.rotation.y = state === 'lying' ? time * 0.9 : 0;
       if (state === 'carried' && robot) {

@@ -70,13 +70,19 @@ export function createShredders(level, tasks) {
 
   return {
     list,
-    update(dt, player) {
+    /** emit(wer, ereignis): Zu zweit jagt er den Näheren, der eine Akte trägt. */
+    update(dt, players, emit) {
       const events = [];
+      const all = [].concat(players);
+      const paperOf = (p) => { const held = tasks.carriedOf(p.index ?? 0); return held?.family === 'record' ? held : null; };
       for (const s of list) {
         s.munching = Math.max(0, s.munching - dt);
         s.pause = Math.max(0, s.pause - dt);
-        const paper = tasks.carried?.family === 'record' ? tasks.carried : null;
-        const distance = Math.hypot(player.pos.x - s.x, player.pos.z - s.z);
+        const away = (p) => Math.hypot(p.pos.x - s.x, p.pos.z - s.z);
+        const player = [...all].sort((a, b) => (!!paperOf(b) - !!paperOf(a)) || away(a) - away(b))[0];
+        const paper = paperOf(player);
+        const tell = (event) => (emit ? emit(player.index ?? 0, event) : events.push(event));
+        const distance = away(player);
         s.bored = Math.max(0, s.bored - dt);
         s.hunting = !!paper && distance < SMELL * cs && !s.pause && !s.bored;
         if (s.pause) continue;
@@ -85,13 +91,14 @@ export function createShredders(level, tasks) {
           s.hunting = false;
           s.goal = s.block; // danach trollt er sich erst einmal in seine Ecke
           s.step = null;
+          tasks.use(player.index ?? 0);
           if (recordKinds.get(paper.kind).behalten) {
             tasks.drop();
             tasks.lastSnapped = paper;
-            events.push('snapped');
+            tell('snapped');
           } else {
             s.munching = 2.2;
-            events.push(tasks.shred(paper, s));
+            tell(tasks.shred(paper, s));
           }
           continue;
         }

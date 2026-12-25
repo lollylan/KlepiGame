@@ -31,7 +31,7 @@ export function createCrates(level, physics = null) {
     };
   });
   let openGates = new Set();
-  let push = { crate: null, dir: null, time: 0, told: false };
+  let pushes = []; // je Klepi: was er gerade drückt
   let slid = false;
 
   const at = (row, col) => cells.get(`${row},${col}`) ?? [];
@@ -81,9 +81,9 @@ export function createCrates(level, physics = null) {
     return ahead > 0 && ahead < (WIDTH / 2 + step + 0.03) * cs + BODY && aside < (WIDTH / 2) * cs + BODY;
   }
 
-  function advance(c, dt, player, events) {
+  function advance(c, dt, players, events) {
     const step = (c.sliding ? SLIDE_SPEED : PUSH_SPEED) * dt;
-    if (inWay(c, player, step)) return;
+    if (players.some((player) => inWay(c, player, step))) return;
     c.way += step;
     if (c.way >= 1) {
       c.row += c.dir[0];
@@ -144,29 +144,35 @@ export function createCrates(level, physics = null) {
       const events = [];
       if (!list.length) return events;
       openGates = gates;
-      for (const c of list) if (c.dir) advance(c, dt, player, events);
-      const now = pushedBy(player, intent);
-      if (!now || now.crate !== push.crate || String(now.dir) !== String(push.dir)) push = { crate: now?.crate ?? null, dir: now?.dir ?? null, time: 0, told: false };
-      const { crate: c, dir } = push;
-      if (!c || c.dir) return events;
-      push.time += dt;
-      if (isFree(c, c.row + dir[0], c.col + dir[1])) {
-        if (push.time < PUSH_DELAY) return events;
-        c.dir = dir;
-        c.way = 0;
-        api.active = c;
-        push.told = true; // wer ihn bis zur Wand geschoben hat, braucht keinen Hinweis
-      } else if (push.time > TELL_DELAY && !push.told) {
-        push.told = true;
-        events.push({ type: 'crateBlocked' });
-      }
+      const players = [].concat(player); // zu zweit kommen hier zwei Klepis und zwei Richtungen an
+      const intents = [].concat(intent);
+      for (const c of list) if (c.dir) advance(c, dt, players, events);
+      players.forEach((p, i) => {
+        const now = pushedBy(p, intents[i] ?? { x: 0, z: 0 });
+        let push = pushes[i];
+        if (!push || !now || now.crate !== push.crate || String(now.dir) !== String(push.dir)) push = { crate: now?.crate ?? null, dir: now?.dir ?? null, time: 0, told: false };
+        pushes[i] = push;
+        const { crate: c, dir } = push;
+        if (!c || c.dir) return;
+        push.time += dt;
+        if (isFree(c, c.row + dir[0], c.col + dir[1])) {
+          if (push.time < PUSH_DELAY) return;
+          c.dir = dir;
+          c.way = 0;
+          api.active = c;
+          push.told = true; // wer ihn bis zur Wand geschoben hat, braucht keinen Hinweis
+        } else if (push.time > TELL_DELAY && !push.told) {
+          push.told = true;
+          events.push({ type: 'crateBlocked' });
+        }
+      });
       return events;
     },
     /** Alles, was noch nicht am Platz ist, fährt an den Anfang zurück. Liefert false, wenn nichts zu holen war. */
     recall() {
       const away = list.filter((c) => c.state !== 'sorted' && (c.dir || c.row !== c.block.row || c.col !== c.block.col));
       for (const c of away) { home(c); c.trips++; }
-      push = { crate: null, dir: null, time: 0, told: false };
+      pushes = [];
       api.active = null;
       judge();
       return away.length > 0;
@@ -178,7 +184,7 @@ export function createCrates(level, physics = null) {
     },
     restart() {
       openGates = new Set();
-      push = { crate: null, dir: null, time: 0, told: false };
+      pushes = [];
       slid = false;
       api.active = null;
       for (const c of list) { c.state = 'lying'; c.rack = null; home(c); c.trips = 0; }

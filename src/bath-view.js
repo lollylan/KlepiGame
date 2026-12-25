@@ -161,10 +161,11 @@ export function createPlungerViews(level, group, material) {
     return { block, mesh, ring, used: 0 };
   });
   const goal = new THREE.Vector3();
-  return (dt, { time, tasks, robot }) => {
+  return (dt, { time, tasks, robotOf }) => {
     for (const v of views) {
       const item = tasks.items?.find((t) => t.block === v.block);
       const state = item?.state ?? 'lying';
+      const robot = robotOf(item);
       v.ring.visible = state === 'lying';
       v.used = state === 'sorted' ? v.used + dt : 0;
       if (state === 'carried' && robot) goal.set(robot.x, robot.y + 1.3 + Math.sin(time * 5) * 0.025, robot.z);
@@ -203,7 +204,7 @@ export function createMagazineViews(level, group, material) {
     return { arrow, y: shelf.y0 + 2.1 };
   });
   const goal = new THREE.Vector3();
-  return (dt, { time, tasks, robot }) => {
+  return (dt, { time, tasks, robot, robotOf }) => {
     let carrying = false;
     for (const v of views) {
       const item = tasks.items?.find((t) => t.block === v.block);
@@ -221,6 +222,7 @@ export function createMagazineViews(level, group, material) {
         size = SHELF_SIZE;
       } else if (state === 'carried') {
         carrying = true;
+        const robot = robotOf(item);
         goal.set(robot.x, robot.y + 1.33 + item.slot * 0.065, robot.z);
         v.mesh.rotation.set(0, v.turn * 0.12, 0);
       } else {

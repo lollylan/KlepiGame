@@ -95,7 +95,9 @@ export function createLevelView(level) {
   return {
     group: shell,
     /** state: { time, minutes, tasks, machines, power, faxes, water, crates, robot, groundY, intro, reveal, center }. Im Editor gibt es nur time, minutes und tasks. */
-    update(dt, state) {
+    update(dt, given) {
+      // Zu zweit trägt jeder seine eigenen Dinge: robotOf(item) ist der Klepi, der es hält
+      const state = { robotOf: (item) => given.robots?.[item?.by ?? 0] ?? given.robot, groundOf: (item) => given.grounds?.[item?.by ?? 0] ?? given.groundY, ...given };
       digital?.update(dt, state);
       group.visible = (state.reveal ?? 1000) > 6;
       for (const { id, view } of windows) view.update(dt, state.tasks.isOpen(id));

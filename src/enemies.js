@@ -124,7 +124,7 @@ export function createFaxes(level) {
       f.lane.add(`${Math.round(x / cs * 2)},${Math.round(z / cs * 2)}`);
     }
   }
-  let grace = 0;
+  let grace = []; // Schonzeit je Klepi
   const api = {
     list: faxes,
     get jamLeft() { return Math.max(0, ...faxes.map((f) => f.jamLeft)); },
@@ -136,14 +136,18 @@ export function createFaxes(level) {
     /** Liefert 'jam', wenn gerade jemand auf ein Fax gesprungen ist. */
     update(dt, player) {
       const events = [];
-      grace = Math.max(0, grace - dt);
+      const players = [].concat(player); // zu zweit: Das Fax zielt auf den Näheren
+      grace = players.map((_, i) => Math.max(0, (grace[i] ?? 0) - dt));
       for (const f of faxes) {
         const { block } = f;
         for (const s of f.sheets) { s.x += s.dx * dt; s.z += s.dz * dt; s.age += dt; }
         f.sheets = f.sheets.filter((s) => s.age < 6 && !blockedAt(f, s.x, s.z));
-        const dx = player.pos.x - block.x;
-        const dz = player.pos.z - block.z;
-        const on = player.grounded && Math.abs(dx) < 0.62 * cs && Math.abs(dz) < 0.62 * cs && Math.abs(player.feetY - block.y1) < 0.12;
+        const away = (p) => Math.hypot(p.pos.x - block.x, p.pos.z - block.z);
+        const inSight = (p) => away(p) < f.range * cs && Math.abs(p.feetY - block.y0) < 1.5 * cs;
+        const target = [...players].sort((a, b) => (inSight(b) - inSight(a)) || away(a) - away(b))[0];
+        const dx = target.pos.x - block.x;
+        const dz = target.pos.z - block.z;
+        const on = players.some((p) => p.grounded && Math.abs(p.pos.x - block.x) < 0.62 * cs && Math.abs(p.pos.z - block.z) < 0.62 * cs && Math.abs(p.feetY - block.y1) < 0.12);
         if (on && !f.pressed) {
           f.jamLeft = f.jam;
           f.timer = 0;
@@ -152,7 +156,7 @@ export function createFaxes(level) {
         }
         f.pressed = on;
         if (f.jamLeft > 0) { f.jamLeft = Math.max(0, f.jamLeft - dt); continue; }
-        const sees = !f.aim || (Math.hypot(dx, dz) < f.range * cs && Math.abs(player.feetY - block.y0) < 1.5 * cs);
+        const sees = !f.aim || inSight(target);
         if (!sees && !f.ringing) { f.timer = 0; continue; }
         f.timer += dt;
         f.ringing = f.timer > f.pause - RING;
@@ -167,18 +171,19 @@ export function createFaxes(level) {
     },
     /** Getroffen? Das Papier ist dann weg und es gibt eine kurze Schonzeit. */
     touches(player) {
-      if (grace > 0) return false;
+      const who = player.index ?? 0;
+      if (grace[who] > 0) return false;
       for (const f of faxes) {
         const hit = f.sheets.find((s) => Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < 0.5 * cs && player.feetY < s.y + SHEET_TOP * cs && player.feetY > s.y - 0.6 * cs);
         if (!hit) continue;
         f.sheets.splice(f.sheets.indexOf(hit), 1);
-        grace = GRACE;
+        grace[who] = GRACE;
         return true;
       }
       return false;
     },
     restart() {
-      grace = 0;
+      grace = [];
       for (const f of faxes) Object.assign(f, { turn: f.home, timer: 0, jamLeft: 0, ringing: false, pressed: false, sheets: [] });
     },
   };

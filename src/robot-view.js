@@ -6,7 +6,8 @@ import { createPlaceholderRobot } from './robot-placeholder.js';
 const lerpAngle = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 const CLIPS = { idle: /idle|stand|steh/i, walk: /walk|run|lauf|geh/i, jump: /jump|spring|h(ü|ue)pf/i };
 
-export async function createRobotView(config) {
+/** tint: Farbe für das weiße Gehäuse, so erkennt man den zweiten Klepi. */
+export async function createRobotView(config, tint = null) {
   let model;
   let clips = [];
   try {
@@ -16,6 +17,23 @@ export async function createRobotView(config) {
   } catch (error) {
     console.info(`assets/${config.datei} fehlt oder ist nicht lesbar, Platzhalter wird verwendet.`, error.message);
     model = createPlaceholderRobot();
+  }
+
+  if (tint) {
+    const seen = new Map();
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      const paint = (m) => {
+        if (!seen.has(m)) {
+          const copy = m.clone();
+          const { r, g, b } = copy.color ?? {};
+          if (Math.min(r, g, b) > 0.6) copy.color.set(tint); // nur das helle Gehäuse, Augen und Gelenke bleiben
+          seen.set(m, copy);
+        }
+        return seen.get(m);
+      };
+      o.material = Array.isArray(o.material) ? o.material.map(paint) : paint(o.material);
+    });
   }
 
   // Beliebig große Modelle auf Spielgröße bringen: Füße auf 0, Mitte auf der Achse

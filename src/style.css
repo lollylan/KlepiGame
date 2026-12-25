@@ -589,3 +589,56 @@ body:has(.sheet:not([hidden]), #film:not([hidden]), #boot.on) #t-full { display:
 @media (prefers-reduced-motion: reduce) {
   #scores li.mine .px, #scores .slot:focus { animation: none; }
 }
+
+/* ---------- Zu zweit ---------- */
+.chip { flex: none; display: inline-block; width: .85rem; height: .85rem; margin-right: .35rem; border: 1.5px solid var(--ink); border-radius: 50%; background: #f2efe6; vertical-align: -.06em; }
+.chip.two { background: #ffc531; }
+#duo-keys { margin: 0 0 .2rem; }
+#duo-keys dt { align-items: center; gap: 0; }
+#duo-keys dd { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#duo .primary { display: grid; gap: .1rem; text-align: left; }
+#duo .primary + .primary { margin-top: .6rem; }
+#duo .primary small { font-size: .95rem; font-weight: 600; color: #d5e0ea; }
+#duo, #duel { z-index: 5; }
+#menu:not([hidden]) ~ #duo { left: 50%; translate: -50% 0; }
+#duo-note { display: none; margin: 0 0 .9rem; font-size: 1.1rem; }
+body.duo #duo-note { display: block; }
+body.duo #controls, body.duo .touch { display: none; }
+#menu-list #m-new.armed { color: var(--ink); background: var(--note); }
+
+/* Punkte neben jedem geschafften Raum */
+.tasks .points { flex: none; margin-left: .7rem; padding: .05rem .5rem 0; font-size: .85rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; border-radius: 6px; background: var(--note); color: var(--ink); }
+.tasks .points .chip { width: .7rem; height: .7rem; margin: 0 .25rem 0 .1rem; }
+.tasks .points .chip.two { margin-left: .55rem; }
+#run-total, #duel-total { margin-top: .45rem; font-size: .95rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+#duel-total b { margin-right: .5rem; }
+
+/* Zweite Karte im Brief: was der andere Klepi trägt */
+#brief-more { margin-top: 1rem; }
+#brief-more .text { margin-top: .6rem; }
+#brief-more .tip { margin-top: .6rem; color: var(--virus); }
+#brief #brief-more .open { display: flex; align-items: baseline; gap: .5rem; margin-top: .9rem; font: 700 1rem/1.2 'Baloo 2', sans-serif; }
+#brief-more .open::after { content: ''; flex: 1; height: 1.3rem; background: var(--note); border-bottom: 1.5px dashed var(--ink); }
+
+/* Duell: zwei Bildhälften nebeneinander */
+#duel-stage { position: fixed; inset: 0; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #0b1a29; }
+#duel-stage[hidden] { display: none; }
+#duel-stage .half { position: relative; overflow: hidden; background: #16293d; }
+#duel-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+#duel-stage .tag { position: absolute; left: 1rem; top: 4.9rem; display: flex; align-items: center; padding: .25rem .8rem .15rem .6rem; font-weight: 800; background: var(--paper); border-radius: 10px; box-shadow: 0 4px 12px rgb(8 22 38 / .28); }
+#duel-stage .banner { position: absolute; left: 50%; top: 38%; width: max-content; max-width: 90%; padding: .5rem 1.3rem .35rem; font-size: 1.7rem; font-weight: 800; text-align: center; background: var(--note); border-radius: 3px 3px 16px 3px; box-shadow: var(--shadow); transform: translate(-50%, -50%) rotate(-1.5deg); }
+#duel-count { position: absolute; left: 50%; top: 50%; min-width: 9rem; padding: .6rem 2rem .2rem; font-size: 5.5rem; font-weight: 800; line-height: 1.1; text-align: center; color: var(--paper); background: var(--ink); border-radius: 26px; box-shadow: var(--shadow); transform: translate(-50%, -50%); }
+#duel-stage:not([hidden]) ~ #pause-toggle { z-index: 3; }
+#duel.sheet { left: 50%; translate: -50% 0; }
+#duel-result { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: 1rem; }
+#duel-result .who { padding: .7rem .9rem .6rem; background: var(--paper); border-radius: 8px; }
+#duel-result .who.won { box-shadow: inset 0 0 0 3px var(--action-dark); }
+#duel-result h3 { font-size: 1.1rem; }
+#duel-result .points { margin-top: .3rem; font-size: 1.5rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#duel-result p { font-size: .95rem; }
+#duel-result .bonus { color: var(--ink-soft); }
+#duel-list .played .task { font-weight: 800; }
+/* Bildhälfte im Duell: Pause und Einstellfeld gehören dem Fenster drumherum */
+body.seat #pause-toggle, body.seat #tuning-toggle, body.seat #touch, body.seat #t-full { display: none; }
+.tasks:not(#duel-list) button:has(.points) .place { display: none; } /* der Platz gehört den Punkten, die Aufgabe nennt den Raum schon */
+.tasks:not(#duel-list) .points { margin-left: auto; }

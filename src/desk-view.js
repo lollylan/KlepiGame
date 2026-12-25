@@ -92,9 +92,10 @@ export function createSheetViews(level, group, { type, mesh: draw, carried, park
   const goal = new THREE.Vector3();
   const pose = new THREE.Euler();
   const turned = new THREE.Quaternion();
-  return (dt, { time, tasks, robot }) => {
+  return (dt, { time, tasks, robotOf }) => {
     for (const v of views) {
       const item = tasks.items?.find((t) => t.block === v.block);
+      const robot = robotOf(item);
       const state = robot ? item?.state ?? 'lying' : 'lying';
       if (state !== v.last) { v.from.copy(v.mesh.position); v.flight = 0; v.last = state; }
       v.flight = Math.min(1, v.flight + dt * 2.8);

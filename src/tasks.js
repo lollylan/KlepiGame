@@ -61,7 +61,7 @@ export function createTasks(level, virusField, machines, crates, { light, belts 
   };
   const buttons = level.buttons.map((b) => ({
     id: b.params.id, target: b.params.target, action: b.params.action ?? 'ventilate',
-    duration: b.params.duration ?? 12, x: b.x, z: b.z, top: b.y1, block: b, pressed: false,
+    duration: b.params.duration ?? 12, x: b.x, z: b.z, top: b.y1, block: b, pressed: false, by: [],
   }));
 
   // Röhrchen und Kabel: Nahe herangehen nimmt eins mit, nahe am passenden Ständer (Buchse) steckt es sich von selbst ein.
@@ -91,14 +91,26 @@ export function createTasks(level, virusField, machines, crates, { light, belts 
   let atGoal = false;
   let waited = 0;      // Sekunden am selben Ziel
   let waitedAt = null;
+  // Zu zweit hat jeder Klepi seine eigenen Hände. Die Werte oben gelten für den, der gerade dran ist, die des anderen warten hier.
+  let hands = [];
+  let current = 0;
+  const empty = () => ({ carried: null, atRack: null, atBinder: null, atDay: null, atForm: null, atGoal: false, waited: 0, waitedAt: null });
+  function use(index) {
+    if (index === current) return;
+    hands[current] = { carried: tasks.carried, atRack, atBinder, atDay, atForm, atGoal, waited, waitedAt };
+    current = index;
+    const hand = hands[index] ?? empty();
+    ({ atRack, atBinder, atDay, atForm, atGoal, waited, waitedAt } = hand);
+    tasks.carried = hand.carried;
+  }
 
   /** Getragene Formulare, das oberste zuletzt. */
-  const formStack = () => forms.filter((f) => f.state === 'carried').sort((a, b) => a.slot - b.slot);
+  const formStack = () => forms.filter((f) => f.state === 'carried' && f.by === current).sort((a, b) => a.slot - b.slot);
   function updateForms(near, events) {
     let stack = formStack();
     const found = forms.find((f) => f.state === 'lying' && near(f.block, GRAB, -0.5, 0.8)) ?? null;
     if (found && stack.length < MAX_FORMS) {
-      Object.assign(found, { state: 'carried', slot: stack.length });
+      Object.assign(found, { state: 'carried', slot: stack.length, by: current });
       tasks.lastTaken = found;
       events.push('form');
       return; // Abheften frühestens im nächsten Schritt, damit beide Meldungen stimmen
@@ -140,7 +152,7 @@ export function createTasks(level, virusField, machines, crates, { light, belts 
     if (!held && !hanging) return;
     atDay = day;
     const before = unhappyNow();
-    if (hanging) Object.assign(hanging, { state: 'carried', rack: null });
+    if (hanging) Object.assign(hanging, { state: 'carried', rack: null, by: current });
     if (held) Object.assign(held, { state: 'placed', rack: day });
     tasks.carried = hanging;
     const now = unhappyNow();
@@ -183,11 +195,12 @@ export function createTasks(level, virusField, machines, crates, { light, belts 
       && player.feetY > b.y0 + low * cs && player.feetY < b.y0 + high * cs;
     for (const m of magazines) {
       if (m.state !== 'lying' || !near(m.block, GRAB, -0.5, 0.8)) continue;
-      m.slot = magazines.filter((o) => o.state === 'carried').length; // Platz im Stapel auf dem Kopf
+      m.slot = magazines.filter((o) => o.state === 'carried' && o.by === current).length; // Platz im Stapel auf dem Kopf
       m.state = 'carried';
+      m.by = current;
       events.push(magazines.some((o) => o.state === 'lying') ? 'magazine' : 'lastMagazine');
     }
-    const stack = magazines.filter((m) => m.state === 'carried');
+    const stack = magazines.filter((m) => m.state === 'carried' && m.by === current);
     const shelf = stack.length ? stack[0].places.find((s) => near(s, SHELVE, -0.3, 1.4)) : null;
     if (shelf) {
       for (const m of stack) {
@@ -204,6 +217,7 @@ export function createTasks(level, virusField, machines, crates, { light, belts 
       tasks.carried = single.find((t) => t.state === 'lying' && near(t.block, GRAB, -0.5, 0.8)) ?? null;
       if (tasks.carried) {
         tasks.carried.state = 'carried';
+        tasks.carried.by = current;
         tasks.carried.seen = true;
         events.push('pickup');
         return; // Einstecken frühestens im nächsten Schritt, damit beide Meldungen stimmen
@@ -245,6 +259,10 @@ export function createTasks(level, virusField, machines, crates, { light, belts 
     lastSorted: null,
     lastTaken: null, // zuletzt aufgehobenes Formular
     lastGrumbler: null, // wer zuletzt mit seinem Dienst unzufrieden war
+    /** Zu zweit: Ab jetzt gelten die Hände dieses Klepis (0 oder 1). */
+    use,
+    /** Was dieser Klepi gerade trägt. */
+    carriedOf: (index) => (index === current ? tasks.carried : hands[index]?.carried ?? null),
     round: 0, // Nummer der Woche, deren Wünsche gelten
     /** Ist die Abrechnung verschickt? */
     get sent() { return parcels.length > 0 && parcels.every((p) => p.state === 'sorted'); },
@@ -295,8 +313,10 @@ export function createTasks(level, virusField, machines, crates, { light, belts 
     restart() {
       tasks.done = false;
       openGates.clear();
-      for (const b of buttons) b.pressed = false;
-      for (const t of items) Object.assign(t, { state: 'lying', rack: null, slot: 0, seen: false, step: 0, wanted: null, shredded: false });
+      for (const b of buttons) { b.pressed = false; b.by = []; }
+      for (const t of items) Object.assign(t, { state: 'lying', rack: null, slot: 0, seen: false, step: 0, wanted: null, shredded: false, by: 0 });
+      hands = [];
+      current = 0;
       tasks.carried = tasks.lastSorted = tasks.lastTaken = tasks.lastGrumbler = atRack = atBinder = atForm = atDay = null;
       atGoal = false;
       waitedAt = tasks.lastStation = tasks.lastSnapped = null;
@@ -307,13 +327,17 @@ export function createTasks(level, virusField, machines, crates, { light, belts 
     /** Liefert Ereignisse dieses Schritts, z. B. ['ventilate'] oder ['goal']. */
     update(player) {
       const events = [];
+      use(player.index ?? 0);
       for (const b of buttons) {
         const reach = 0.5 * level.cellSize;
         const on = player.grounded && Math.abs(player.pos.x - b.x) < reach && Math.abs(player.pos.z - b.z) < reach
           && Math.abs(player.feetY - b.top) < 0.12;
-        const event = on && !b.pressed ? actions[b.action](b) : null;
+        // Zu zweit: Der Knopf löst aus, wenn der Erste darauftritt, und bleibt unten, solange einer steht
+        const was = b.by.some(Boolean);
+        b.by[current] = on;
+        const event = on && !was ? actions[b.action](b) : null;
         if (event) events.push(event);
-        b.pressed = on;
+        b.pressed = b.by.some(Boolean);
       }
       if (items.length) updateItems(player, events);
       const near = Math.hypot(player.pos.x - tasks.goal.x, player.pos.z - tasks.goal.z) < 0.75

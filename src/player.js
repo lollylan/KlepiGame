@@ -8,7 +8,7 @@ const CUT_FACTOR = 2.6;              // Taste früh losgelassen: kleiner Hüpfer
 const MAX_FALL = 18;
 const STEP_UP = 0.1;                 // so hohe Kanten nimmt er beim Laufen von selbst
 
-export function createPlayer(physics, start) {
+export function createPlayer(physics, start, index = 0) {
   const pos = { x: start.x, y: start.y + CENTER + SKIN, z: start.z };
   const prev = { ...pos };
   const vel = { x: 0, y: 0, z: 0 };
@@ -52,6 +52,7 @@ export function createPlayer(physics, start) {
 
   const player = {
     pos, prev, vel,
+    index, // 0 oder 1: welcher Klepi
     heading: Math.PI, // Blickrichtung, 0 = zur Kamera
     grounded: false,
     groundedTime: 0,

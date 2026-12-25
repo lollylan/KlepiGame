@@ -12,9 +12,15 @@ import { createBelts } from './belts.js';
 import { createBoss } from './boss.js';
 import { createMachines } from './machines.js';
 
-export function createSimulation(level) {
+const SIDE = 0.2; // zu zweit stehen die Klepis am Start so weit links und rechts der Mitte
+const STILL = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
+
+/** count: 1 oder 2 Klepis im selben Raum. */
+export function createSimulation(level, count = 1) {
   const physics = createPhysics(level);
-  const player = createPlayer(physics, level.start);
+  const startOf = (i) => (count > 1 ? { ...level.start, x: level.start.x + (i ? SIDE : -SIDE) } : level.start);
+  const players = Array.from({ length: count }, (_, i) => createPlayer(physics, startOf(i), i));
+  const player = players[0];
   const virusField = createVirusField(level);
   const machines = createMachines(level);
   const crates = createCrates(level, physics);
@@ -30,61 +36,81 @@ export function createSimulation(level) {
   const power = createPowerField(level, tasks.isPlugged);
   const faxes = createFaxes(level);
   const water = createWaterField(level, tasks.isDrained);
-  let safePoint = { ...level.start };
+  let safePoints = players.map((_, i) => ({ ...startOf(i) }));
+  let whose = []; // zu jedem Ereignis des letzten Schritts: welcher Klepi es ausgelöst hat
 
-  function rememberSafePoint() {
-    if (!player.grounded || player.groundedTime < 0.05) return;
-    const block = level.blockUnder(player.pos.x, player.feetY, player.pos.z);
+  function rememberSafePoint(p) {
+    if (!p.grounded || p.groundedTime < 0.05) return;
+    const block = level.blockUnder(p.pos.x, p.feetY, p.pos.z);
     if (!block || !level.isTop(block) || block.def.hazard || block.def.noSafePoint) return;
     if (block.def.wet && water.depth > 0) return;
     if ((block.def.live && !power.isSafe(block)) || faxes.exposes(block)) return;
-    safePoint = { x: block.x, y: block.y1, z: block.z };
+    safePoints[p.index] = { x: block.x, y: block.y1, z: block.z };
   }
 
   return {
-    level, physics, player, virusField, tasks, machines, power, faxes, water, crates, light, belts, heart, cold, shredders, boss,
-    get safePoint() { return safePoint; },
-    /** Rechnet einen festen Zeitschritt und liefert die Ereignisse. */
+    level, physics, player, players, virusField, tasks, machines, power, faxes, water, crates, light, belts, heart, cold, shredders, boss,
+    get safePoint() { return safePoints[0]; },
+    /** Zu jedem Ereignis des letzten Schritts die Nummer des Klepis. */
+    get whose() { return whose; },
+    /** Rechnet einen festen Zeitschritt und liefert die Ereignisse. Zu zweit ist intent eine Liste, ein Eintrag je Klepi. */
     step(intent, tuning) {
+      const intents = [].concat(intent);
+      const events = [];
+      whose = [];
+      const tell = (who, ...list) => { for (const e of list) { events.push(e); whose.push(who); } };
       machines.update(STEP, water.depth < 1);
-      const pushed = crates.update(STEP, player, intent, tasks.openGates).map((e) => (e.type === 'stored' ? tasks.stored(e.crate) : e.type));
+      tell(0, ...crates.update(STEP, players, intents, tasks.openGates).map((e) => (e.type === 'stored' ? tasks.stored(e.crate) : e.type)));
       heart.update(STEP, leads.length ? leads.filter((t) => t.state === 'sorted').length / leads.length : 0.5);
-      player.flow = belts.flow(player);
-      player.step(STEP, intent, tuning, platforms);
+      for (const p of players) {
+        p.flow = belts.flow(p);
+        p.step(STEP, intents[p.index] ?? STILL, tuning, platforms);
+      }
       physics.step();
       virusField.update(STEP);
       power.update(STEP);
       water.update(STEP);
-      const events = [...pushed, ...faxes.update(STEP, player), ...tasks.update(player), ...cold.update(STEP, player), ...shredders.update(STEP, player), ...boss.update(STEP, player)];
+      tell(0, ...faxes.update(STEP, players));
+      for (const p of players) {
+        tasks.use(p.index);
+        tell(p.index, ...tasks.update(p), ...cold.update(STEP, p));
+      }
+      shredders.update(STEP, players, tell);
+      tell(0, ...boss.update(STEP, players));
       light.update(STEP);
-      const struck = boss.touches(player);
       physics.setOpenGates(tasks.openGates);
       if (tasks.done) return events;
-      if (virusField.touches(player)) {
-        player.respawn(crates.clear(safePoint), intent);
-        events.push('virus');
-      } else if (power.touches(player)) {
-        player.respawn(crates.clear(safePoint), intent);
-        events.push('shock');
-      } else if (water.touches(player)) {
-        player.respawn(crates.clear(safePoint), intent);
-        events.push('splash');
-      } else if (faxes.touches(player)) {
-        player.respawn(crates.clear(safePoint), intent);
-        events.push(tasks.faxHit());
-      } else if (struck) {
-        player.respawn(crates.clear(safePoint), intent);
-        events.push(struck);
-      } else if (player.pos.y < -5) {
-        player.respawn(crates.clear(safePoint), intent);
-        events.push('fell');
-      } else {
-        rememberSafePoint();
+      for (const p of players) {
+        const back = () => p.respawn(crates.clear(safePoints[p.index]), intents[p.index]);
+        const struck = boss.touches(p);
+        if (virusField.touches(p)) {
+          back();
+          tell(p.index, 'virus');
+        } else if (power.touches(p)) {
+          back();
+          tell(p.index, 'shock');
+        } else if (water.touches(p)) {
+          back();
+          tell(p.index, 'splash');
+        } else if (faxes.touches(p)) {
+          back();
+          tasks.use(p.index);
+          tell(p.index, tasks.faxHit());
+        } else if (struck) {
+          back();
+          tell(p.index, struck);
+        } else if (p.pos.y < -5) {
+          back();
+          tell(p.index, 'fell');
+        } else {
+          rememberSafePoint(p);
+        }
       }
       return events;
     },
     restart() {
-      safePoint = { ...level.start };
+      safePoints = players.map((_, i) => ({ ...startOf(i) }));
+      whose = [];
       virusField.restart();
       tasks.restart();
       physics.setOpenGates(tasks.openGates);
@@ -94,8 +120,10 @@ export function createSimulation(level) {
       faxes.restart();
       water.restart();
       for (const part of [light, belts, heart, cold, shredders, boss]) part.restart();
-      player.respawn(safePoint);
-      player.heading = Math.PI;
+      for (const p of players) {
+        p.respawn(safePoints[p.index]);
+        p.heading = Math.PI;
+      }
     },
     dispose: () => physics.dispose(),
   };

@@ -72,8 +72,11 @@ export function createLighting(renderer, scene, settings) {
   // Im Aktenkeller leuchtet nur Klepi: ein Schein um ihn herum und ein Lichtkegel nach vorn
   const glow = new THREE.PointLight('#bff4ff', 0, 6, 1.2);
   const beam = new THREE.SpotLight('#fff3cf', 0, 13, 0.62, 0.7, 1);
-  glow.visible = beam.visible = false;
-  scene.add(sky, lamp, lamp.target, rim, glow, beam, beam.target);
+  // Zu zweit leuchtet auch der zweite Klepi
+  const glow2 = new THREE.PointLight('#ffe9b0', 0, 6, 1.2);
+  const beam2 = new THREE.SpotLight('#fff3cf', 0, 13, 0.62, 0.7, 1);
+  glow.visible = beam.visible = glow2.visible = beam2.visible = false;
+  scene.add(sky, lamp, lamp.target, rim, glow, beam, beam.target, glow2, beam2, beam2.target);
   scene.environment = studio(renderer);
   const pictures = new Map();
 
@@ -128,6 +131,7 @@ export function createLighting(renderer, scene, settings) {
       lamp.color.set(mood.lamp);
       rim.color.set(mood.rim);
       glow.visible = beam.visible = dark;
+      glow2.visible = beam2.visible = false;
       applyQuality();
       // Der Schatten deckt genau den Raum ab, so bleibt er scharf
       const xs = level.blocks.map((b) => b.x);
@@ -150,8 +154,9 @@ export function createLighting(renderer, scene, settings) {
       });
     },
     /** Licht im Keller: Die Zeitschaltuhr läuft ab, zuletzt flackert die Lampe. */
-    update(dt, { left }, heading, shown, inMenu) {
+    update(dt, { left }, heading, shown, inMenu, second = null) {
       if (!dark) return;
+      glow2.visible = beam2.visible = !!second;
       const flicker = left < 1.6 && Math.sin(left * 23) > 0.3 ? 0.35 : 1;
       const goal = inMenu ? 0.55 : left > 0 ? flicker : 0;
       brightness += (goal - brightness) * (1 - Math.exp(-dt * 14));
@@ -165,6 +170,12 @@ export function createLighting(renderer, scene, settings) {
       glow.position.set(shown.x, shown.y + 1.7, shown.z + 0.5);
       beam.position.set(shown.x, shown.y + 1.15, shown.z);
       beam.target.position.set(shown.x + Math.sin(heading) * 4, shown.y + 0.1, shown.z + Math.cos(heading) * 4);
+      if (!second) return;
+      glow2.intensity = glow.intensity;
+      beam2.intensity = beam.intensity;
+      glow2.position.set(second.shown.x, second.shown.y + 1.7, second.shown.z + 0.5);
+      beam2.position.set(second.shown.x, second.shown.y + 1.15, second.shown.z);
+      beam2.target.position.set(second.shown.x + Math.sin(second.heading) * 4, second.shown.y + 0.1, second.shown.z + Math.cos(second.heading) * 4);
     },
     /** Misst die Bildzeit. Ist „auto“ gewählt und der Rechner zu langsam, wird eine Stufe gespart. */
     measure(dt) {

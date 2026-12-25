@@ -186,8 +186,10 @@ export function createEcgViews(level, group, material) {
       group.add(ring);
       rings.push({ kind, ring });
     }
-    updates.push((dt, { time, tasks, robot }) => {
-      const carrying = tasks.carried?.family === 'electrode';
+    updates.push((dt, { time, tasks, robotOf }) => {
+      const held = tasks.items?.find((t) => t.family === 'electrode' && t.state === 'carried');
+      const carrying = !!held;
+      const robot = robotOf(held);
       for (const { kind, ring } of rings) {
         ring.visible = !tasks.items?.some((t) => t.family === 'electrode' && t.state === 'sorted' && t.kind === kind);
         const close = carrying && robot && Math.hypot(robot.x - ring.position.x, robot.z - ring.position.z) < 0.52;

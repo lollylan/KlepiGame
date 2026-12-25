@@ -35,13 +35,32 @@ Auf Handy und Tablet erscheinen Stick und Knöpfe nach der ersten Berührung des
 
 ## Startmenü und Einstellungen
 
-Texte des Menüs: `content/texte.json` unter `menue`. „Zu zweit spielen“ ist vorbereitet und mit „folgt“ gekennzeichnet; es öffnet bisher nur eine Ankündigung.
+Texte des Menüs: `content/texte.json` unter `menue`.
+
+**Neuer Spieler:** setzt nach einem zweiten Klick alles auf Anfang: die Aufgabenlisten aller Stufen (allein und zu zweit), die Punkte des laufenden Durchgangs, Systemcheck, gesehene Filme und das Kürzel. Bestenliste, eigene Räume und Einstellungen bleiben. „Spielstand löschen“ auf der Aufgabenliste leert weiterhin nur die gewählte Stufe.
+
+## Zu zweit spielen
+
+Zwei Klepis an einem Bildschirm, Klepi Weiß und Klepi Gelb. Texte: `content/texte.json` unter `zuZweit` und `duell`.
+
+| | Klepi Weiß | Klepi Gelb |
+|---|---|---|
+| Laufen | WASD | Pfeiltasten |
+| Springen | Leertaste | Eingabetaste (auch Ziffernblock: Eingabe, 0) |
+| Kamera drehen, zurücksetzen | Q und E, C | Komma und Punkt, Minus |
+| Gamepad | das erste, wenn zwei angeschlossen sind | das zweite, oder das einzige |
+
+Strg und Umschalt sind als Sprungtaste absichtlich nicht belegt: Strg+W schließt das Browserfenster, sobald der andere gerade nach vorn läuft, und fünfmal Umschalt ruft unter Windows die Einrastfunktion auf.
+
+- **Zusammen spielen:** dieselbe Aufgabenliste, beide im selben Raum. Jeder trägt seine eigenen Dinge, Knöpfe bleiben unten, solange einer daraufsteht, und wer getroffen wird, fängt an seinem eigenen sicheren Punkt wieder an. Die Kamera schaut auf die Mitte und weicht zurück, je weiter die beiden auseinander sind (`WIDE` und `NEAR` in `src/main.js`). Es gibt einen eigenen Spielstand und eigene Punkte je Stufe, keinen Systemcheck. Auf der Bestenliste steht hinter der Stufe „×2“.
+- **Duell:** geteilter Bildschirm, beide spielen denselben Raum der gewählten Stufe, mit denselben Briefen und Wünschen. Punkte wie sonst (Zeit, Patzer, Faktor der Stufe), der Schnellere bekommt 1000 Punkte mal Faktor dazu. Hat der Erste abgehakt, bleiben dem Zweiten noch 60 Sekunden. Neben jedem gespielten Raum stehen die besten Punkte beider, darunter die Summe. „Duell beenden“ zeigt den Endstand. Das Duell zählt nicht für Spielstand und Bestenliste. `LIMIT` und `BONUS` stehen in `src/duel.js`.
+- Technik: Zu zweit rechnet `src/simulation.js` zwei Spieler in einem Raum, `tasks.use(nummer)` wählt, wessen Hände gerade gelten. Im Duell läuft das Spiel zweimal, je in einem Rahmen (`index.html?duell=0` und `?duell=1`), `src/duel.js` reicht die Tasten weiter und führt die Wertung.
 
 **Grafik:** „Automatisch“ beginnt mit weichem Licht, Schatten und Spiegelungen. Kommt der Rechner nicht hinterher, spart das Spiel in Stufen: erst Auflösung, dann Schatten, dann (ab dem nächsten Raum) die aufwendigen Oberflächen. „Hoch“ spart nie, „Sparsam“ immer.
 
 ## Punkte und Bestenliste
 
-Jeder geschaffte Raum bringt Punkte: ein Grundwert, davon gehen Zeit und Patzer (Treffer, Fehlgriffe) ab, das Ergebnis zählt mal dem Faktor der Stufe. Je Raum gilt das beste Ergebnis, die Summe aller Räume einer Stufe ist der Durchgang. Ist die ganze Liste abgehakt und reicht die Summe für die besten zehn, erscheint die Bestenliste im Stil eines Spielautomaten und fragt nach einem Kürzel aus drei Zeichen: tippen, mit Pfeiltasten oder Steuerkreuz blättern (hoch, runter) und wechseln (links, rechts), auf dem Touchscreen mit den Pfeilen über und unter jedem Zeichen. Wer danach einen Raum besser spielt, hebt seinen Eintrag an. „Spielstand löschen“ beginnt einen neuen Durchgang, alte Einträge bleiben stehen. Die Liste liegt wie der Spielstand nur im Browser.
+Auf der Aufgabenliste steht neben jedem geschafften Raum seine Punktzahl, darunter der Zwischenstand. Jeder geschaffte Raum bringt Punkte: ein Grundwert, davon gehen Zeit und Patzer (Treffer, Fehlgriffe) ab, das Ergebnis zählt mal dem Faktor der Stufe. Je Raum gilt das beste Ergebnis, die Summe aller Räume einer Stufe ist der Durchgang. Ist die ganze Liste abgehakt und reicht die Summe für die besten zehn, erscheint die Bestenliste im Stil eines Spielautomaten und fragt nach einem Kürzel aus drei Zeichen: tippen, mit Pfeiltasten oder Steuerkreuz blättern (hoch, runter) und wechseln (links, rechts), auf dem Touchscreen mit den Pfeilen über und unter jedem Zeichen. Wer danach einen Raum besser spielt, hebt seinen Eintrag an. „Spielstand löschen“ beginnt einen neuen Durchgang, alte Einträge bleiben stehen. Die Liste liegt wie der Spielstand nur im Browser.
 
 - `content/spiel.json` unter `punkte`: `raum` (Grundwert), `proSekunde` und `proPatzer` (Abzüge), `mindestens` (weniger gibt es für einen geschafften Raum nie).
 - `content/stufen.json`: `punkte` je Stufe ist der Faktor.

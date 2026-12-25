@@ -8,7 +8,7 @@ const el = (tag, props = {}, ...children) => {
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
 
 // Von oben nach unten: Was hier zuerst sichtbar ist, bekommt Tasten und Gamepad
-const LAYERS = ['#film', '#scores', '#settings', '#films', '#levels', '#own', '#info', '#pause', '#end', '#start', '#menu'];
+const LAYERS = ['#film', '#scores', '#settings', '#films', '#levels', '#own', '#duo', '#info', '#pause', '#duel', '#end', '#start', '#menu'];
 const VOLUMES = ['musik', 'effekte', 'stimme'];
 const GRAPHICS = { auto: 'grafikAuto', hoch: 'grafikHoch', sparsam: 'grafikSparsam' };
 const FIRST_REPEAT = 0.38; // Sekunden, bis ein gehaltenes Steuerkreuz weiterspringt
@@ -21,7 +21,7 @@ const EDIT = 'm4 20 1-4.500L16.500 4 20 7.500 8.500 19zM14 6.500 17.500 10';
 const EXPORT = 'M12 4v11M7.500 10.500 12 15l4.500-4.500M4 20h16';
 const REMOVE = 'M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5';
 
-/** on: { play, rooms, scores, film(id), level(id), resume, restart, toMenu, pause, own: { list, play(id), load, save(id), remove(id) } } */
+/** on: { play, rooms, scores, film(id), level(id), resume, restart, toMenu, pause, coop, duel, duelBack, newPlayer, own: { list, play(id), load, save(id), remove(id) } } */
 export function createMenu(texts, settings, audio, on) {
   const t = texts.menue;
   let back = null;       // wohin „Zurück“ führt
@@ -39,7 +39,17 @@ export function createMenu(texts, settings, audio, on) {
   label('#m-duo', t.zuZweit);
   label('#m-own', t.eigene);
   label('#m-settings', t.einstellungen);
-  $('#m-duo i').textContent = t.folgt;
+  label('#m-new', t.neuerSpieler);
+  const duo = texts.zuZweit;
+  $('#duo-title').textContent = t.zuZweit;
+  $('#duo-text').textContent = duo.text;
+  $('#duo-one').textContent = duo.namen[0];
+  $('#duo-two').textContent = duo.namen[1];
+  $('#duo-pads').textContent = duo.gamepads;
+  for (const [id, name, text] of [['#duo-coop', duo.koop, duo.koopText], ['#duo-duel', duo.duell, duo.duellText]]) {
+    $(`${id} span`).textContent = name;
+    $(`${id} small`).textContent = text;
+  }
   $('#own-title').textContent = t.eigene;
   $('#own-text').textContent = t.eigeneText;
   $('#own-build').textContent = t.raumBauen;
@@ -101,11 +111,6 @@ export function createMenu(texts, settings, audio, on) {
     $(id).scrollTop = 0;
     focus(first);
     audio.play('blatt');
-  }
-  function openInfo(title, text) {
-    $('#info-title').textContent = title;
-    $('#info-text').textContent = text;
-    openPanel('#info', () => { $('#info').hidden = true; focus('#m-duo'); }, '#info .back');
   }
 
   // ---------- Eigene Räume ----------
@@ -169,7 +174,8 @@ export function createMenu(texts, settings, audio, on) {
     const layer = topLayer()?.id;
     audio.play('zurueck');
     if (layer === 'scores') return $('#scores').dispatchEvent(new Event('back'));
-    if (['settings', 'films', 'info', 'levels', 'own'].includes(layer)) return back?.();
+    if (['settings', 'films', 'info', 'levels', 'own', 'duo'].includes(layer)) return back?.();
+    if (layer === 'duel') return on.duelBack();
     if (layer === 'pause') return on.resume();
     if (layer === 'start' || layer === 'end') return on.toMenu();
   }
@@ -182,7 +188,24 @@ export function createMenu(texts, settings, audio, on) {
   click('#m-films', () => openPanel('#films', () => { $('#films').hidden = true; focus('#m-films'); }, '#films-list button:not(:disabled), #films .back'));
   const closeLevels = () => { $('#levels').hidden = true; focus('#m-level'); };
   click('#m-level', () => openPanel('#levels', closeLevels, '#levels-list [aria-current]'));
-  click('#m-duo', () => openInfo(t.zuZweit, t.zuZweitText));
+  const closeDuo = () => { $('#duo').hidden = true; focus('#m-duo'); };
+  click('#m-duo', () => openPanel('#duo', closeDuo, '#duo-coop'));
+  click('#duo-coop', () => { $('#duo').hidden = true; on.coop(); });
+  click('#duo-duel', () => { $('#duo').hidden = true; on.duel(); });
+  // Neuer Spieler: Der zweite Klick bestätigt, denn der Spielstand ist danach weg
+  let fresh = 0;
+  const calm = () => { clearTimeout(fresh); fresh = 0; label('#m-new', t.neuerSpieler); $('#m-new').classList.remove('armed'); };
+  click('#m-new', () => {
+    if (!fresh) {
+      label('#m-new', t.neuerSpielerSicher);
+      $('#m-new').classList.add('armed');
+      fresh = setTimeout(calm, ARMED);
+      return;
+    }
+    calm();
+    on.newPlayer();
+  });
+  $('#m-new').addEventListener('blur', calm);
   click('#m-own', openOwn);
   click('#own-load', () => on.own.load().then((result) => { if (!result) return; showOwn(); ownNote(result.text, result.bad); }));
   click('#m-settings', () => openSettings('#m-settings'));
@@ -250,7 +273,7 @@ export function createMenu(texts, settings, audio, on) {
       $('#tuning').hidden = true;
       label('#m-play', fresh ? t.neu : t.weiter);
       $('#m-play small').textContent = fresh ? '' : next?.aufgabe ?? fill(t.stand, { fertig: done, alle: total });
-      $('#m-films').hidden = $('#m-scores').hidden = fresh;
+      $('#m-films').hidden = $('#m-scores').hidden = $('#m-new').hidden = fresh;
       $('#menu-film').play().catch(() => {});
       showOwn();
       focus('#m-play');
@@ -289,6 +312,8 @@ export function createMenu(texts, settings, audio, on) {
       focus('#p-go');
       audio.play('blatt');
     },
+    /** Im Duell: Pause ohne Einstellungen, die gelten erst für die nächste Runde. */
+    setDuel(on) { $('#p-settings').hidden = on; },
     closePause() {
       $('#pause').hidden = $('#settings').hidden = true;
       $('#pause-toggle').hidden = false;

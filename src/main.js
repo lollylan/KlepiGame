@@ -17,7 +17,8 @@ import { createTutorial } from './tutorial.js';
 import { farewellLength, speakerAt } from './front-view.js';
 import { createSettings, createTuning, progress, runScores, savedScores, seenFilms } from './storage.js';
 import { startLoop } from './loop.js';
-import { robotShadow } from './shapes.js';
+import { robotShadow, robotShadow2 } from './shapes.js';
+import { createDuel } from './duel.js';
 import { createLighting } from './lighting.js';
 import { createAudio } from './audio.js';
 import { createEffects } from './effects.js';
@@ -59,6 +60,9 @@ const PLAN_EVENTS = ['placed', 'swapped', 'takenDown', 'grumble', 'faxCard']; //
 const BOOT_ZOOM = 1.1;  // Sekunden, die die Kamera in Klepis Gesicht fliegt
 const WORLD = 34;       // Radius, bei dem das ganze Trainingsprogramm zu sehen ist
 const NO_INTENT = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
+const TINT = '#ffc531'; // Gehäuse des zweiten Klepis
+const WIDE = 0.8;       // zu zweit: so viel weiter geht die Kamera je Meter Abstand der beiden zurück
+const NEAR = 3.5;
 
 async function loadJson(path) {
   const response = await fetch(new URL(`../${path}`, import.meta.url), { cache: 'no-cache' });
@@ -86,28 +90,42 @@ function findProbe() {
   return window.parent.editorProbe ?? null;
 }
 
+/** Duell: Das Spiel läuft zweimal nebeneinander, je in einem Rahmen. duel.js reicht jedem seinen Platz herein. */
+function findSeat() {
+  const index = new URLSearchParams(location.search).get('duell');
+  if (window.parent === window || index === null) return null;
+  return window.parent.klepiDuell?.join(Number(index)) ?? null;
+}
+
 async function main() {
-  const probe = findProbe();
+  const seat = findSeat();
+  const probe = findProbe() ?? seat; // ein Platz im Duell verhält sich wie ein Probespiel: kein Menü, keine Filme, kein Spielstand
   const canvas = document.getElementById('scene');
   const renderer = createRenderer(canvas);
   const [game, texts, learning, defaults, index, films] = await Promise.all([
     loadJson('content/spiel.json'), loadJson('content/texte.json'), loadJson('content/lernen.json'),
     loadJson('content/spielgefuehl.json'), loadJson('levels/index.json'), loadJson('content/filme.json'), initPhysics(), loadTubeKinds(), loadCableKinds(), loadFormKinds(), loadCrateKinds(), loadDiagnosisKinds(), loadRoster(), loadRoomKinds(), loadDifficulties(),
   ]);
-  const robot = await createRobotView(game.figur);
+  const robot = await createRobotView(game.figur, seat?.index === 1 ? TINT : null);
+  let robot2 = null; // der zweite Klepi, entsteht beim ersten Spiel zu zweit
   const tuning = createTuning(defaults);
   const ui = createUi(texts, learning, tuning);
   const input = createInput(canvas);
+  if (seat) input.setMode(`seat${seat.index}`);
   createTouch(input, canvas, texts.anzeige);
   /** Hinweis mit Tasten: Auf dem Touchscreen stehen dort die Bedienelemente und, wo nötig, ein eigener Satz. */
   const coachFor = (step) => (input.device === 'touch' ? { ...step, gamepad: step.touchTaste ?? '', text: step.touch ?? step.text } : step);
   const noKeys = () => input.device !== 'keys';
   const settings = createSettings();
+  if (seat) settings.values.musik = 0; // die Musik spielt das Fenster drumherum, sonst liefe sie doppelt
   // Die Stufe aus den Einstellungen, zum Testen auch index.html?stufe=schwer
   progress.use(setDifficulty(new URLSearchParams(location.search).get('stufe') || settings.values.stufe));
   const audio = createAudio(settings);
   const film = createFilm(films, settings, audio);
-  const scoresView = createScoresView(texts, audio, (id) => difficulties().find((d) => d.id === id)?.name ?? id, () => input.device === 'touch');
+  const scoresView = createScoresView(texts, audio, (id) => {
+    const name = (key) => difficulties().find((d) => d.id === key)?.name ?? key;
+    return id?.startsWith('koop-') ? texts.zuZweit.stufe.replace('{stufe}', name(id.slice(5))) : name(id);
+  }, () => input.device === 'touch');
 
   const scene = new THREE.Scene();
   scene.add(robot.root);
@@ -122,7 +140,8 @@ async function main() {
   // Der Systemcheck hat zwei Räume: Die Bühne ist die echte Praxis (Abschied und Aufwachen), geübt wird im Trainingsprogramm.
   const stageFile = checkRoom && index.intro;
   const wish = new URLSearchParams(location.search).get('raum'); // z. B. index.html?raum=labor zum Testen
-  const isBooted = () => !checkRoom || !!progress.check() || rooms.some((r) => r.id === wish);
+  let duo = false; // zwei Klepis spielen zusammen: eigener Spielstand, kein Systemcheck
+  const isBooted = () => duo || !checkRoom || !!progress.check() || rooms.some((r) => r.id === wish);
   // Hinweis und Auftrag dürfen im Raum selbst stehen, dann passen sie zu genau diesem Aufbau
   const textOf = (id) => (room?.own && room.id === id ? { ...texts.eigenerRaum, name: room.name, aufgabe: room.name, ...room.texts }
     : { name: id, ...texts.raeume[id], ...(room?.id === id && !room.stage ? room.texts : {}) });
@@ -136,8 +155,8 @@ async function main() {
       room.virusView.dispose();
       room.sim.dispose();
     }
-    const sim = createSimulation(level);
-    room = { id, stage, sim, own: isOwn(id), name: level.name, theme: level.theme, texts: level.texts, stufe: difficulty.id, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
+    const sim = createSimulation(level, duo && !stage ? 2 : 1);
+    room = { id, stage, sim, duo, own: isOwn(id), name: level.name, theme: level.theme, texts: level.texts, stufe: difficulty.id, levelView: createLevelView(level), virusView: createVirusView(level, sim.virusField) };
     scene.add(room.levelView.group, room.virusView.group);
     lighting.enter(level, room.levelView.group);
     lighting.shade(room.virusView.group, false); // hunderte Viren: Ihre Schatten sähe man kaum
@@ -169,7 +188,7 @@ async function main() {
     if (loading) return;
     loading = true;
     try {
-      if (room?.id !== target.id || room.stufe !== difficulty.id) await show(target);
+      if (room?.id !== target.id || room.stufe !== difficulty.id || room.duo !== duo) await show(target);
       done?.();
     } catch (error) {
       fail(error);
@@ -185,9 +204,12 @@ async function main() {
   // Der Endgegner wartet, bis alles andere abgehakt ist. Mit ?raum=… kommt man zum Testen trotzdem hin
   const finale = rooms.find((r) => r.file === index.finale);
   const finaleClosed = () => !!finale && finale.id !== wish && !finishedRooms().includes(finale) && rooms.some((r) => r !== finale && !finishedRooms().includes(r));
-  const listTasks = () => rooms.map((r) => ({ id: r.id, ...textOf(r.id), done: finishedRooms().includes(r), last: r === finale && finaleClosed() }));
+  const listTasks = () => {
+    const points = runScores.load().raeume;
+    return rooms.map((r) => ({ id: r.id, ...textOf(r.id), done: finishedRooms().includes(r), last: r === finale && finaleClosed(), punkte: points[r.id] ?? null }));
+  };
   const listAll = () => [
-    ...(checkRoom ? [{ id: checkRoom.id, ...textOf(checkRoom.id), done: progress.check() === 'fertig' }] : []),
+    ...(checkRoom && !duo ? [{ id: checkRoom.id, ...textOf(checkRoom.id), done: progress.check() === 'fertig' }] : []),
     ...listTasks().map((t) => ({ ...t, locked: !isBooted() || t.last })),
   ];
   const roomById = (id) => [checkRoom, ...rooms].find((r) => r?.id === id);
@@ -229,6 +251,12 @@ async function main() {
   let skipPause = null;
   let frame = 0;          // Dauer des letzten Bildes
   let intent = NO_INTENT;
+  let intent2 = NO_INTENT;             // zu zweit: der zweite Klepi
+  let groundY2 = 0;
+  const shown2 = new THREE.Vector3();
+  const feet2 = new THREE.Vector3();
+  const middle = new THREE.Vector3();  // zwischen beiden, dorthin schaut die Kamera
+  const pair = { grounded: true };
   const shown = new THREE.Vector3(); // Position zwischen zwei Rechenschritten, für ruckelfreie Anzeige
   const minutes = () => Math.min(clockEnd, clockStart + played * game.spielminutenProSekunde);
 
@@ -291,7 +319,22 @@ async function main() {
     }
     return null;
   }
-  const showLetter = () => ui.letter(cardOf(room.sim.tasks.carried));
+  function showLetter() {
+    const { tasks } = room.sim;
+    if (!room.duo) return ui.letter(cardOf(tasks.carriedOf(0)));
+    // Zu zweit steht über jeder Karte, wem sie gehört
+    const cards = [0, 1].map((i) => { const card = cardOf(tasks.carriedOf(i)); return card && { ...card, von: `${texts.zuZweit.namen[i]}: ${card.von}` }; }).filter(Boolean);
+    return ui.letter(cards[0] ?? null, cards[1] ?? null);
+  }
+  /** Worauf die Kamera schaut: allein auf Klepi, zu zweit auf die Mitte, und je weiter die beiden auseinander sind, desto weiter weg. */
+  function focus() {
+    if (!room.duo) return [shown, room.sim.player, tuning.values];
+    const [a, b] = room.sim.players;
+    middle.lerpVectors(shown, shown2, 0.5);
+    pair.grounded = a.grounded || b.grounded;
+    const wide = Math.max(tuning.values.kameraabstand, NEAR + shown.distanceTo(shown2) * WIDE);
+    return [middle, pair, { ...tuning.values, kameraabstand: wide }];
+  }
 
   /** Wunschzettel aller, deren Namensschild Klepi schon gefunden hat, und wer damit gerade hadert. */
   function showRoster() {
@@ -417,7 +460,7 @@ async function main() {
         audio.music(musicOf(room.id));
         if (!probe && !wish && film.has(room.id) && !film.seen(room.id)) await film.play(room.id);
         start();
-        audio.shout('start', 0.8, true);
+        if (!seat?.index) audio.shout('start', 0.8, true); // im Duell ruft nur einer
       }
     } catch (error) {
       fail(error);
@@ -430,8 +473,9 @@ async function main() {
     const { player } = sim;
     sim.restart();
     robot.reset();
+    robot2?.reset();
     played = virusHits = wrongRacks = sortedCount = 0;
-    letterRound = Math.floor(Math.random() * 60);
+    letterRound = seat?.round ?? Math.floor(Math.random() * 60); // im Duell bekommen beide dieselben Briefe und Wünsche
     sim.tasks.round = letterRound;
     hinted.clear();
     wasAiring = false;
@@ -440,7 +484,8 @@ async function main() {
     effects.clear();
     audio.music(musicOf(room.id));
     shown.copy(player.pos);
-    follow.snap(shown, player, tuning.values);
+    if (room.duo) shown2.copy(sim.players[1].pos);
+    follow.snap(...focus());
     input.setEnabled(true);
     ui.showGame();
     ui.boot(null);
@@ -455,15 +500,16 @@ async function main() {
     ui.hideToast();
     const { auftrag, hinweis } = textOf(room.id);
     const task = auftrag ?? (room.own ? hinweis : null); // eigene Räume haben keinen Startzettel, auf dem der Hinweis stünde
-    if (!probe && task) ui.toast(task, 6);
+    if ((!probe || seat) && task) ui.toast(task, 6);
   }
 
   function finish() {
     state = 'finished';
     document.getElementById('pause-toggle').hidden = true;
     input.setEnabled(false);
-    intent = NO_INTENT;
+    intent = intent2 = NO_INTENT;
     robot.jumped();
+    if (room.duo) robot2.jumped();
     if (probe) {
       ui.setParts([true]);
       return probe.finished({ seconds: played, virusHits });
@@ -505,7 +551,7 @@ async function main() {
     if (!rang) return;
     const name = await scoresView.enter({ punkte: total, rang, name: savedScores.name() });
     savedScores.setName(name);
-    const id = table.add(name, total, difficulty.id);
+    const id = table.add(name, total, duo ? `koop-${difficulty.id}` : difficulty.id);
     await scoresView.show(table.list(), id);
   }
   /** Ist die ganze Liste zum ersten Mal abgehakt, kommt vor dem Zettel der Abspann. */
@@ -527,13 +573,16 @@ async function main() {
   }
   const showDone = () => ui.setParts(probe ? [false] : room.own ? [state === 'finished'] : listTasks().map((t) => t.done));
 
-  function handle(event) {
+  /** who: welcher Klepi das Ereignis ausgelöst hat (zu zweit 0 oder 1). */
+  function handle(event, who = 0) {
+    const figure = who ? robot2 : robot;
+    room.sim.tasks.use(who); // ab hier ist „das Getragene“ das, was dieser Klepi trägt
     audio.event(event);
-    effects.event(event, shown);
+    effects.event(event, who ? shown2 : shown);
     if (tutorial) {
       // Hier spricht nur der Hinweis unten, Meldungen lägen darüber
       if (event === 'goal') finish();
-      if (event === 'fell') robot.reset();
+      if (event === 'fell') figure.reset();
       return;
     }
     if (event === 'ventilate') ui.toast(texts.meldungen.lueften);
@@ -615,17 +664,79 @@ async function main() {
       ui.toast(hit[virusHits % hit.length], 3.5);
       virusHits++;
     }
-    if (hit || event === 'fell') robot.reset();
+    if (hit || event === 'fell') figure.reset();
   }
 
   ui.onPlay(play);
   ui.onAgain(play);
   ui.onNext(() => { const next = nextRoom(); if (next) open(next, play); });
-  ui.onClear(() => { progress.clear(); seenFilms.clear(); open(checkRoom ?? rooms[0], offerRooms); });
+  ui.onClear(() => {
+    progress.clear();
+    if (!duo) seenFilms.clear();
+    open(duo ? rooms[0] : checkRoom ?? rooms[0], offerRooms);
+  });
   ui.onSkip(() => { progress.setCheck('uebersprungen'); open(rooms[0], offerRooms); });
   ui.onToggle(() => ui.toggleTuning());
-  input.onToggleTuning(() => { if (document.getElementById('scores').hidden) ui.toggleTuning(); }); // dort ist T ein Buchstabe fürs Kürzel
-  input.onConfirm(() => { if (probe && state !== 'playing') play(); }); // sonst kümmert sich das Menü ums Gamepad
+  input.onToggleTuning(() => { if (document.getElementById('scores').hidden && !seat && !duel.active) ui.toggleTuning(); }); // dort ist T ein Buchstabe fürs Kürzel
+  input.onConfirm(() => { if (probe && !seat && state !== 'playing') play(); }); // sonst kümmert sich das Menü ums Gamepad
+
+  // ---------- Zu zweit ----------
+  const duel = createDuel({
+    texts, audio, rules: game.punkte,
+    rooms: () => rooms.map((r) => ({ ...r, ...textOf(r.id) })),
+    level: () => difficulty,
+    on: {
+      /** Solange das Duell läuft, ruht das Spiel dahinter. */
+      begin(roomId) {
+        state = 'duel';
+        paused = false;
+        input.setEnabled(false);
+        menu.hide();
+        menu.setDuel(true);
+        document.getElementById('pause-toggle').hidden = false;
+        audio.music(roomId);
+      },
+      leave: () => toMenu().catch(fail),
+    },
+  });
+  /** Zusammen spielen: dieselbe Liste, aber zwei Klepis im Raum und ein eigener Spielstand. */
+  async function startDuo() {
+    if (loading || starting) return;
+    loading = true;
+    try {
+      if (!robot2) {
+        robot2 = await createRobotView(game.figur, TINT);
+        scene.add(robot2.root);
+        lighting.shade(robot2.root);
+      }
+      duo = true;
+      progress.use(`koop-${difficulty.id}`);
+      input.setMode('duo');
+      ui.setDuo(true);
+      robot2.root.visible = true;
+      await show(rooms.find((r) => !finishedRooms().includes(r) && !(r === finale && finaleClosed())) ?? rooms[0]);
+      menu.hide();
+      ui.showStart();
+    } catch (error) {
+      fail(error);
+    } finally {
+      loading = false;
+    }
+  }
+  function endDuo() {
+    duo = false;
+    progress.use(difficulty.id);
+    input.setMode('solo');
+    ui.setDuo(false);
+    robot2.root.visible = false;
+    robotShadow2.value.w = -1;
+  }
+  /** Neuer Spieler: alles auf Anfang, nur die Bestenliste, eigene Räume und Einstellungen bleiben. */
+  async function newPlayer() {
+    if (loading || starting) return;
+    progress.clearAll(difficulties().map((d) => d.id));
+    await toMenu(true);
+  }
 
   // ---------- Startmenü und Pause ----------
   const filmList = () => [
@@ -639,19 +750,34 @@ async function main() {
     scores: () => scoresView.show(table.list(), table.mine()?.id),
     film: (id) => film.play(id),
     level: (id) => chooseLevel(id).catch(fail),
+    coop: () => startDuo(),
+    duel: () => { menu.hide(); duel.open(); },
+    duelBack: () => duel.back(),
+    newPlayer: () => newPlayer().catch(fail),
     pause() {
+      if (duel.racing) {
+        if (duel.pause()) menu.pause(duel.title);
+        return;
+      }
       if (state !== 'playing' || paused || probe) return;
       paused = true;
       input.setEnabled(false);
       menu.pause(textOf(room.id).aufgabe ?? '');
     },
     resume() {
+      if (duel.racing) {
+        menu.closePause();
+        return duel.resume();
+      }
       if (!paused) return;
       menu.closePause();
       input.setEnabled(true);
       paused = false;
     },
-    restart() { menu.closePause(); start(); },
+    restart() {
+      menu.closePause();
+      if (duel.racing) duel.restart(); else start();
+    },
     toMenu: () => toMenu().catch(fail),
     own: {
       list: () => ownRooms.list().map(({ id, json, zeit }) => ({ id, name: json.name, zeit, problem: inspectLevel(json).problems[0] })),
@@ -700,6 +826,12 @@ async function main() {
   const levelList = () => difficulties().map((d) => ({ ...d, done: rooms.filter((r) => progress.parts(d.id).includes(r.id)).length, total: rooms.length }));
   /** Zurück ins Startmenü. Die nächste offene Aufgabe ist dort schon gewählt. fresh: Der Raum wird in jedem Fall neu geladen. */
   async function toMenu(fresh = false) {
+    duel.stop();
+    menu.setDuel(false);
+    if (duo) {
+      endDuo();
+      fresh = true;
+    }
     const wasPlaying = state !== 'menu';
     const wasOwn = room.own;
     state = 'menu';
@@ -718,7 +850,9 @@ async function main() {
     if (wasOwn) menu.openOwn();
   }
 
-  if (probe) {
+  if (seat) {
+    enter(await loadLevel(levelPath(seat.room.file)), seat.room.id);
+  } else if (probe) {
     enter(parseLevel(probe.json, probe.file));
   } else {
     const first = roomById(wish) ?? (isBooted() ? null : checkRoom) ?? rooms.find((r) => !finishedRooms().includes(r)) ?? rooms[0];
@@ -729,16 +863,24 @@ async function main() {
     begin(dt) {
       controls = input.read();
       menu.update(dt);
-      if (paused) return;
+      if (seat) paused = seat.paused;
+      if (paused || state === 'duel') return;
       // Laufrichtung relativ zum Blick der Kamera
       const sin = Math.sin(follow.yaw);
       const cos = Math.cos(follow.yaw);
-      intent = {
-        x: controls.x * cos + controls.y * sin,
-        z: -controls.x * sin + controls.y * cos,
-        jumpPressed: intent.jumpPressed || controls.jumpPressed, // bleibt gemerkt, bis ein Rechenschritt ihn sieht
-        jumpHeld: controls.jumpHeld,
-      };
+      const turned = (c, before) => ({
+        x: c.x * cos + c.y * sin,
+        z: -c.x * sin + c.y * cos,
+        jumpPressed: before.jumpPressed || c.jumpPressed, // bleibt gemerkt, bis ein Rechenschritt ihn sieht
+        jumpHeld: c.jumpHeld,
+      });
+      intent = turned(controls, intent);
+      if (room.duo) {
+        intent2 = turned(controls.second, intent2);
+        // Die Kamera gehört beiden: Jeder darf sie drehen
+        const other = controls.second;
+        controls = { ...controls, camX: controls.camX + other.camX, camY: controls.camY + other.camY, dragYaw: controls.dragYaw + other.dragYaw, camReset: controls.camReset || other.camReset };
+      }
       time += dt;
       if (state === 'playing') played += dt;
       if (state === 'farewell' || state === 'boot') {
@@ -753,32 +895,38 @@ async function main() {
       reveal = revealGoal > reveal ? Math.min(revealGoal, reveal + dt * speed) : Math.max(revealGoal, reveal - dt * speed);
     },
     step() {
-      if (paused || film.running) return;
-      const { player, virusField } = room.sim;
-      const events = room.sim.step(intent, tuning.values);
+      if (paused || film.running || state === 'duel') return;
+      const { sim } = room;
+      const { player, virusField } = sim;
+      const events = sim.step(room.duo ? [intent, intent2] : intent, tuning.values);
+      const whose = sim.whose;
       intent.jumpPressed = false;
+      intent2.jumpPressed = false;
       if (state !== 'playing') return;
       if (tutorial) {
         const left = tutorial.update(STEP, room.sim, follow.yaw);
         if (left?.check === 'look') follow.center(); // sonst stimmt „nach rechts“ im nächsten Hinweis nicht
       }
-      if (player.events.jumped) {
-        robot.jumped();
-        audio.jumped();
-      }
-      if (player.events.landed) {
-        robot.landed(player.events.landed);
-        audio.landed(player.events.landed);
-        if (player.events.landed > 6) effects.burst('dust', shown);
-      }
-      events.forEach(handle);
+      sim.players.forEach((p, i) => {
+        const figure = i ? robot2 : robot;
+        if (p.events.jumped) {
+          figure.jumped();
+          audio.jumped();
+        }
+        if (p.events.landed) {
+          figure.landed(p.events.landed);
+          audio.landed(p.events.landed);
+          if (p.events.landed > 6) effects.burst('dust', i ? shown2 : shown);
+        }
+      });
+      events.forEach((event, i) => handle(event, whose[i] ?? 0));
       const airing = virusField.airing > 0;
       if (wasAiring && !airing && state === 'playing' && !events.includes('virus')) ui.toast(texts.meldungen.vorbei);
       wasAiring = airing;
     },
     render(dt, alpha) {
       // Hinter Startmenü und Film ist vom Raum nichts zu sehen
-      if (film.running || !document.getElementById('menu').hidden) return;
+      if (film.running || state === 'duel' || !document.getElementById('menu').hidden) return;
       if (paused) return renderer.render(scene, follow.camera);
       frame = dt;
       const { player, virusField, tasks, machines, power, faxes, water, crates, light, belts, heart, cold, shredders, boss } = room.sim;
@@ -786,6 +934,12 @@ async function main() {
         THREE.MathUtils.lerp(player.prev.x, player.pos.x, alpha),
         THREE.MathUtils.lerp(player.prev.y, player.pos.y, alpha),
         THREE.MathUtils.lerp(player.prev.z, player.pos.z, alpha),
+      );
+      const second = room.duo ? room.sim.players[1] : null;
+      if (second) shown2.set(
+        THREE.MathUtils.lerp(second.prev.x, second.pos.x, alpha),
+        THREE.MathUtils.lerp(second.prev.y, second.pos.y, alpha),
+        THREE.MathUtils.lerp(second.prev.z, second.pos.z, alpha),
       );
       const center = shown.y;
       if (room.stage) {
@@ -795,16 +949,24 @@ async function main() {
         follow.camera.position.set(-5.5 + Math.sin(time * 0.15) * 0.8, 9.5, 14.5);
         follow.camera.lookAt(-3.6, 0, 0.5);
       } else {
-        follow.update(dt, shown, player, controls, tuning.values);
+        const [at, who, values] = focus();
+        follow.update(dt, at, who, controls, values);
       }
       shown.y -= player.pos.y - player.feetY;
       if (player.grounded) groundY = shown.y;
       robotShadow.value.set(shown.x, shown.y, shown.z, 0.36);
       robot.update(dt, shown, player, tuning.values.tempo);
+      if (second) {
+        feet2.copy(shown2);
+        feet2.y -= second.pos.y - second.feetY;
+        if (second.grounded) groundY2 = feet2.y;
+        robotShadow2.value.set(feet2.x, feet2.y, feet2.z, 0.36);
+        robot2.update(dt, feet2, second, tuning.values.tempo);
+      }
       robot.root.visible = state === 'menu' || follow.distance > 1; // sonst steckt die Kamera im Roboter
-      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, crates, belts, heart, cold, shredders, boss, robot: shown, groundY, intro, reveal, center: reveal < WORLD ? shown : undefined });
+      room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, crates, belts, heart, cold, shredders, boss, robot: shown, groundY, robots: second ? [shown, feet2] : undefined, grounds: second ? [groundY, groundY2] : undefined, intro, reveal, center: reveal < WORLD ? shown : undefined });
       room.virusView.update(time, shown);
-      lighting.update(dt, light, player.heading, shown, state === 'menu');
+      lighting.update(dt, light, player.heading, shown, state === 'menu', second && { heading: second.heading, shown: feet2 });
       effects.update(dt, time, shown);
       shown.y = center;
       if (state === 'playing') {
@@ -825,7 +987,12 @@ async function main() {
     },
   });
 
-  if (probe) {
+  if (seat) {
+    // Ein Platz im Duell: Der Raum steht bereit, los geht es für beide zugleich
+    document.getElementById('loading').hidden = true;
+    document.body.classList.add('seat');
+    seat.ready({ start: play });
+  } else if (probe) {
     ui.showStart();
     document.getElementById('pause-toggle').style.display = 'none'; // Esc führt hier zurück in den Editor
     addEventListener('keydown', (event) => { if (event.code === 'Escape') probe.exit(); });
