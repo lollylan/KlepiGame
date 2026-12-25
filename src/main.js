@@ -62,6 +62,8 @@ const WORLD = 34;       // Radius, bei dem das ganze Trainingsprogramm zu sehen 
 const NO_INTENT = { x: 0, z: 0, jumpPressed: false, jumpHeld: false };
 const TINT = '#ffc531'; // Gehäuse des zweiten Klepis
 const WIDE = 0.8;       // zu zweit: so viel weiter geht die Kamera je Meter Abstand der beiden zurück
+const DEEP = 1.5;       // dasselbe für den Abstand in die Tiefe
+const FRONT = 0.03;     // so weit rückt die Mitte je Meter Tiefe zum Klepi, der näher an der Kamera steht
 const NEAR = 3.5;
 
 async function loadJson(path) {
@@ -330,9 +332,15 @@ async function main() {
   function focus() {
     if (!room.duo) return [shown, room.sim.player, tuning.values];
     const [a, b] = room.sim.players;
-    middle.lerpVectors(shown, shown2, 0.5);
+    // Abstand der beiden quer zum Blick und in die Tiefe. In die Tiefe sieht die Kamera weniger Boden,
+    // vor allem zu sich hin: Dort braucht sie mehr Abstand, und die Mitte rückt ein Stück zum vorderen Klepi.
+    const [sin, cos] = [Math.sin(follow.yaw), Math.cos(follow.yaw)];
+    const [dx, dz] = [shown2.x - shown.x, shown2.z - shown.z];
+    const deep = dx * sin + dz * cos; // > 0: der zweite steht näher an der Kamera
+    const across = Math.abs(dx * cos - dz * sin);
+    middle.lerpVectors(shown, shown2, 0.5 + Math.sign(deep) * Math.min(0.2, Math.abs(deep) * FRONT));
     pair.grounded = a.grounded || b.grounded;
-    const wide = Math.max(tuning.values.kameraabstand, NEAR + shown.distanceTo(shown2) * WIDE);
+    const wide = Math.max(tuning.values.kameraabstand, NEAR + Math.max(across * WIDE, Math.abs(deep) * DEEP));
     return [middle, pair, { ...tuning.values, kameraabstand: wide }];
   }
 
@@ -677,7 +685,10 @@ async function main() {
   });
   ui.onSkip(() => { progress.setCheck('uebersprungen'); open(rooms[0], offerRooms); });
   ui.onToggle(() => ui.toggleTuning());
-  input.onToggleTuning(() => { if (document.getElementById('scores').hidden && !seat && !duel.active) ui.toggleTuning(); }); // dort ist T ein Buchstabe fürs Kürzel
+  // Das Einstellfeld ist nur noch zum Abstimmen da: Knopf und Taste T gibt es allein mit index.html?regler
+  const tunable = new URLSearchParams(location.search).has('regler');
+  document.body.classList.toggle('tunable', tunable);
+  input.onToggleTuning(() => { if (tunable && document.getElementById('scores').hidden && !seat && !duel.active) ui.toggleTuning(); }); // dort ist T ein Buchstabe fürs Kürzel
   input.onConfirm(() => { if (probe && !seat && state !== 'playing') play(); }); // sonst kümmert sich das Menü ums Gamepad
 
   // ---------- Zu zweit ----------

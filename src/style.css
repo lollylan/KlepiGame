@@ -642,3 +642,4 @@ body.duo #controls, body.duo .touch { display: none; }
 body.seat #pause-toggle, body.seat #tuning-toggle, body.seat #touch, body.seat #t-full { display: none; }
 .tasks:not(#duel-list) button:has(.points) .place { display: none; } /* der Platz gehört den Punkten, die Aufgabe nennt den Raum schon */
 .tasks:not(#duel-list) .points { margin-left: auto; }
+body:not(.tunable) #tuning-toggle { display: none; } /* das Einstellfeld erscheint nur mit ?regler */

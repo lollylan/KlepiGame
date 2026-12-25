@@ -26,7 +26,6 @@ Sieht nach einer Änderung etwas alt aus oder startet nicht: Strg+F5 lädt alle 
 | Springen (halten: höher) | Leertaste | unterste Taste (A, Kreuz) | großer gelber Knopf rechts |
 | Kamera drehen | Q und E, Maus ziehen | rechter Stick | rechts über das Bild wischen |
 | Kamera zurücksetzen | C | rechten Stick drücken | kleiner runder Knopf |
-| Einstellfeld | T | | |
 | Pause, zurück | Esc | Start, B | Pausenknopf oben rechts |
 | Menü | Pfeiltasten, Eingabe | Steuerkreuz, A | antippen |
 | Film überspringen | Leertaste, Eingabe, Esc | A | „Überspringen“ antippen |
@@ -52,7 +51,7 @@ Zwei Klepis an einem Bildschirm, Klepi Weiß und Klepi Gelb. Texte: `content/tex
 
 Strg und Umschalt sind als Sprungtaste absichtlich nicht belegt: Strg+W schließt das Browserfenster, sobald der andere gerade nach vorn läuft, und fünfmal Umschalt ruft unter Windows die Einrastfunktion auf.
 
-- **Zusammen spielen:** dieselbe Aufgabenliste, beide im selben Raum. Jeder trägt seine eigenen Dinge, Knöpfe bleiben unten, solange einer daraufsteht, und wer getroffen wird, fängt an seinem eigenen sicheren Punkt wieder an. Die Kamera schaut auf die Mitte und weicht zurück, je weiter die beiden auseinander sind (`WIDE` und `NEAR` in `src/main.js`). Es gibt einen eigenen Spielstand und eigene Punkte je Stufe, keinen Systemcheck. Auf der Bestenliste steht hinter der Stufe „×2“.
+- **Zusammen spielen:** dieselbe Aufgabenliste, beide im selben Raum. Jeder trägt seine eigenen Dinge, Knöpfe bleiben unten, solange einer daraufsteht, und wer getroffen wird, fängt an seinem eigenen sicheren Punkt wieder an. Die Kamera schaut auf die Mitte und weicht zurück, je weiter die beiden auseinander sind (`WIDE`, `DEEP`, `FRONT` und `NEAR` in `src/main.js`). Es gibt einen eigenen Spielstand und eigene Punkte je Stufe, keinen Systemcheck. Auf der Bestenliste steht hinter der Stufe „×2“.
 - **Duell:** geteilter Bildschirm, beide spielen denselben Raum der gewählten Stufe, mit denselben Briefen und Wünschen. Punkte wie sonst (Zeit, Patzer, Faktor der Stufe), der Schnellere bekommt 1000 Punkte mal Faktor dazu. Hat der Erste abgehakt, bleiben dem Zweiten noch 60 Sekunden. Neben jedem gespielten Raum stehen die besten Punkte beider, darunter die Summe. „Duell beenden“ zeigt den Endstand. Das Duell zählt nicht für Spielstand und Bestenliste. `LIMIT` und `BONUS` stehen in `src/duel.js`.
 - Technik: Zu zweit rechnet `src/simulation.js` zwei Spieler in einem Raum, `tasks.use(nummer)` wählt, wessen Hände gerade gelten. Im Duell läuft das Spiel zweimal, je in einem Rahmen (`index.html?duell=0` und `?duell=1`), `src/duel.js` reicht die Tasten weiter und führt die Wertung.
 
@@ -358,7 +357,7 @@ Klepi springt 1 Feld hoch. Bis etwa 1,05 kommt er hinauf, 1,1 geht nicht mehr. D
 | 3 | 2 | von Stufe 2 |
 
 In der Ansicht von oben zeigen zwei oder drei Punkte Stufe 2 und 3, ein Kreuz heißt „nicht erklimmbar“. Fehlt eine Stufe davor, sagt es der Editor.
-Er rechnet dabei nur mit Höhe und Abstand, das letzte Wort hat das Probespiel. Wer die Sprunghöhe im Einstellfeld ändert, verschiebt auch die Stufen.
+Er rechnet dabei nur mit Höhe und Abstand, das letzte Wort hat das Probespiel. Wer die Sprunghöhe im Einstellfeld ändert (nur mit `index.html?regler` zu sehen, dann mit Knopf und Taste T), verschiebt auch die Stufen.
 
 Faustregeln: Hinauf auf die nächste Stufe höchstens 1 Feld Lücke lassen. Auf gleicher Höhe gehen 2 Felder mit voll gedrücktem Sprung. Fehler im Level zeigt das Spiel beim Start mit Ebene, Zeile und Spalte an.
 
