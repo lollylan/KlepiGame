@@ -981,7 +981,7 @@ async function main() {
       }
       robot.root.visible = state === 'menu' || follow.distance > 1; // sonst steckt die Kamera im Roboter
       room.levelView.update(dt, { time, minutes: minutes(), tasks, machines, power, faxes, water, crates, belts, heart, cold, shredders, boss, robot: shown, groundY, robots: second ? [shown, feet2] : undefined, grounds: second ? [groundY, groundY2] : undefined, intro, reveal, center: reveal < WORLD ? shown : undefined });
-      room.virusView.update(time, shown);
+      room.virusView.update(time, shown, second && feet2);
       lighting.update(dt, light, player.heading, shown, state === 'menu', second && { heading: second.heading, shown: feet2 });
       effects.update(dt, time, shown);
       shown.y = center;

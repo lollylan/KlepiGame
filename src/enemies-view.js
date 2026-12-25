@@ -59,7 +59,8 @@ export function createVirusView(level, virusField) {
 
   return {
     group,
-    update(time, robot) {
+    /** second: zu zweit der andere Klepi. Jedes Virus schaut den an, der ihm näher ist. */
+    update(time, robot, second = null) {
       const { strength, airing } = virusField;
       const warn = airing > 0 && airing < WARN_TIME ? 0.5 + 0.5 * Math.sin(time * 14) : 0;
       carpetMaterial.opacity = 0.85 * strength + 0.4 * warn * (1 - strength);
@@ -73,7 +74,8 @@ export function createVirusView(level, virusField) {
         const size = s.size * Math.max(grow, warn * 0.35);
         const hop = Math.abs(Math.sin(time * 2.4 + s.phase)) * 0.07;
         pos.set(s.x, s.y + s.size * 1.05 + hop + (1 - grow) * (warn ? 0 : 0.7), s.z);
-        q.setFromAxisAngle(up, Math.atan2(robot.x - s.x, robot.z - s.z));
+        const near = second && Math.hypot(second.x - s.x, second.z - s.z) < Math.hypot(robot.x - s.x, robot.z - s.z) ? second : robot;
+        q.setFromAxisAngle(up, Math.atan2(near.x - s.x, near.z - s.z));
         scale.setScalar(Math.max(0.0001, size));
         viruses.setMatrixAt(i, m.compose(pos, q, scale));
       });
