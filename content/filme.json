@@ -1,6 +1,6 @@
 {
  "intro": {
-  "dauer": 41.25,
+  "dauer": 42.38,
   "text": [
    [
     0.8,
@@ -59,92 +59,102 @@
    ],
    [
     26.21,
-    29.68,
-    "Und ganz am Ende, da wartet der Fehlerteufel."
+    29.03,
+    "Und in der Abrechnung, die ich am Schluss noch durchführen muss,"
    ],
    [
-    30.13,
-    31.35,
+    29.03,
+    30.8,
+    "wartet der Fehlerteufel."
+   ],
+   [
+    31.25,
+    32.47,
     "Eine ganze Praxis."
    ],
    [
-    31.35,
-    32.51,
+    32.47,
+    33.63,
     "Eine einzige Nacht."
    ],
    [
-    32.51,
-    34.25,
+    33.63,
+    35.37,
     "Und ein kleiner Roboter."
    ],
    [
-    35.4,
-    38.87,
+    36.52,
+    39.99,
     "Ich bin Klepi. Na dann: Licht an!"
    ]
   ]
  },
  "wartezimmer": {
-  "dauer": 6.17,
+  "dauer": 6.67,
   "text": [
    [
     0.3,
-    1.52,
+    1.62,
     "Das Wartezimmer."
    ],
    [
-    1.52,
-    2.74,
+    1.62,
+    2.88,
     "Alles voller Viren."
    ],
    [
-    2.74,
-    5.16,
-    "Und keiner von denen hat einen Termin!"
+    2.88,
+    5.67,
+    "Und keiner von denen hat hier was zu suchen!"
    ]
   ]
  },
  "ende": {
-  "dauer": 22.21,
+  "dauer": 22.29,
   "text": [
    [
     0.8,
     3.1,
-    "Die Viren sind weg, das Wasser ist weg,"
+    "Die Viren sind beseitigt, das Wasser ist weg,"
    ],
    [
     3.1,
-    5.38,
+    5.19,
     "und jede Akte liegt an ihrem Platz."
    ],
    [
-    5.83,
-    7.03,
+    5.64,
+    6.84,
     "Der Fehlerteufel?"
    ],
    [
-    7.03,
-    8.74,
+    6.84,
+    8.55,
     "Der hat gekündigt."
    ],
    [
-    9.59,
-    12.17,
-    "Und als das Team um acht Uhr die Tür aufschließt,"
+    9.4,
+    11.5,
+    "Und wenn das Team gleich zur Tür hereinkommt,"
    ],
    [
-    12.17,
-    14.9,
-    "ist alles fertig. Wirklich alles!"
+    11.5,
+    13.36,
+    "ist die ganze Liste abgehakt."
    ],
    [
-    15.35,
-    18.21,
+    13.36,
+    14.99,
+    "Wirklich die ganze!"
+   ],
+   [
+    15.44,
+    18.3,
     "Nur ich, ich müsste mal kurz an die Steckdose."
    ],
    [
-    18.21,
-    19.62,
+    18.3,
+    19.71,
     "Gute Nacht!"
    ]
   ]
@@ -230,16 +240,16 @@
   ]
  },
  "impfzimmer": {
-  "dauer": 6.29,
+  "dauer": 9.58,
   "text": [
    [
     0.3,
-    2.32,
+    2.77,
     "Der Impfstoff muss schön kühl bleiben."
    ],
    [
-    2.32,
-    5.27,
+    5.72,
+    8.57,
     "Und wer hat hier die Heizung aufgedreht?"
    ]
   ]
@@ -265,22 +275,22 @@
   ]
  },
  "aufbereitung": {
-  "dauer": 7.25,
+  "dauer": 8.0,
   "text": [
    [
     0.3,
-    1.94,
+    1.92,
     "Hier wird alles blitzsauber."
    ],
    [
-    1.94,
-    3.94,
-    "Man muss sich nur an die Reihenfolge halten."
+    1.92,
+    4.68,
+    "Ich trage die Instrumente von Station zu Station."
    ],
    [
-    3.94,
-    6.23,
-    "Und am besten auch am Fließband."
+    4.68,
+    7.03,
+    "Nur das Fließband will woanders hin!"
    ]
   ]
  },

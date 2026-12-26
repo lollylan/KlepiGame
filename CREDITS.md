@@ -16,7 +16,7 @@ Möbel, Viren, Raum, Symbole und der Ersatz-Roboter sind für dieses Projekt im 
 Auf dem eigenen Rechner erzeugt, ohne fremde Aufnahmen und ohne Online-Dienst:
 
 - Filme (`assets/filme/`): MiniMax H3 (Bewegtbild, MiniMax H3 Community License) aus Startbildern von Qwen-Image 2.1, beides über ComfyUI auf dem eigenen Rechner; Klepi nach Bildern seines Blender-Modells.
-- Musik (`assets/musik/`): Modell ACE-Step 1 (3.5B, Apache-2.0) über ComfyUI, danach zu Schleifen geschnitten.
+- Musik (`assets/musik/`): Modell [ACE Music](https://acemusic.ai) V1 Flash (ACE Music v1 Flash Community License) über ComfyUI, danach zu Schleifen geschnitten.
 - Klepis Stimme (Filme und `assets/ton/ruf_*`): Qwen3-TTS (Apache-2.0) mit Klepis fester, künstlich erzeugter Stimme.
 - Geräusche (`assets/ton/`): mit einem eigenen Python-Skript berechnet.
 

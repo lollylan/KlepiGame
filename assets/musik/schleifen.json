@@ -1,66 +1,66 @@
 {
  "menue": {
   "start": 0.12,
-  "ende": 63.3348
+  "ende": 48.1102
  },
  "systemcheck": {
   "start": 0.12,
-  "ende": 50.1544
+  "ende": 56.8238
  },
  "wartezimmer": {
   "start": 0.12,
-  "ende": 64.1121
+  "ende": 52.4835
  },
  "toilette": {
   "start": 0.12,
-  "ende": 47.5494
+  "ende": 46.5826
  },
  "ekg": {
   "start": 0.12,
-  "ende": 52.4905
+  "ende": 48.1183
  },
  "labor": {
   "start": 0.12,
-  "ende": 47.7436
+  "ende": 48.12
  },
  "impfzimmer": {
   "start": 0.12,
-  "ende": 47.419
+  "ende": 57.8471
  },
  "lager": {
   "start": 0.12,
-  "ende": 44.2811
+  "ende": 46.9475
  },
  "aufbereitung": {
   "start": 0.12,
-  "ende": 47.9167
+  "ende": 58.556
  },
  "serverraum": {
   "start": 0.12,
-  "ende": 51.461
+  "ende": 59.2754
  },
  "arztzimmer": {
   "start": 0.12,
-  "ende": 47.8476
+  "ende": 74.392
  },
  "buero": {
   "start": 0.12,
-  "ende": 64.1085
+  "ende": 48.1147
  },
  "anmeldung": {
   "start": 0.12,
-  "ende": 50.0581
+  "ende": 55.774
  },
  "aktenkeller": {
   "start": 0.12,
-  "ende": 57.7
+  "ende": 62.716
  },
  "abrechnung": {
   "start": 0.12,
-  "ende": 44.236
+  "ende": 64.1048
  },
  "ende": {
   "start": 0.12,
-  "ende": 46.1823
+  "ende": 71.2257
  }
 }
