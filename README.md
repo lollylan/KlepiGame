@@ -170,12 +170,12 @@ Neue Sorten bekommen ein eigenes Kürzel, z. B. `"d"`. Die Kürzel stehen in den
 ## Kabel
 
 `content/kabel.json` ist genauso aufgebaut wie die Datei für die Röhrchen und gilt für Kabel, Buchsen, Stromplatten, Anzeige und Editor.
-Namen und Farben sind Vorschläge ohne fachliche Bedeutung. Die Texte unter `wofuer` sind noch Platzhalter.
+Namen und Farben sind Vorschläge ohne fachliche Bedeutung.
 
 ## Formulare
 
 `content/formulare.json` ist ebenso aufgebaut und gilt für Formulare, Ordner, Anzeige und Editor. Der Name steht auf dem Ordnerrücken.
-`\u00ad` im Namen erlaubt dort eine Trennung (`"Über\u00adweisung"`). Farben sind Vorschläge, die Texte unter `wofuer` noch Platzhalter.
+`\u00ad` im Namen erlaubt dort eine Trennung (`"Über\u00adweisung"`). Farben sind Vorschläge.
 
 ## Diagnosen und Arztbriefe
 
@@ -187,7 +187,7 @@ Namen und Farben sind Vorschläge ohne fachliche Bedeutung. Die Texte unter `wof
 | `farbe`, `bild` | Farbe des Schranks; `kopf`, `herz`, `knochen`, `blume`, `fuss` oder `thermometer` |
 | `briefe` | ein oder mehrere Briefe mit `von` und `text`, bei jedem Start wählt das Spiel einen aus. Höchstens etwa 200 Zeichen, die Diagnose nicht verraten. |
 | `tipp` | erscheint nach einer falschen Zuordnung |
-| `wofuer` | kurzer Fachtext beim Einsortieren, noch Platzhalter |
+| `wofuer` | kurzer Fachtext beim Einsortieren |
 
 Die Briefe sind Entwürfe mit erfundenen Personen und fachlich noch zu prüfen.
 
@@ -209,7 +209,7 @@ Gibt es mehrere Lösungen, gilt jede. Geht eine Woche gar nicht auf, sagt es das
 
 ## Waren im Lager
 
-`content/waren.json` ist ebenso aufgebaut und gilt für Kartons, Plätze am Boden, Anzeige und Editor. Namen und Farben sind Vorschläge, die Texte unter `wofuer` noch Platzhalter.
+`content/waren.json` ist ebenso aufgebaut und gilt für Kartons, Plätze am Boden, Anzeige und Editor. Namen und Farben sind Vorschläge.
 
 Im Lager wird geschoben statt getragen: Klepi läuft gegen einen Karton, der rückt feldweise weiter. Auf gewischtem Boden rutscht er, bis ihn etwas aufhält.
 Am richtigen Platz rastet er ein. Kommt ein Karton nicht mehr an seinen Platz, sagt das Spiel es und zeigt auf den Rückholknopf. Gegner gibt es dort keine.

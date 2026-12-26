@@ -8,7 +8,7 @@
         { "von": "Skihütte, Erste Hilfe", "text": "Frau Piste fuhr bis zur Tanne sehr elegant. Nun ist der Unterschenkel geschwollen, auftreten kann sie nicht. Das Röntgenbild zeigt zwei Teile, wo eines sein sollte." }
       ],
       "tipp": "Im Röntgenbild ist etwas durch, das ganz sein sollte.",
-      "wofuer": "[PLATZHALTER: Kurzer Fachtext zum Knochenbruch, von Florian auszufüllen]"
+      "wofuer": "Bis zur Untersuchung ruhigstellen und kühlen."
     },
     "b": {
       "name": "Blut\u00adhochdruck", "farbe": "#d8433b", "bild": "herz",
@@ -17,7 +17,7 @@
         { "von": "Apotheke am Eck", "text": "Frau Dampf wollte nur Hustenbonbons. Beim Messen kamen 170 zu 105 heraus, an drei verschiedenen Tagen und immer in Ruhe. Beschwerden hat sie keine." }
       ],
       "tipp": "Zwei Zahlen verraten alles: Die Manschette am Oberarm hat sie gemessen.",
-      "wofuer": "[PLATZHALTER: Kurzer Fachtext zum Bluthochdruck, von Florian auszufüllen]"
+      "wofuer": "Zu Hause gelten Werte ab 135 zu 85 als erhöht."
     },
     "c": {
       "name": "Heu\u00adschnupfen", "farbe": "#7a55c7", "bild": "blume",
@@ -26,7 +26,7 @@
         { "von": "Augenarztpraxis", "text": "Herr Halm hat juckende, tränende Augen und niest beim Rasenmähen zwanzigmal am Stück. Im Winter ist er völlig beschwerdefrei. Er fragt, ob er den Rasen verklagen kann." }
       ],
       "tipp": "Die Nase läuft, aber achte auf die Jahreszeit und das Jucken.",
-      "wofuer": "[PLATZHALTER: Kurzer Fachtext zum Heuschnupfen, von Florian auszufüllen]"
+      "wofuer": "Juckende Augen ohne Fieber sprechen eher für Pollen als für einen Infekt."
     },
     "d": {
       "name": "Migräne", "farbe": "#f2a3b3", "bild": "kopf",
@@ -35,7 +35,7 @@
         { "von": "Hausärztlicher Notdienst", "text": "Herr Dunkel liegt alle paar Wochen einen Tag im abgedunkelten Zimmer. Es hämmert halbseitig, Treppensteigen macht es schlimmer, und schon das Ticken der Uhr ist zu laut." }
       ],
       "tipp": "Halbseitig, pochend, und das Licht soll bitte aus bleiben.",
-      "wofuer": "[PLATZHALTER: Kurzer Fachtext zur Migräne, von Florian auszufüllen]"
+      "wofuer": "Wer an vielen Tagen im Monat Schmerzmittel nimmt, kann davon Kopfschmerzen bekommen."
     },
     "e": {
       "name": "Gicht", "farbe": "#3f9a58", "bild": "fuss",
@@ -44,7 +44,7 @@
         { "von": "Notaufnahme", "text": "Herr Haxe kommt auf einem Bein gehüpft, gestoßen hat er sich nicht. Über Nacht ist die große Zehe feuerrot angeschwollen. Die Harnsäure im Blut ist deutlich erhöht." }
       ],
       "tipp": "Harnsäure macht sich gern nachts an der großen Zehe bemerkbar.",
-      "wofuer": "[PLATZHALTER: Kurzer Fachtext zur Gicht, von Florian auszufüllen]"
+      "wofuer": "Harnsäurekristalle reizen das Gelenk. Im Anfall kann die Harnsäure im Blut sogar normal sein."
     },
     "f": {
       "name": "Erkältung", "farbe": "#f2e06a", "bild": "thermometer",
@@ -52,7 +52,7 @@
         { "von": "Kindergarten Rotznase", "text": "Die halbe Gruppe hustet, seit drei Tagen auch Erzieherin Frau Tuch. Hals kratzt, Nase läuft, die Temperatur ist leicht erhöht. Es wird schon wieder besser." }
       ],
       "tipp": "Husten, Halskratzen, und alle ringsum haben es auch.",
-      "wofuer": "[PLATZHALTER: Kurzer Fachtext zur Erkältung, von Florian auszufüllen]"
+      "wofuer": "Meist sind Viren schuld, und gegen die hilft kein Antibiotikum."
     }
   }
 }

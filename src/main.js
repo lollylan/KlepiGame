@@ -56,6 +56,12 @@ const LINES = {
 };
 const COUNTED = ['letter', 'electrode', 'record', 'instrument', 'claim']; // hier stehen Fehlgriffe auf dem Abschlusszettel, und die Karte zeigt danach einen Tipp
 const nameOf = ({ family, kind, block }) => (family === 'instrument' ? instrumentName(block.params.look) : LINES[family].kind?.(kind).name);
+/** Fachsatz zum Anhängen an die Meldung line. Nennt sie den Gegenstand nicht, steht sein Name davor, außer bei Elektroden, deren Sätze ihn schon enthalten. Leer, solange der Satz fehlt oder Platzhalter ist. */
+const factOf = ({ family, kind }, line) => {
+  const wofuer = LINES[family].kind?.(kind)?.wofuer;
+  if (!wofuer || wofuer.startsWith('[PLATZHALTER')) return '';
+  return line.includes('{name}') || family === 'electrode' ? ` ${wofuer}` : ` {name}: ${wofuer}`;
+};
 const PLAN_EVENTS = ['placed', 'swapped', 'takenDown', 'grumble', 'faxCard']; // danach sieht der Dienstplan anders aus
 const BOOT_ZOOM = 1.1;  // Sekunden, die die Kamera in Klepis Gesicht fliegt
 const WORLD = 34;       // Radius, bei dem das ganze Trainingsprogramm zu sehen ist
@@ -621,14 +627,16 @@ async function main() {
       }
     }
     if (event === 'sorted') {
-      const { put, kind } = LINES[tasks.lastSorted.family];
-      const wofuer = kind?.(tasks.lastSorted.kind).wofuer;
-      const fact = wofuer && !wofuer.startsWith('[PLATZHALTER') ? ` ${wofuer}` : '';
+      const { put } = LINES[tasks.lastSorted.family];
       const lines = tasks.lastSorted.family === 'claim' && room.sim.boss.dizzy ? [say.allesKorrigiert] : say[tasks.lastSorted.shredded ? 'akteVernichtet' : put];
-      ui.toast(lines[sortedCount++ % lines.length] + fact, fact || lines.length === 1 ? 7 : 3, { name: nameOf(tasks.lastSorted) });
+      const line = lines[sortedCount++ % lines.length];
+      const fact = factOf(tasks.lastSorted, line);
+      ui.toast(line + fact, fact || lines.length === 1 ? 7 : 3, { name: nameOf(tasks.lastSorted) });
     }
     if (event === 'allSorted') {
-      ui.toast(say[LINES[tasks.lastSorted.family].all], 5, { name: nameOf(tasks.lastSorted) });
+      const line = say[LINES[tasks.lastSorted.family].all];
+      const fact = factOf(tasks.lastSorted, line);
+      ui.toast(line + fact, fact ? 8 : 5, { name: nameOf(tasks.lastSorted) });
     }
     if (event === 'placed') ui.toast(say.schildHaengt[sortedCount++ % say.schildHaengt.length], 3);
     if (event === 'swapped') ui.toast(say.schildGetauscht, 4, { name: staffKind(tasks.carried.kind).name });

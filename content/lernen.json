@@ -2,54 +2,54 @@
   "_hinweis": "Fachtexte füllt Florian. Solange ein Text mit [PLATZHALTER beginnt, wird er im Spiel deutlich als Entwurf angezeigt. Leerer Text blendet das Feld aus.",
   "wartezimmer": {
     "thema": "Lüften und Hygiene",
-    "text": "[PLATZHALTER: Fachtext zu Lüften und Hygiene im Wartezimmer, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Ein paar Minuten Stoßlüften bringt mehr als ein Fenster, das den ganzen Tag gekippt ist. Am schnellsten geht es mit Durchzug."
   },
   "toilette": {
     "thema": "Händehygiene",
-    "text": "[PLATZHALTER: Fachtext zur Händehygiene, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Hände 20 bis 30 Sekunden mit Seife waschen, auch Daumen und Fingerspitzen. Gegen Noroviren hilft nicht jedes Desinfektionsmittel, es muss dafür ausgewiesen sein."
   },
   "labor": {
     "thema": "Welche Röhre wofür",
-    "text": "[PLATZHALTER: Fachtext zu Röhrchen und Kappenfarben im Labor, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "EDTA ist fürs Blutbild, Citrat für die Gerinnung, Serum für viele andere Werte. Das Citratröhrchen muss bis zur Markierung voll sein, sonst stimmt der Gerinnungswert nicht."
   },
   "lager": {
     "thema": "Ordnung im Lager",
-    "text": "[PLATZHALTER: Fachtext zu Lagerhaltung und Verfallsdaten, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Was zuerst abläuft, kommt nach vorn und wird zuerst verbraucht. Steril ist etwas nur, solange die Verpackung heil und trocken ist."
   },
   "arztzimmer": {
     "thema": "Vom Symptom zur Diagnose",
-    "text": "[PLATZHALTER: Fachtext, wie aus Beschwerden und Befunden eine Diagnose wird, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Oft führt schon das Gespräch auf die richtige Spur: seit wann, wo, wie stark, was hilft? Bluthochdruck tut meist nicht weh, deshalb findet ihn nur, wer misst."
   },
   "buero": {
     "thema": "Ein fairer Dienstplan",
-    "text": "[PLATZHALTER: Fachtext zu Personalplanung und Dienstwünschen in der Praxis, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Zwischen zwei Diensten liegen in der Regel mindestens 11 Stunden Ruhe. Fair wird ein Plan, wenn Wünsche früh bekannt sind und unbeliebte Dienste reihum gehen."
   },
   "anmeldung": {
     "thema": "Welches Formular wofür",
-    "text": "[PLATZHALTER: Fachtext zu Rezept, Überweisung, Einweisung und Krankmeldung, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Überweisung heißt: weiter in eine andere Praxis. Einweisung heißt: ins Krankenhaus. Die Krankmeldung ruft der Arbeitgeber bei gesetzlich Versicherten elektronisch ab, Bescheid sagen muss man ihm trotzdem selbst."
   },
   "ekg": {
     "thema": "Ein EKG richtig anlegen",
-    "text": "[PLATZHALTER: Fachtext zu den Ableitungen im EKG, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "V1 und V2 kleben oft zu hoch. Und vertauschte Armelektroden können im EKG wie eine Herzkrankheit aussehen."
   },
   "impfzimmer": {
     "thema": "Die Kühlkette",
-    "text": "[PLATZHALTER: Fachtext zu Lagerung und Transport von Impfstoffen, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Die meisten Impfstoffe lagern bei 2 bis 8 Grad, und zwar nie in der Kühlschranktür. Einfrieren kann sie genauso verderben wie Wärme, oft ohne dass man es sieht."
   },
   "aufbereitung": {
     "thema": "Vom benutzten zum sterilen Instrument",
-    "text": "[PLATZHALTER: Fachtext zur Aufbereitung von Medizinprodukten, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Erst reinigen, dann desinfizieren: Unter Schmutz überleben Keime. Verpackt wird vor dem Sterilisieren, damit das Instrument danach steril bleibt."
   },
   "aktenkeller": {
     "thema": "Wie lange Akten bleiben",
-    "text": "[PLATZHALTER: Fachtext zu Aufbewahrungsfristen und Datenschutz, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Behandlungsakten bleiben 10 Jahre nach Abschluss der Behandlung, manche Unterlagen länger, etwa die einer Strahlentherapie. Danach gehören sie in den Aktenvernichter, nie ins Altpapier."
   },
   "abrechnung": {
     "thema": "Fehler, die jedes Quartal wiederkommen",
-    "text": "[PLATZHALTER: Fachtext zu typischen Abrechnungsfehlern, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "text": "Zu jeder Leistung gehört eine passende Diagnose, und ein Verdacht wird auch als Verdacht verschlüsselt. Wer das gleich einträgt, hat am Quartalsende keinen Fehlerteufel."
   },
   "serverraum": {
-    "thema": "Was lokal läuft, was in die Cloud geht",
-    "text": "[PLATZHALTER: Fachtext, was in der Praxis lokal läuft und was in die Cloud geht, 1 bis 2 Sätze, von Florian auszufüllen]"
+    "thema": "Patientendaten und KI",
+    "text": "Patientendaten gehören nie in allgemeine KI-Tools, auch nicht „nur kurz zum Umformulieren“. Am sichersten ist eine KI, die lokal in der Praxis läuft, sonst nur ein Anbieter, der für Gesundheitsdaten vertraglich und technisch abgesichert ist."
   }
 }
